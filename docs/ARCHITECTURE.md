@@ -80,6 +80,14 @@ A planner has no access to the database and a tool can only reach records of its
 
 Generating speech always needs approval. See [ADR-008](decisions/ADR-008-workflows.md).
 
+## Telling other applications
+
+1. The operation that ends a generation, render or workflow run calls `Webhooks::Publish` in the same transaction. That writes a `WebhookDelivery` and its job for each endpoint that wants the event.
+2. `Webhooks::Deliver` saves when it will try again, then sends. A worker that dies loses nothing, but a message can arrive twice.
+3. `Webhooks::Post` refuses addresses that are not public and connects to the address it checked.
+
+The `webhooks` queue has a worker process of its own, so a slow receiver cannot delay audio. See [ADR-013](decisions/ADR-013-webhooks.md).
+
 ## Studio (`frontend/src`)
 
 | Directory | Responsibility |
@@ -108,7 +116,7 @@ Generating speech always needs approval. See [ADR-008](decisions/ADR-008-workflo
 
 ## Observability
 
-Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` and `audioos.render.*` events carry processing time, attempt and file size. `audioos.workflow_run.*`, `audioos.workflow_step.*` and `audioos.approval.*` events follow workflows. OpenTelemetry export and error tracking are not set up yet.
+Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` and `audioos.render.*` events carry processing time, attempt and file size. `audioos.workflow_run.*`, `audioos.workflow_step.*` and `audioos.approval.*` events follow workflows, and `audioos.webhook.*` events every attempt to send a message. OpenTelemetry export and error tracking are not set up yet.
 
 ## Intended production shape
 

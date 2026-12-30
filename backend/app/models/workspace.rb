@@ -3,6 +3,7 @@ class Workspace < ApplicationRecord
   has_many :users, through: :memberships
   has_many :invitations
   has_many :api_keys, class_name: "ApiToken"
+  has_many :webhook_endpoints
   has_many :projects
   has_many :speakers
   has_many :assets

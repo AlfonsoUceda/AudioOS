@@ -54,6 +54,7 @@
 
 - Business logic goes in an operation with a single `call`. Controllers and jobs only call operations.
 - Change project content only inside `Revisions::Commit`.
+- A job that names its own queue needs a worker for it in `config/queue.yml`.
 - Refuse a request with `DomainError`. Its code is part of the API, so document it in `API.md`.
 - Start every lookup in a controller from the user's workspaces, and add new routes to the isolation test in `test/requests/api_test.rb`.
 - Tests never call a paid API. Test an adapter against `StubServer`. Use `ScriptedProvider` to simulate provider behaviour, and `OtherProvider` when a test needs two.
@@ -83,6 +84,10 @@ Subclass `AudioProviders::Base`, declare models and voices, return a `Speech`, e
 
 - **A tool:** subclass `AgentTools::Base`, call one domain operation, and add it to `AgentTools.all`. Look records up only through the `Run` it receives.
 - **A planner:** subclass `AgentPlanners::Base`, return a `Plan`, enforce network timeouts, and raise `AgentPlanners::Error` for failures. Then add it to `AgentPlanners::ADAPTERS`. `AgentTools::Base#input_schema` gives the JSON Schema a language model needs. Tests use `ScriptedPlanner`.
+
+## Adding a webhook event
+
+Add its name to `WebhookEndpoint::EVENTS`, call `Webhooks::Publish` in the transaction that makes it happen, name it in the studio's `pages/webhooks.tsx`, and document it in `API.md`. In development, webhooks may use http and go to your own computer.
 
 ## Adding a workflow operation
 

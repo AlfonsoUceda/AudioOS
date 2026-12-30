@@ -2,7 +2,6 @@
 
 ## Next
 
-- [ ] Webhooks: tell another application when speech, an export or a workflow finishes
 - [ ] TypeScript SDK, kept in the repository
 
 ## Needs a decision from the product owner
@@ -23,6 +22,7 @@
 
 ## Done
 
+- [x] Webhooks for speech, exports and workflows, in the API and studio
 - [x] API keys limited to one workspace, in the API and studio
 - [x] Monthly spending limit per workspace, which also covers the assistant's language model
 - [x] Invitations by link and member management, in the API and studio

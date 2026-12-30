@@ -84,6 +84,12 @@ module BackgroundWork
   end
 
   def fail_with(code, message)
-    while_owned { update!(status: "failed", error_code: code, error_message: message, finished_at: Time.current) }
+    while_owned do
+      update!(status: "failed", error_code: code, error_message: message, finished_at: Time.current)
+      announce
+    end
   end
+
+  # Tells other applications that the work ended. Call it in the transaction that ends it.
+  def announce = nil
 end

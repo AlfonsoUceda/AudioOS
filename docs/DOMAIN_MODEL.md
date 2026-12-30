@@ -3,6 +3,7 @@
 ```
 Workspace -+- Membership - User - ApiToken
            +- ApiToken (an API key)
+           +- WebhookEndpoint - WebhookDelivery
            +- Speaker - SpeakerVoice (one per provider)
            +- Asset
            +- Workflow
@@ -19,6 +20,8 @@ Workspace -+- Membership - User - ApiToken
 | Membership | A user's role in a workspace: `owner`, `editor` or `viewer` |
 | Invitation | A link that lets one email address join a workspace once, as `editor` or `viewer` |
 | ApiToken | What a person signs in with. With a workspace and a role it is an API key, for another application |
+| WebhookEndpoint | An address of another application, and the events it wants |
+| WebhookDelivery | One message to an endpoint, and how sending it went. Deleted after 30 days |
 | Project | The central object. `head_revision_number` points to its latest revision |
 | ProjectRevision | An immutable snapshot of the project's logical state, with author and operation |
 | Track | An ordered lane of segments |

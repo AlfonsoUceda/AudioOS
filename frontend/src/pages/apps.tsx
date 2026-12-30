@@ -2,7 +2,8 @@ import { type FormEvent, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useApiKeys, useCreateApiKey, useRevokeApiKey, useWorkspaces } from "../api/queries.ts";
 import type { ApiKey, AssignableRole } from "../api/types.ts";
-import { CopyField, ErrorNote } from "../components.tsx";
+import { ConfirmButton, CopyField, ErrorNote } from "../components.tsx";
+import { Webhooks } from "./webhooks.tsx";
 
 const ACCESS: Record<AssignableRole, string> = { editor: "Can edit", viewer: "Can only read" };
 
@@ -39,6 +40,7 @@ export function AppsPage() {
           )}
           {keys.data && <NewKey workspaceId={id} />}
         </section>
+        <Webhooks workspaceId={id} />
       </main>
     </>
   );
@@ -46,7 +48,6 @@ export function AppsPage() {
 
 function KeyRow({ workspaceId, apiKey }: { workspaceId: string; apiKey: ApiKey }) {
   const revoke = useRevokeApiKey(workspaceId);
-  const [confirming, setConfirming] = useState(false);
   const facts = [
     ACCESS[apiKey.role],
     apiKey.last_used_at ? `last used ${day(apiKey.last_used_at)}` : "never used",
@@ -57,25 +58,12 @@ function KeyRow({ workspaceId, apiKey }: { workspaceId: string; apiKey: ApiKey }
     <li>
       <span>{apiKey.name}</span>
       <span className="muted">{facts.filter(Boolean).join(", ")}</span>
-      {confirming ? (
-        <>
-          <button type="button" disabled={revoke.isPending} onClick={() => revoke.mutate(apiKey.id)}>
-            Revoke {apiKey.name}
-          </button>
-          <button type="button" className="quiet" onClick={() => setConfirming(false)}>
-            Keep it
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          className="quiet"
-          aria-label={`Revoke ${apiKey.name}`}
-          onClick={() => setConfirming(true)}
-        >
-          Revoke
-        </button>
-      )}
+      <ConfirmButton
+        action="Revoke"
+        subject={apiKey.name}
+        disabled={revoke.isPending}
+        onConfirm={() => revoke.mutate(apiKey.id)}
+      />
       <ErrorNote error={revoke.error} />
     </li>
   );

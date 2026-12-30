@@ -53,6 +53,7 @@ module Renders
         render.while_owned do
           asset = upload.record!(workspace_id: render.workspace_id, kind: "render", provenance:, licensing:)
           render.update!(status: "succeeded", asset:, finished_at: Time.current)
+          render.announce
         end
       end
       return unless recorded

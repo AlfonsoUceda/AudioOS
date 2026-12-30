@@ -124,6 +124,7 @@ module Workflows
     end
 
     def notify(event)
+      Webhooks::Publish.workflow_run(run)
       Rails.event.notify("audioos.workflow_run.#{event}", workflow_run_id: run.id)
     end
 

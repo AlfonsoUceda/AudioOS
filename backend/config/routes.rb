@@ -18,11 +18,19 @@ Rails.application.routes.draw do
         resources :memberships, only: :index
         resources :invitations, only: %i[index create]
         resources :api_keys, only: %i[index create]
+        resources :webhooks, only: %i[index create]
         resource :usage, only: :show, controller: "usage"
       end
 
       resources :memberships, only: %i[update destroy]
       resources :api_keys, only: :destroy
+      resources :webhooks, only: %i[show update destroy] do
+        member { post :test }
+        resources :deliveries, only: :index, controller: "webhook_deliveries"
+      end
+      resources :webhook_deliveries, only: [] do
+        member { post :retry }
+      end
       resources :invitations, only: :destroy do
         collection do
           post :lookup

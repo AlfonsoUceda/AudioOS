@@ -11,6 +11,8 @@ class Render < ApplicationRecord
 
   attr_readonly :workspace_id, :project_id, :project_revision_id, :requested_by_id, :settings, :fingerprint
 
+  def announce = Webhooks::Publish.render(self)
+
   def self.fingerprint(settings)
     Digest::SHA256.hexdigest(
       [ AudioProcessing::Mixdown::VERSION, AudioProcessing::Effects::VERSION, settings.sort ].to_json

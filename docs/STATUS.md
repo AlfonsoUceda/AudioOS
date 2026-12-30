@@ -19,6 +19,7 @@ _Updated 2026-12-30_
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
 - Invitations: a workspace's owner creates a link that lets one person join as editor or viewer, once and within 7 days. The owner also changes roles and removes people.
 - API keys: a workspace's owner gives another application access to that workspace only, to edit or to read, and can revoke it.
+- Webhooks: AudioOS tells another application when speech or an export ends, or a workflow waits or ends. Messages are signed, tried again for a day, and listed in the studio.
 - A read-only studio for viewers: they can listen, compare versions and download exports.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
@@ -30,7 +31,7 @@ _Updated 2026-12-30_
 
 ## In progress
 
-The integration part of Phase 6: webhooks and a TypeScript SDK.
+The integration part of Phase 6: a TypeScript SDK.
 
 ## Known issues and limits
 
@@ -45,6 +46,7 @@ The integration part of Phase 6: webhooks and a TypeScript SDK.
 - Every distinct list of effects stores another audio file. A nightly [cleanup](DEVELOPMENT.md#cleaning-up-unused-audio) can remove unused ones, but it is off until Alfonso approves it.
 - Exporting needs temporary disk: up to about 1.4 GB per hour and track.
 - Nothing is deployed. Going online is on hold, by Alfonso's choice on 2026-12-30. [One script](DEPLOYMENT.md#deploying) is ready for later, but neither that script nor the Cloud Storage settings have run against Google Cloud. There is no error tracking.
+- Webhooks have only been tried with receivers on the same computer, never with a server on the internet.
 
 ## Decisions
 
@@ -60,6 +62,7 @@ The integration part of Phase 6: webhooks and a TypeScript SDK.
 - [ADR-010 Invitations](decisions/ADR-010-invitations.md)
 - [ADR-011 Spending limits](decisions/ADR-011-spending-limits.md)
 - [ADR-012 API keys](decisions/ADR-012-api-keys.md)
+- [ADR-013 Webhooks](decisions/ADR-013-webhooks.md)
 
 ## Next priorities
 
