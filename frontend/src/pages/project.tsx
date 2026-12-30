@@ -18,6 +18,7 @@ import { usePlayer } from "../studio/player.ts";
 import { SpeakersPanel } from "../studio/speakers-panel.tsx";
 import { Timeline } from "../studio/timeline.tsx";
 import { TrackSection } from "../studio/track-section.tsx";
+import { WorkflowPanel } from "../studio/workflow-panel.tsx";
 
 export function ProjectPage() {
   const { id = "" } = useParams();
@@ -99,6 +100,7 @@ function Studio({ project }: { project: Project }) {
       <aside className="side">
         <ErrorNote error={speakers.error} />
         <AgentPanel project={project} speakers={speakers.data ?? []} />
+        <WorkflowPanel project={project} />
         <SpeakersPanel workspaceId={project.workspace_id} speakers={speakers.data ?? []} />
         <ExportPanel project={project} />
         <HistoryPanel project={project} />

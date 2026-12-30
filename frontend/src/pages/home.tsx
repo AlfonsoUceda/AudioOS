@@ -54,7 +54,10 @@ function WorkspaceSection({ workspace }: { workspace: Workspace }) {
 
   return (
     <section className="workspace" aria-label={workspace.name}>
-      <h2>{workspace.name}</h2>
+      <div className="workspace-head">
+        <h2>{workspace.name}</h2>
+        <Link to={`/workspaces/${workspace.id}/workflows`}>Workflows</Link>
+      </div>
       <ErrorNote error={projects.error} />
       <ul className="project-list">
         {projects.data?.map((project) => (

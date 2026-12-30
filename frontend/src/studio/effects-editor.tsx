@@ -29,28 +29,18 @@ const defaults = ({ type, params }: EffectDefinition): Effect => ({
 
 const replaced = <T,>(list: T[], index: number, ...items: T[]) => list.toSpliced(index, 1, ...items);
 
-export function EffectsEditor({ projectId, segment }: { projectId: string; segment: Segment }) {
+interface EffectListProps {
+  effects: Effect[];
+  onChange: (effects: Effect[]) => void;
+}
+
+/** An ordered list of effects, with a slider for every setting. */
+export function EffectList({ effects, onChange: change }: EffectListProps) {
   const catalogue = useEffectCatalogue();
-  const save = useSetEffects(projectId, segment.id);
-  // What the user sees while their latest change is being saved.
-  const [draft, setDraft] = useState<Effect[] | null>(null);
-  const latest = useRef<Effect[] | null>(null);
-  const effects = draft ?? segment.effects;
-
-  const change = (next: Effect[]) => {
-    latest.current = next;
-    setDraft(next);
-    const settle = () => {
-      if (latest.current === next) setDraft(null);
-    };
-    save.mutateAsync(next).then(settle, settle); // Errors are shown below.
-  };
-
   const available = catalogue.data?.filter(({ type }) => !effects.some((effect) => effect.type === type));
 
   return (
-    <details className="effects">
-      <summary>{describeEffects(effects)}</summary>
+    <>
       <ol>
         {effects.map((effect, index) => (
           <li key={effect.type} className="effect" aria-label={label(effect.type)}>
@@ -112,7 +102,32 @@ export function EffectsEditor({ projectId, segment }: { projectId: string; segme
           ))}
         </select>
       )}
-      <ErrorNote error={catalogue.error ?? save.error} />
+      <ErrorNote error={catalogue.error} />
+    </>
+  );
+}
+
+export function EffectsEditor({ projectId, segment }: { projectId: string; segment: Segment }) {
+  const save = useSetEffects(projectId, segment.id);
+  // What the user sees while their latest change is being saved.
+  const [draft, setDraft] = useState<Effect[] | null>(null);
+  const latest = useRef<Effect[] | null>(null);
+  const effects = draft ?? segment.effects;
+
+  const change = (next: Effect[]) => {
+    latest.current = next;
+    setDraft(next);
+    const settle = () => {
+      if (latest.current === next) setDraft(null);
+    };
+    save.mutateAsync(next).then(settle, settle); // Errors are shown below.
+  };
+
+  return (
+    <details className="effects">
+      <summary>{describeEffects(effects)}</summary>
+      <EffectList effects={effects} onChange={change} />
+      <ErrorNote error={save.error} />
     </details>
   );
 }

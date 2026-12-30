@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { api, downloadAsset, saveAsset } from "./client.ts";
 import type {
   AgentSession,
+  Approval,
   Comparison,
   Effect,
   EffectDefinition,
@@ -18,6 +19,8 @@ import type {
   Track,
   Usage,
   Voice,
+  Workflow,
+  WorkflowRun,
   Workspace,
 } from "./types.ts";
 
@@ -302,5 +305,72 @@ export function useExport(projectId: string) {
       return api<Render>("POST", `/projects/${projectId}/renders`, { render });
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["renders", projectId] }),
+  });
+}
+
+export const useWorkflows = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["workflows", workspaceId],
+    queryFn: () => api<Workflow[]>("GET", `/workspaces/${workspaceId}/workflows?per_page=100`),
+  });
+
+export type WorkflowDraft = Pick<Workflow, "name" | "steps">;
+
+/** Creates a workflow, or changes the one with the given id. */
+export function useSaveWorkflow(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...workflow }: WorkflowDraft & { id: string | null }) =>
+      id
+        ? api<Workflow>("PATCH", `/workflows/${id}`, { workflow })
+        : api<Workflow>("POST", `/workspaces/${workspaceId}/workflows`, { workflow }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["workflows", workspaceId] }),
+  });
+}
+
+export function useDiscardWorkflow(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>("DELETE", `/workflows/${id}`),
+    onSettled: () => client.invalidateQueries({ queryKey: ["workflows", workspaceId] }),
+  });
+}
+
+export const usePendingApprovals = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["approvals", workspaceId],
+    queryFn: () => api<Approval[]>("GET", `/workspaces/${workspaceId}/approvals?status=pending&per_page=100`),
+  });
+
+export const useWorkflowRuns = (projectId: string) =>
+  useQuery({
+    queryKey: ["workflow-runs", projectId],
+    queryFn: () => api<WorkflowRun[]>("GET", `/projects/${projectId}/workflow_runs?per_page=5`),
+    refetchInterval: ({ state }) => (state.data?.some(({ status }) => status === "running") ? 1000 : false),
+  });
+
+export type WorkflowAction =
+  { start: string } | { approve: string } | { reject: string } | { cancel: string } | { retry: string };
+
+const workflowRequest = (projectId: string, action: WorkflowAction) => {
+  if ("start" in action)
+    return api<WorkflowRun>("POST", `/projects/${projectId}/workflow_runs`, {
+      workflow_run: { workflow_id: action.start },
+    });
+  if ("approve" in action) return api<WorkflowRun>("POST", `/approvals/${action.approve}/approve`);
+  if ("reject" in action) return api<WorkflowRun>("POST", `/approvals/${action.reject}/reject`);
+  if ("cancel" in action) return api<WorkflowRun>("POST", `/workflow_runs/${action.cancel}/cancel`);
+  return api<WorkflowRun>("POST", `/workflow_runs/${action.retry}/retry`);
+};
+
+/** Waits for unsaved edits first, so a workflow works on the text on screen. */
+export function useWorkflowAction(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: WorkflowAction) => {
+      await Promise.all(pendingChanges);
+      return track(workflowRequest(projectId, action));
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["workflow-runs", projectId] }),
   });
 }
