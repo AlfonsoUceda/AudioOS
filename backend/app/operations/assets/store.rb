@@ -10,8 +10,8 @@ module Assets
       end
     end
 
-    def self.call(path:, filename:, mime_type:)
-      info = AudioProcessing::Probe.file(path)
+    # info describes the audio. Pass it when the file is not audio itself, but contains it.
+    def self.call(path:, filename:, mime_type:, info: AudioProcessing::Probe.file(path))
       sha256 = Digest::SHA256.file(path).hexdigest
       blob = File.open(path, "rb") do |io|
         ActiveStorage::Blob.create_and_upload!(io:, filename:, content_type: mime_type, identify: false)

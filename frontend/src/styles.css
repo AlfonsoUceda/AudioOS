@@ -364,6 +364,10 @@ textarea {
   gap: 0.25rem 1rem;
   padding: 0.3rem 0;
 }
+.renders .actions {
+  display: flex;
+  gap: 0.4rem;
+}
 .track-head {
   display: flex;
   flex-wrap: wrap;

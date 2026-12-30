@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -263,6 +263,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
     t.text "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "segment_times"
     t.index ["asset_id"], name: "index_renders_on_asset_id", unique: true
     t.index ["project_id", "created_at"], name: "index_renders_on_project_id_and_created_at"
     t.index ["project_revision_id", "fingerprint"], name: "index_renders_on_project_revision_id_and_fingerprint", unique: true

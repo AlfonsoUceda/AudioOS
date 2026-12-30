@@ -13,6 +13,7 @@
 
 ## Later
 
+- [ ] Export the arrangement itself, as AAF or Final Cut Pro XML, if an agency names its editor
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Show the expected price, not only the characters, when someone approves speech
 - [ ] Open sign-up, verified email addresses and sign-in without a token. Needs a service that sends email
@@ -23,6 +24,7 @@
 
 ## Done
 
+- [x] Export separate tracks and segments, and subtitles
 - [x] API keys limited to one workspace, in the API and studio
 - [x] Monthly spending limit per workspace, which also covers the assistant's language model
 - [x] Invitations by link and member management, in the API and studio

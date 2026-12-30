@@ -64,6 +64,18 @@ export async function downloadAsset(id: string): Promise<Blob> {
   return (await sendSignedIn(`/assets/${id}/download`)).blob();
 }
 
+export async function saveSubtitles(renderId: string): Promise<void> {
+  const response = await sendSignedIn(`/renders/${renderId}/subtitles.srt`);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download =
+    /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "subtitles.srt";
+  link.click();
+  // Safari still needs the address for a moment after the click.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 // Exports can be large, so the browser saves them straight from the signed URL.
 export async function saveAsset(id: string): Promise<void> {
   const response = await sendSignedIn(`/assets/${id}/download`);

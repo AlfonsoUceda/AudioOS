@@ -13,6 +13,14 @@ module Api
 
       def show = render_data(Presenter.render(Render.where(workspace_id: workspace_ids).find(params[:id])))
 
+      # Subtitles in time with the mix, for the whole project or one of its tracks.
+      def subtitles
+        render = Render.where(workspace_id: workspace_ids).find(params[:id])
+        text = Renders::Subtitles.call(render, format: params[:format], track_id: params[:track_id])
+        send_data text, type: "#{Renders::Subtitles::MIME_TYPES.fetch(params[:format])}; charset=utf-8",
+                        filename: render.asset.blob.filename.base + ".#{params[:format]}"
+      end
+
       def create
         project = find_project(params[:project_id])
         authorize_edit!(project.workspace_id)
@@ -26,9 +34,9 @@ module Api
       def render_params
         return {} if params[:render].blank?
 
-        attributes = params.expect(render: [ :revision, :include_outdated, :format, :gap_ms, :loudness_lufs ])
+        attributes = params.expect(render: [ :revision, :include_outdated, *Renders::Settings::DEFAULTS.keys ])
         { revision_number: attributes[:revision], include_outdated: attributes[:include_outdated] == true,
-          settings: attributes.slice(:format, :gap_ms, :loudness_lufs).to_h }
+          settings: attributes.slice(*Renders::Settings::DEFAULTS.keys).to_h }
       end
     end
   end

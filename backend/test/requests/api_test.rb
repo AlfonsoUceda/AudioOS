@@ -127,11 +127,11 @@ class ApiTest < ActionDispatch::IntegrationTest
     generate
 
     render = call(:post, path, { render: { format: "mp3", gap_ms: 0, loudness_lufs: -16 } }, 202)
-    assert_equal [ "queued", 4, { "format" => "mp3", "gap_ms" => 0, "loudness_lufs" => -16 } ],
+    assert_equal [ "queued", 4, { "files" => "mix", "format" => "mp3", "gap_ms" => 0, "loudness_lufs" => -16 } ],
                  render.values_at("status", "revision", "settings")
     perform_enqueued_jobs
     render = call(:get, "/renders/#{render['id']}")
-    assert_equal "succeeded", render["status"]
+    assert_equal [ "succeeded", true ], render.values_at("status", "has_subtitles")
     assert_equal [ render ], call(:get, path)
 
     get "/api/v1/assets/#{render['asset_id']}/download", headers: @headers
@@ -139,6 +139,19 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal "audio/mpeg", response.media_type
     assert_includes response.headers["Content-Disposition"], "radio-spot-r4.mp3"
 
+    { "srt" => "application/x-subrip", "vtt" => "text/vtt" }.each do |format, type|
+      get "/api/v1/renders/#{render['id']}/subtitles.#{format}", headers: @headers, params: { track_id: @track.id }
+      assert_equal [ 200, type, "utf-8" ], [ response.status, response.media_type, response.charset ]
+      assert_includes response.body, @segment.text
+      assert_includes response.headers["Content-Disposition"], "radio-spot-r4.#{format}"
+    end
+    call(:get, "/renders/#{render['id']}/subtitles.srt?track_id=#{@project.id}", nil, 422)
+    assert_equal "track_not_found", error_code
+
+    zip = call(:post, path, { render: { files: "tracks" } }, 202)
+    assert_equal false, zip["has_subtitles"]
+    call(:get, "/renders/#{zip['id']}/subtitles.srt", nil, 422)
+    assert_equal "subtitles_unavailable", error_code
     call(:post, path, { render: { revision: 99 } }, 404)
     call(:post, path, { render: { format: "ogg" } }, 422)
   end
@@ -213,7 +226,7 @@ class ApiTest < ActionDispatch::IntegrationTest
              "/workspaces/#{@workspace.id}/memberships", "/workspaces/#{@workspace.id}/invitations", "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
              "/generations/#{Generation.last.id}",
-             "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
+             "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/renders/#{render.id}/subtitles.srt", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
       post: [ "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
               "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
@@ -363,7 +376,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     @headers = auth(@user)
     path = "/workspaces/#{@workspace.id}/workflows"
     workflow = call(:post, path, { workflow: { name: "Deliver", steps: [ { operation: "export", params: { format: "mp3" } } ] } }, 201)
-    assert_equal({ "operation" => "export", "params" => { "format" => "mp3", "gap_ms" => 250, "loudness_lufs" => nil },
+    assert_equal({ "operation" => "export", "params" => { "files" => "mix", "format" => "mp3", "gap_ms" => 250, "loudness_lufs" => nil },
                    "condition" => nil, "on_failure" => "stop", "retries" => 0 }, workflow["steps"].sole)
 
     renamed = call(:patch, "/workflows/#{workflow['id']}", { workflow: { name: "Deliver spot" } })

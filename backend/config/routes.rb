@@ -74,7 +74,9 @@ Rails.application.routes.draw do
       resources :generations, only: :show do
         member { post :select }
       end
-      resources :renders, only: :show
+      resources :renders, only: :show do
+        member { get "subtitles.:format", action: :subtitles, format: /srt|vtt/, as: :subtitles }
+      end
 
       resources :agent_sessions, only: :show do
         member do

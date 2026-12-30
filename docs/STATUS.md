@@ -14,7 +14,8 @@ _Updated 2026-12-30_
 - Usage and cost of every speech call and every request to the assistant's language model, reported per project and model in the API and the studio.
 - An optional monthly spending limit per workspace, set by its owner. Speech, workflows and the assistant are refused before they could pass it.
 - Non-destructive effects per segment and, except fades, per track: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
-- Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
+- Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target. Also as a ZIP with a file per track or per segment, for work in another editor.
+- Subtitles of an export as SRT or VTT, for the whole project or per track.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
 - Invitations: a workspace's owner creates a link that lets one person join as editor or viewer, once and within 7 days. The owner also changes roles and removes people.
@@ -43,7 +44,8 @@ The integration part of Phase 6: webhooks and a TypeScript SDK.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
 - Every distinct list of effects stores another audio file. A nightly [cleanup](DEVELOPMENT.md#cleaning-up-unused-audio) can remove unused ones, but it is off until Alfonso approves it.
-- Exporting needs temporary disk: up to about 1.4 GB per hour and track.
+- Exporting needs temporary disk: up to about 1.4 GB per hour and track, and as much as 4 GB more for separate files.
+- Subtitle times inside a long segment are estimates. If tracks speak at the same time, the subtitles of the whole project overlap, which some editors refuse. Those per track do not. Separate files have not been opened in Premiere, DaVinci Resolve or Pro Tools.
 - Nothing is deployed. Going online is on hold, by Alfonso's choice on 2026-12-30. [One script](DEPLOYMENT.md#deploying) is ready for later, but neither that script nor the Cloud Storage settings have run against Google Cloud. There is no error tracking.
 
 ## Decisions

@@ -17,9 +17,19 @@ module Renders
 
     def call
       Dir.mktmpdir("render") do |directory|
-        settings = render.settings.symbolize_keys
-        path = AudioProcessing::Mixdown.call(tracks: download(directory), directory:, time_limit: TIME_LIMIT, **settings)
-        store(path, AudioProcessing::Mixdown::FORMATS.fetch(settings[:format]))
+        # Fills in settings that did not exist when the render was requested.
+        settings = Settings.call(render.settings)
+        mixdown = AudioProcessing::Mixdown.new(tracks: download(directory), directory:, time_limit: TIME_LIMIT,
+                                               **settings.except(:files))
+        times = segment_times(mixdown)
+        if settings[:files] == "mix"
+          format = AudioProcessing::Mixdown::FORMATS.fetch(settings[:format])
+          store(mixdown.mix, times, extension: format.extension, mime_type: format.mime_type)
+        else
+          package = Package.new(mixdown:, arrangement:, times:, path: File.join(directory, "package.zip"))
+          info = package.write(settings[:files])
+          store(package.path, times, extension: "zip", mime_type: "application/zip", info:)
+        end
       end
     rescue AudioProcessing::ProcessingFailed, AudioProcessing::InvalidAudio
       fail_with("processing_failed", "The project could not be exported.")
@@ -46,13 +56,17 @@ module Renders
       end
     end
 
-    def store(path, format)
+    def segment_times(mixdown)
+      arrangement.items.map(&:segment_id).zip(mixdown.spans.flatten.map { [ _1.start_ms, _1.finish_ms ] }).to_h
+    end
+
+    def store(path, segment_times, extension:, mime_type:, info: AudioProcessing::Probe.file(path))
       name = revision.snapshot["project"]["name"].parameterize.first(80).presence || "audio"
-      recorded = Assets::Store.call(path:, filename: "#{name}-r#{revision.number}.#{format.extension}",
-                                    mime_type: format.mime_type) do |upload|
+      recorded = Assets::Store.call(path:, filename: "#{name}-r#{revision.number}.#{extension}",
+                                    mime_type:, info:) do |upload|
         render.while_owned do
           asset = upload.record!(workspace_id: render.workspace_id, kind: "render", provenance:, licensing:)
-          render.update!(status: "succeeded", asset:, finished_at: Time.current)
+          render.update!(status: "succeeded", asset:, segment_times:, finished_at: Time.current)
         end
       end
       return unless recorded

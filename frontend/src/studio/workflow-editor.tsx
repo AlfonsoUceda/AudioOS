@@ -3,7 +3,7 @@ import { useSaveWorkflow } from "../api/queries.ts";
 import type { ExportFormat, Selection, Speaker, Workflow, WorkflowFact, WorkflowStep } from "../api/types.ts";
 import { ErrorNote, MoveButtons } from "../components.tsx";
 import { EffectList } from "./effects-editor.tsx";
-import { LOUDNESS } from "./export-panel.tsx";
+import { FilesField, LOUDNESS } from "./export-panel.tsx";
 import { FACTS, newStep, OPERATIONS, starterSteps } from "./workflow-steps.ts";
 
 interface EditorProps {
@@ -150,6 +150,10 @@ function StepFields({ step, speakers, onChange }: FieldsProps) {
       )}
       {step.operation === "export" && (
         <div className="workflow-fields">
+          <FilesField
+            value={step.params.files ?? "mix"}
+            onChange={(files) => onChange({ ...step, params: { ...step.params, files } })}
+          />
           <label>
             <span>Format</span>
             <select
