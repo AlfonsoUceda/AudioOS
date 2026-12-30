@@ -70,8 +70,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.index ["project_id", "created_at"], name: "index_agent_sessions_on_project_id_and_created_at"
     t.index ["requested_by_id"], name: "index_agent_sessions_on_requested_by_id"
     t.index ["status", "created_at"], name: "index_agent_sessions_on_status_and_created_at"
-    t.check_constraint "(status::text = ANY (ARRAY['applied'::character varying::text, 'rejected'::character varying::text])) = (decided_by_id IS NOT NULL)", name: "agent_sessions_decided_by_someone"
-    t.check_constraint "status::text = ANY (ARRAY['planning'::character varying::text, 'answered'::character varying::text, 'awaiting_approval'::character varying::text, 'applied'::character varying::text, 'rejected'::character varying::text, 'outdated'::character varying::text, 'failed'::character varying::text])", name: "agent_sessions_status_check"
+    t.check_constraint "(status::text = ANY (ARRAY['applied'::character varying, 'rejected'::character varying]::text[])) = (decided_by_id IS NOT NULL)", name: "agent_sessions_decided_by_someone"
+    t.check_constraint "status::text = ANY (ARRAY['planning'::character varying, 'answered'::character varying, 'awaiting_approval'::character varying, 'applied'::character varying, 'rejected'::character varying, 'outdated'::character varying, 'failed'::character varying]::text[])", name: "agent_sessions_status_check"
   end
 
   create_table "api_tokens", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -89,7 +89,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.index ["user_id"], name: "index_api_tokens_on_user_id"
     t.index ["workspace_id"], name: "index_api_tokens_on_workspace_id"
     t.check_constraint "(workspace_id IS NULL) = (role IS NULL)", name: "api_tokens_key_has_role"
-    t.check_constraint "role::text = ANY (ARRAY['editor'::character varying::text, 'viewer'::character varying::text])", name: "api_tokens_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['editor'::character varying, 'viewer'::character varying]::text[])", name: "api_tokens_role_check"
   end
 
   create_table "approvals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -112,9 +112,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.index ["workflow_step_run_id"], name: "index_approvals_on_workflow_step_run_id"
     t.index ["workflow_step_run_id"], name: "index_approvals_one_pending_per_step", unique: true, where: "((status)::text = 'pending'::text)"
     t.index ["workspace_id", "status", "created_at"], name: "index_approvals_on_workspace_id_and_status_and_created_at"
-    t.check_constraint "(status::text = ANY (ARRAY['approved'::character varying::text, 'rejected'::character varying::text])) = (decided_by_id IS NOT NULL)", name: "approvals_decided_by_someone"
-    t.check_constraint "kind::text = ANY (ARRAY['review'::character varying::text, 'cost'::character varying::text])", name: "approvals_kind_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'outdated'::character varying::text, 'cancelled'::character varying::text])", name: "approvals_status_check"
+    t.check_constraint "(status::text = ANY (ARRAY['approved'::character varying, 'rejected'::character varying]::text[])) = (decided_by_id IS NOT NULL)", name: "approvals_decided_by_someone"
+    t.check_constraint "kind::text = ANY (ARRAY['review'::character varying, 'cost'::character varying]::text[])", name: "approvals_kind_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'outdated'::character varying, 'cancelled'::character varying]::text[])", name: "approvals_status_check"
   end
 
   create_table "assets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -187,7 +187,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.index ["invited_by_id"], name: "index_invitations_on_invited_by_id"
     t.index ["token_digest"], name: "index_invitations_on_token_digest", unique: true
     t.index ["workspace_id", "email"], name: "index_invitations_on_open_email", unique: true, where: "((accepted_at IS NULL) AND (revoked_at IS NULL))"
-    t.check_constraint "role::text = ANY (ARRAY['editor'::character varying::text, 'viewer'::character varying::text])", name: "invitations_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['editor'::character varying, 'viewer'::character varying]::text[])", name: "invitations_role_check"
   end
 
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -221,7 +221,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.index ["status", "started_at"], name: "index_processed_takes_on_status_and_started_at"
     t.index ["workspace_id"], name: "index_processed_takes_on_workspace_id"
     t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "processed_takes_asset_when_succeeded"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "processed_takes_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "processed_takes_status_check"
   end
 
   create_table "project_revisions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -263,6 +263,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.text "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "segment_times"
     t.index ["asset_id"], name: "index_renders_on_asset_id", unique: true
     t.index ["project_id", "created_at"], name: "index_renders_on_project_id_and_created_at"
     t.index ["project_revision_id", "fingerprint"], name: "index_renders_on_project_revision_id_and_fingerprint", unique: true
@@ -270,7 +271,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.index ["status", "started_at"], name: "index_renders_on_status_and_started_at"
     t.index ["workspace_id"], name: "index_renders_on_workspace_id"
     t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "renders_asset_when_succeeded"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "renders_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "renders_status_check"
   end
 
   create_table "segments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -542,13 +543,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.datetime "updated_at", null: false
     t.index ["cancelled_by_id"], name: "index_workflow_runs_on_cancelled_by_id"
     t.index ["project_id", "created_at"], name: "index_workflow_runs_on_project_id_and_created_at"
-    t.index ["project_id"], name: "index_workflow_runs_one_active_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('running'::character varying)::text, ('awaiting_approval'::character varying)::text]))"
+    t.index ["project_id"], name: "index_workflow_runs_one_active_per_project", unique: true, where: "((status)::text = ANY ((ARRAY['running'::character varying, 'awaiting_approval'::character varying])::text[]))"
     t.index ["requested_by_id"], name: "index_workflow_runs_on_requested_by_id"
     t.index ["status", "wake_at"], name: "index_workflow_runs_on_status_and_wake_at"
     t.index ["workflow_id"], name: "index_workflow_runs_on_workflow_id"
     t.index ["workspace_id"], name: "index_workflow_runs_on_workspace_id"
     t.check_constraint "status::text <> 'running'::text OR wake_at IS NOT NULL", name: "workflow_runs_wake_while_running"
-    t.check_constraint "status::text = ANY (ARRAY['running'::character varying::text, 'awaiting_approval'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text, 'rejected'::character varying::text, 'cancelled'::character varying::text])", name: "workflow_runs_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['running'::character varying, 'awaiting_approval'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'rejected'::character varying, 'cancelled'::character varying]::text[])", name: "workflow_runs_status_check"
   end
 
   create_table "workflow_step_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -569,7 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["workflow_run_id", "position"], name: "index_workflow_step_runs_on_workflow_run_id_and_position", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'running'::character varying::text, 'awaiting_approval'::character varying::text, 'succeeded'::character varying::text, 'skipped'::character varying::text, 'failed'::character varying::text, 'rejected'::character varying::text, 'cancelled'::character varying::text])", name: "workflow_step_runs_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'awaiting_approval'::character varying, 'succeeded'::character varying, 'skipped'::character varying, 'failed'::character varying, 'rejected'::character varying, 'cancelled'::character varying]::text[])", name: "workflow_step_runs_status_check"
   end
 
   create_table "workflows", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

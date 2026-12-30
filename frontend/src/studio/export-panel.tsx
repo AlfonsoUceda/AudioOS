@@ -1,6 +1,13 @@
 import { useState } from "react";
-import { isRendering, segmentsOf, useExport, useRenders, useSaveAsset } from "../api/queries.ts";
-import type { ExportFormat, Project, Render } from "../api/types.ts";
+import {
+  isRendering,
+  segmentsOf,
+  useExport,
+  useRenders,
+  useSaveAsset,
+  useSaveSubtitles,
+} from "../api/queries.ts";
+import type { ExportFiles, ExportFormat, Project, Render } from "../api/types.ts";
 import { ErrorNote } from "../components.tsx";
 import { GAP_MS } from "./layout.ts";
 import { useCanEdit } from "./permissions.ts";
@@ -12,9 +19,40 @@ export const LOUDNESS = [
   { value: "-23", label: "Broadcast, −23 LUFS" },
 ];
 
+export const FILES: Record<ExportFiles, string> = {
+  mix: "One file, mixed",
+  tracks: "One file per track, with subtitles",
+  segments: "One file per segment",
+};
+
+export function FilesField({
+  value,
+  onChange,
+}: {
+  value: ExportFiles;
+  onChange: (files: ExportFiles) => void;
+}) {
+  return (
+    <label className="wide">
+      <span>Files</span>
+      <select value={value} onChange={(event) => onChange(event.target.value as ExportFiles)}>
+        {Object.entries(FILES).map(([files, label]) => (
+          <option key={files} value={files}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+const isMix = ({ settings }: Render) => (settings.files ?? "mix") === "mix";
+
 const describe = ({ revision, settings }: Render) =>
   [
     `Revision ${revision}`,
+    settings.files === "tracks" && "separate tracks",
+    settings.files === "segments" && "separate segments",
     settings.format.toUpperCase(),
     settings.loudness_lufs !== null && `−${Math.abs(settings.loudness_lufs)} LUFS`,
   ]
@@ -27,7 +65,9 @@ export function ExportPanel({ project }: { project: Project }) {
   const renders = useRenders(project.id);
   const start = useExport(project.id);
   const save = useSaveAsset();
+  const saveSubtitles = useSaveSubtitles();
   const canEdit = useCanEdit();
+  const [files, setFiles] = useState<ExportFiles>("mix");
   const [format, setFormat] = useState<ExportFormat>("wav");
   const [loudness, setLoudness] = useState("");
   const [gap, setGap] = useState(GAP_MS);
@@ -48,6 +88,7 @@ export function ExportPanel({ project }: { project: Project }) {
           onSubmit={(event) => {
             event.preventDefault();
             start.mutate({
+              files,
               format,
               gap_ms: gap,
               loudness_lufs: loudness === "" ? null : Number(loudness),
@@ -55,6 +96,7 @@ export function ExportPanel({ project }: { project: Project }) {
             });
           }}
         >
+          <FilesField value={files} onChange={setFiles} />
           <label>
             <span>Format</span>
             <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
@@ -100,16 +142,28 @@ export function ExportPanel({ project }: { project: Project }) {
           </button>
         </form>
       )}
-      <ErrorNote error={start.error ?? renders.error ?? save.error} />
+      <ErrorNote error={start.error ?? renders.error ?? save.error ?? saveSubtitles.error} />
       <ol className="renders" aria-label="Exports">
         {renders.data?.map((render) => (
           <li key={render.id}>
             <span>{describe(render)}</span>
             {isRendering(render) && <span className="muted">Exporting</span>}
             {render.asset_id && (
-              <button type="button" onClick={() => save.mutate(render.asset_id as string)}>
-                Download
-              </button>
+              <span className="actions">
+                <button type="button" onClick={() => save.mutate(render.asset_id as string)}>
+                  Download
+                </button>
+                {/* Separate tracks come with their own, and separate segments have no common time. */}
+                {render.has_subtitles && isMix(render) && (
+                  <button
+                    type="button"
+                    title="An SRT file in time with this export"
+                    onClick={() => saveSubtitles.mutate(render.id)}
+                  >
+                    Subtitles
+                  </button>
+                )}
+              </span>
             )}
             {render.error && <span className="error">{render.error.message}</span>}
           </li>

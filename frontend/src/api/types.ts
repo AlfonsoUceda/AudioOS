@@ -106,11 +106,24 @@ export interface EffectDefinition {
 
 export type ExportFormat = "wav" | "flac" | "mp3";
 
+/** One mixed file, or a ZIP with a file per track or per segment. */
+export type ExportFiles = "mix" | "tracks" | "segments";
+
+export interface ExportSettings {
+  /** Missing in exports and workflows made before there was a choice. */
+  files?: ExportFiles;
+  format: ExportFormat;
+  gap_ms: number;
+  loudness_lufs: number | null;
+}
+
 export interface Render {
   id: string;
   revision: number;
   status: GenerationStatus;
-  settings: { format: ExportFormat; gap_ms: number; loudness_lufs: number | null };
+  settings: ExportSettings;
+  /** Whether subtitles in time with the mix can be downloaded. */
+  has_subtitles: boolean;
   asset_id: string | null;
   error: { code: string; message: string } | null;
 }
@@ -256,7 +269,7 @@ export type WorkflowOperation =
       };
     }
   | { operation: "request_approval"; params: { message: string } }
-  | { operation: "export"; params: Render["settings"] };
+  | { operation: "export"; params: ExportSettings };
 
 export type WorkflowStep = WorkflowOperation & StepOptions;
 

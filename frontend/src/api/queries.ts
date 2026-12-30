@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { api, downloadAsset, saveAsset } from "./client.ts";
+import { api, downloadAsset, saveAsset, saveSubtitles } from "./client.ts";
 import type {
   AgentSession,
   ApiKey,
@@ -10,7 +10,7 @@ import type {
   Effect,
   EffectDefinition,
   EffectTarget,
-  ExportFormat,
+  ExportSettings,
   Invitation,
   InvitationOffer,
   Member,
@@ -106,6 +106,7 @@ export const useRenders = (projectId: string) =>
   });
 
 export const useSaveAsset = () => useMutation({ mutationFn: saveAsset });
+export const useSaveSubtitles = () => useMutation({ mutationFn: saveSubtitles });
 
 // The project's revision number is part of the key, so history refreshes after every change.
 export const useRevisions = (project: Project) =>
@@ -308,10 +309,7 @@ export function useDecideOnPlan(projectId: string, sessionId: string) {
   });
 }
 
-interface ExportOptions {
-  format: ExportFormat;
-  gap_ms: number;
-  loudness_lufs: number | null;
+interface ExportOptions extends ExportSettings {
   include_outdated: boolean;
 }
 

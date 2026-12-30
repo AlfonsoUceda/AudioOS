@@ -19,7 +19,7 @@ const PARAMS: WorkflowOperation[] = [
   { operation: "apply_effects", params: { effects: [], only: {} } },
   { operation: "generate_speech", params: { provider: null, model: null, options: {}, only: {} } },
   { operation: "request_approval", params: { message: "Listen to the project before it is exported" } },
-  { operation: "export", params: { format: "wav", gap_ms: 250, loudness_lufs: null } },
+  { operation: "export", params: { files: "mix", format: "wav", gap_ms: 250, loudness_lufs: null } },
 ];
 
 export function newStep(name: OperationName): WorkflowStep {

@@ -32,7 +32,7 @@ Workspace -+- Membership - User - ApiToken
 | UsageRecord | One paid call that returned: speech for a generation, or a plan for an agent session. Holds its cost. Never changed |
 | Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state. So does a track, whose list applies to each of its segments after their own |
 | ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
-| Render | A revision exported as one file, with its settings. One per revision and settings |
+| Render | A revision exported as one file or a ZIP of separate files, with its settings. One per revision and settings |
 | AgentSession | One instruction to the agent: its plan, preview, decision and outcome |
 | Workflow | A reusable list of operations, checked and versioned. Independent of any project's content |
 | WorkflowRun | One execution of a workflow on a project, with a copy of its steps and their progress |

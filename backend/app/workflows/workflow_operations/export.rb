@@ -1,6 +1,6 @@
 module WorkflowOperations
   class Export < Base
-    def description = "Export the project as one audio file. Every segment needs up-to-date audio."
+    def description = "Export the project as one audio file, or as a ZIP with a file per track or segment. Every segment needs up-to-date audio."
     def repeatable? = true
 
     def normalize(params, workspace:)
