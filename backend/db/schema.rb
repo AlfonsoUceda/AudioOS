@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -137,7 +137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
     t.index ["status", "started_at"], name: "index_generations_on_status_and_started_at"
     t.index ["workspace_id", "idempotency_key"], name: "index_generations_on_workspace_id_and_idempotency_key", unique: true
     t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "generations_asset_when_succeeded"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "generations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "generations_status_check"
   end
 
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -148,7 +148,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_memberships_on_user_id"
     t.index ["workspace_id", "user_id"], name: "index_memberships_on_workspace_id_and_user_id", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying::text, 'editor'::character varying::text, 'viewer'::character varying::text])", name: "memberships_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'editor'::character varying, 'viewer'::character varying]::text[])", name: "memberships_role_check"
   end
 
   create_table "processed_takes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -441,6 +441,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
   end
 
+  create_table "workflows", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "created_by_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.jsonb "steps", null: false
+    t.integer "version", default: 1, null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_workflows_on_created_by_id"
+    t.index ["workspace_id", "created_at"], name: "index_workflows_on_workspace_id_and_created_at"
+  end
+
   create_table "workspaces", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -491,4 +505,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
   add_foreign_key "usage_records", "generations"
   add_foreign_key "usage_records", "projects"
   add_foreign_key "usage_records", "workspaces"
+  add_foreign_key "workflows", "users", column: "created_by_id"
+  add_foreign_key "workflows", "workspaces"
 end

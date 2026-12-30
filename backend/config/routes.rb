@@ -8,10 +8,12 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :providers, only: :index
       resources :effects, only: :index
+      resources :workflow_operations, only: :index
 
       resources :workspaces, only: %i[index show create] do
         resources :speakers, only: %i[index create]
         resources :projects, only: %i[index create]
+        resources :workflows, only: %i[index create]
         resource :usage, only: :show, controller: "usage"
       end
 
@@ -28,6 +30,8 @@ Rails.application.routes.draw do
           collection { get :compare }
         end
       end
+
+      resources :workflows, only: %i[show update destroy]
 
       resources :tracks, only: %i[update destroy] do
         member { post :move }

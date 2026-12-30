@@ -4,6 +4,7 @@
 Workspace -+- Membership - User - ApiToken
            +- Speaker - SpeakerVoice (one per provider)
            +- Asset
+           +- Workflow
            +- Project -+- ProjectRevision (immutable snapshots) - Render - Asset
                        +- AgentSession
                        +- Track - Segment - Generation - Asset - ProcessedTake - Asset
@@ -26,6 +27,7 @@ Workspace -+- Membership - User - ApiToken
 | ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
 | Render | A revision exported as one file, with its settings. One per revision and settings |
 | AgentSession | One instruction to the agent: its plan, preview, decision and outcome |
+| Workflow | A reusable list of operations, checked and versioned. Independent of any project's content |
 | Asset | A stored file with measured metadata, checksum, provenance and licensing. Never changed |
 
 ## Rules
@@ -39,4 +41,4 @@ Workspace -+- Membership - User - ApiToken
 
 ## Not built yet
 
-Workflow, WorkflowRun and Approval arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.
+WorkflowRun and Approval. Workflows can be defined but not run.

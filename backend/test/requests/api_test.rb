@@ -178,22 +178,24 @@ class ApiTest < ActionDispatch::IntegrationTest
     asset = generate.asset
     render = Renders::Request.call(project: @project.reload, requester: @user).render
     agent = "/agent_sessions/#{Agents::Request.call(project: @project, requester: @user, instruction: 'Hi').id}"
+    workflow = "/workflows/#{create_workflow([ export_step ]).id}"
     paths = {
-      get: [ "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
+      get: [ workflow, "/workspaces/#{@workspace.id}/workflows",
+             "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
-      post: [ "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
+      post: [ "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
-      patch: [ "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+      patch: [ workflow, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects" ],
-      delete: [ "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
+      delete: [ workflow, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
     paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }
@@ -229,6 +231,10 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:post, "/projects/#{@project.id}/agent_sessions", { agent_session: { instruction: "Hi" } }, 403)
     agent = Agents::Request.call(project: @project, requester: @user, instruction: "Hi")
     call(:post, "/agent_sessions/#{agent.id}/approve", {}, 403)
+    workflow = create_workflow([ export_step ])
+    call(:post, "/workspaces/#{@workspace.id}/workflows", { workflow: { name: "No", steps: [ export_step ] } }, 403)
+    call(:patch, "/workflows/#{workflow.id}", { workflow: { name: "No" } }, 403)
+    call(:delete, "/workflows/#{workflow.id}", {}, 403)
   end
 
   test "the agent plans, waits for approval and applies" do
@@ -288,6 +294,36 @@ class ApiTest < ActionDispatch::IntegrationTest
       call(:get, "#{path}?#{query}", nil, 400)
       assert_equal "invalid_request", error_code
     end
+  end
+
+  test "workflows are stored complete and versioned" do
+    build_project
+    @headers = auth(@user)
+    path = "/workspaces/#{@workspace.id}/workflows"
+    workflow = call(:post, path, { workflow: { name: "Deliver", steps: [ { operation: "export", params: { format: "mp3" } } ] } }, 201)
+    assert_equal({ "operation" => "export", "params" => { "format" => "mp3", "gap_ms" => 250, "loudness_lufs" => nil },
+                   "condition" => nil, "on_failure" => "stop", "retries" => 0 }, workflow["steps"].sole)
+
+    renamed = call(:patch, "/workflows/#{workflow['id']}", { workflow: { name: "Deliver spot" } })
+    assert_equal [ "Deliver spot", 1 ], renamed.values_at("name", "version")
+    changed = call(:patch, "/workflows/#{workflow['id']}", { workflow: { steps: [ { operation: "export" } ] } })
+    assert_equal [ "wav", 2 ], [ changed["steps"][0]["params"]["format"], changed["version"] ]
+    assert_equal [ changed ], call(:get, path)
+
+    call(:post, path, { workflow: { name: "Deliver", steps: [ { operation: "drop" } ] } }, 422)
+    assert_equal "invalid_workflow", error_code
+    call(:post, path, { workflow: { name: "Deliver" } }, 422)
+    call(:post, path, { workflow: { steps: [ { operation: "export" } ] } }, 422)
+    assert_equal "validation_failed", error_code
+    call(:post, path, { workflow: "Deliver" }, 400)
+
+    call(:delete, "/workflows/#{workflow['id']}", nil, 204)
+    assert_empty call(:get, path)
+    call(:get, "/workflows/#{workflow['id']}", nil, 404)
+
+    catalogue = call(:get, "/workflow_operations")
+    assert_equal %w[apply_effects generate_speech request_approval export], catalogue["operations"].pluck("name")
+    assert_includes catalogue["facts"].pluck("name"), "characters_to_generate"
   end
 
   private
