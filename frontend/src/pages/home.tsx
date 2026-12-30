@@ -70,16 +70,18 @@ function WorkspaceSection({ workspace }: { workspace: Workspace }) {
       </ul>
       <ErrorNote error={usage.error} />
       {usage.data && <UsageSummary rows={usage.data.rows} />}
-      <NameForm
-        label="New project"
-        action="Create project"
-        pending={createProject.isPending}
-        error={createProject.error}
-        onSubmit={async (name) => {
-          const project = await createProject.mutateAsync(name);
-          navigate(`/projects/${project.id}`);
-        }}
-      />
+      {workspace.can_edit && (
+        <NameForm
+          label="New project"
+          action="Create project"
+          pending={createProject.isPending}
+          error={createProject.error}
+          onSubmit={async (name) => {
+            const project = await createProject.mutateAsync(name);
+            navigate(`/projects/${project.id}`);
+          }}
+        />
+      )}
     </section>
   );
 }

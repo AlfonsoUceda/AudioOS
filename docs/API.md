@@ -89,6 +89,10 @@ A segment reports `asset_id` for the audio in use and `latest_generation` (`id`,
 
 Costs are in millionths of `cost_currency`, and null when they are unknown. For Google they are calculated from the list price, without deducting the free allowance.
 
+## Permissions
+
+Workspaces and projects have `can_edit`, which is false when your role is `viewer`. Changes by viewers are refused with 403.
+
 ## Providers
 
 Each model in `GET /providers` lists its `operations`, `options` and limits: `max_characters`, and `max_bytes` where the provider limits the size of the UTF-8 text. A voice's `language` is a BCP 47 tag, or null when the voice is not tied to one.

@@ -246,6 +246,12 @@ textarea {
   field-sizing: content;
   width: 100%;
 }
+.segment-text {
+  margin: 0;
+  padding: 0.2rem 0;
+  font-size: 1.1rem;
+  white-space: pre-wrap;
+}
 .segment textarea {
   font-size: 1.1rem;
   background: none;
@@ -364,6 +370,9 @@ textarea {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.87rem;
+}
+h2.track-head {
+  font-size: 1rem;
 }
 .track-head input {
   flex: 1;

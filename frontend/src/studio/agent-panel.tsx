@@ -2,11 +2,12 @@ import { type FormEvent, useState } from "react";
 import { segmentsOf, useAgentSessions, useAskAgent, useDecideOnPlan } from "../api/queries.ts";
 import type { AgentSession, Comparison, Project, Speaker } from "../api/types.ts";
 import { ErrorNote, excerpt } from "../components.tsx";
+import { useCanEdit } from "./permissions.ts";
 
 const OUTCOMES: Record<AgentSession["status"], string> = {
   planning: "Planning",
   answered: "Answered",
-  awaiting_approval: "Waiting for you",
+  awaiting_approval: "Waiting for approval",
   applied: "Applied",
   rejected: "Discarded",
   outdated: "Out of date",
@@ -16,11 +17,13 @@ const OUTCOMES: Record<AgentSession["status"], string> = {
 export function AgentPanel({ project, speakers }: { project: Project; speakers: Speaker[] }) {
   const sessions = useAgentSessions(project.id);
   const [latest, ...earlier] = sessions.data ?? [];
+  const canEdit = useCanEdit();
+  if (!canEdit && !latest) return null;
 
   return (
     <section aria-label="Assistant" className="agent">
       <h2>Assistant</h2>
-      <AskForm project={project} busy={latest?.status === "planning"} />
+      {canEdit && <AskForm project={project} busy={latest?.status === "planning"} />}
       <ErrorNote error={sessions.error} />
       {latest && <LatestSession key={latest.id} project={project} session={latest} speakers={speakers} />}
       {earlier.length > 0 && (
@@ -101,6 +104,7 @@ interface LatestProps {
 function LatestSession({ project, session, speakers }: LatestProps) {
   const decide = useDecideOnPlan(project.id, session.id);
   const waiting = session.status === "awaiting_approval";
+  const canEdit = useCanEdit();
   const warnings = [...new Set(session.steps.flatMap((step) => step.warning ?? []))];
   const { generations = 0, characters = 0 } = session.estimate;
 
@@ -133,7 +137,7 @@ function LatestSession({ project, session, speakers }: LatestProps) {
           {warning}
         </p>
       ))}
-      {waiting && (
+      {waiting && canEdit && (
         <div className="agent-decision">
           <button
             type="button"

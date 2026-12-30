@@ -3,6 +3,7 @@ export type GenerationStatus = "queued" | "processing" | "succeeded" | "failed";
 export interface Workspace {
   id: string;
   name: string;
+  can_edit: boolean;
 }
 
 export interface Voice {
@@ -87,6 +88,7 @@ export interface ProjectSummary {
   workspace_id: string;
   name: string;
   revision: number;
+  can_edit: boolean;
   updated_at: string;
 }
 

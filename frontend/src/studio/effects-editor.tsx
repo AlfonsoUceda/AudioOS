@@ -19,6 +19,9 @@ const LABELS: Record<string, string> = {
 export const label = (name: string) =>
   LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 
+export const describeEffects = (effects: Effect[]) =>
+  effects.length === 0 ? "Effects" : `Effects: ${effects.map(({ type }) => label(type)).join(", ")}`;
+
 const defaults = ({ type, params }: EffectDefinition): Effect => ({
   type,
   params: Object.fromEntries(Object.entries(params).map(([name, rule]) => [name, rule.default])),
@@ -47,9 +50,7 @@ export function EffectsEditor({ projectId, segment }: { projectId: string; segme
 
   return (
     <details className="effects">
-      <summary>
-        {effects.length === 0 ? "Effects" : `Effects: ${effects.map(({ type }) => label(type)).join(", ")}`}
-      </summary>
+      <summary>{describeEffects(effects)}</summary>
       <ol>
         {effects.map((effect, index) => (
           <li key={effect.type} className="effect" aria-label={label(effect.type)}>

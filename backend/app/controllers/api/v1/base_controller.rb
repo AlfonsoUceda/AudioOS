@@ -70,10 +70,12 @@ module Api
       end
 
       def authorize_edit!(workspace_id)
-        return if current_user.memberships.find_by!(workspace_id:).can_edit?
+        return if can_edit?(workspace_id)
 
         raise DomainError.new("forbidden", "Your role in this workspace is read-only.", status: :forbidden)
       end
+
+      def can_edit?(workspace_id) = current_user.memberships.find_by!(workspace_id:).can_edit?
 
       def paginate(scope)
         page = [ params.fetch(:page, 1).to_i, 1 ].max.clamp(1, 100_000)

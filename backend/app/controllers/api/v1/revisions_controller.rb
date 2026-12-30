@@ -15,7 +15,7 @@ module Api
       def restore
         authorize_edit!(project.workspace_id)
         Revisions::Restore.call(revision: revision(params[:number]), author: current_user)
-        render_data(Presenter.project_with_content(project.reload))
+        render_data(Presenter.project_with_content(project.reload, can_edit: true))
       end
 
       private

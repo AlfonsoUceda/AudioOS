@@ -11,3 +11,9 @@ export const issueToken = (email: string) =>
     env: { ...process.env, ...backendEnv, EMAIL: email },
     encoding: "utf8",
   }).trim();
+
+export const addMember = (email: string, workspaceId: string, role: string) =>
+  execFileSync("bin/rails", ["audioos:add_member"], {
+    cwd: "../backend",
+    env: { ...process.env, ...backendEnv, EMAIL: email, WORKSPACE_ID: workspaceId, ROLE: role },
+  });

@@ -13,6 +13,7 @@ import { AgentPanel } from "../studio/agent-panel.tsx";
 import { ExportPanel } from "../studio/export-panel.tsx";
 import { HistoryPanel } from "../studio/history-panel.tsx";
 import { layOut } from "../studio/layout.ts";
+import { CanEdit } from "../studio/permissions.ts";
 import { usePlayer } from "../studio/player.ts";
 import { SpeakersPanel } from "../studio/speakers-panel.tsx";
 import { Timeline } from "../studio/timeline.tsx";
@@ -22,7 +23,12 @@ export function ProjectPage() {
   const { id = "" } = useParams();
   const project = useProject(id);
 
-  if (project.data) return <Studio project={project.data} />;
+  if (project.data)
+    return (
+      <CanEdit value={project.data.can_edit}>
+        <Studio project={project.data} />
+      </CanEdit>
+    );
   return (
     <main className="home">
       <Link to="/">All projects</Link>
@@ -47,21 +53,28 @@ function Studio({ project }: { project: Project }) {
         </Link>
         <h1>{project.name}</h1>
         <span className="muted">Revision {project.revision}</span>
+        {!project.can_edit && <span className="muted">View only</span>}
         <ErrorNote error={generate.error} />
         <span className="spacer" />
         <PlayProject disabled={durationMs === 0} />
-        <button
-          type="button"
-          className="primary"
-          disabled={outdated === 0 || generate.isPending}
-          onClick={() => generate.mutate(undefined)}
-        >
-          {outdated === 0 ? "Nothing to generate" : `Generate ${outdated} changed`}
-        </button>
+        {project.can_edit && (
+          <button
+            type="button"
+            className="primary"
+            disabled={outdated === 0 || generate.isPending}
+            onClick={() => generate.mutate(undefined)}
+          >
+            {outdated === 0 ? "Nothing to generate" : `Generate ${outdated} changed`}
+          </button>
+        )}
       </header>
       <main className="tracks">
         {project.tracks.length === 0 && (
-          <p className="muted">Add a track, such as “Voice”, to start writing segments.</p>
+          <p className="muted">
+            {project.can_edit
+              ? "Add a track, such as “Voice”, to start writing segments."
+              : "This project has no tracks yet."}
+          </p>
         )}
         <Timeline lanes={lanes} durationMs={durationMs} />
         {project.tracks.map((track, index) => (
@@ -73,13 +86,15 @@ function Studio({ project }: { project: Project }) {
             speakers={speakers.data ?? []}
           />
         ))}
-        <NameForm
-          label="New track"
-          action="Add track"
-          pending={createTrack.isPending}
-          error={createTrack.error}
-          onSubmit={createTrack.mutateAsync}
-        />
+        {project.can_edit && (
+          <NameForm
+            label="New track"
+            action="Add track"
+            pending={createTrack.isPending}
+            error={createTrack.error}
+            onSubmit={createTrack.mutateAsync}
+          />
+        )}
       </main>
       <aside className="side">
         <ErrorNote error={speakers.error} />

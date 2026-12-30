@@ -13,7 +13,6 @@
 ## Later
 
 - [ ] Include the agent's language model in usage records
-- [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
 - [ ] Effects on a whole track
@@ -24,6 +23,7 @@
 
 ## Done
 
+- [x] Read-only studio for viewers
 - [x] Workflow definitions with conditions and failure rules, in the API
 - [x] Google Chirp 3 HD adapter, tried with real speech
 - [x] Usage records and cost reports, in the API and studio
