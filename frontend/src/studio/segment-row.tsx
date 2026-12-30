@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
-import { isRunning, useDiscardSegment, useGenerate, useUpdateSegment } from "../api/queries.ts";
+import {
+  isRunning,
+  useDiscardSegment,
+  useGenerate,
+  useMoveSegment,
+  useUpdateSegment,
+} from "../api/queries.ts";
 import type { Segment, Speaker } from "../api/types.ts";
-import { ErrorNote } from "../components.tsx";
+import { ErrorNote, MoveButtons } from "../components.tsx";
 import { SpeakerSelect } from "./speaker-select.tsx";
+import { Takes } from "./takes.tsx";
 import { Waveform } from "./waveform.tsx";
 
 function status(segment: Segment): { tone: string; label: string } {
@@ -13,15 +20,25 @@ function status(segment: Segment): { tone: string; label: string } {
   return { tone: "missing", label: "No audio" };
 }
 
+export interface Destination {
+  track_id: string;
+  position: number;
+}
+
 interface Props {
   projectId: string;
   segment: Segment;
   speakers: Speaker[];
+  /** Where moving up or down leads. Past the edge of a track, it is the neighbouring track. */
+  up: Destination | null;
+  down: Destination | null;
 }
 
-export function SegmentRow({ projectId, segment, speakers }: Props) {
+export function SegmentRow({ projectId, segment, speakers, up, down }: Props) {
   const update = useUpdateSegment(projectId, segment.id);
   const discard = useDiscardSegment(projectId, segment.id);
+  const move = useMoveSegment(projectId, segment.id);
+  const [showTakes, setShowTakes] = useState(false);
   const generate = useGenerate(projectId);
   const [text, setText] = useState(segment.text);
   const { tone, label } = status(segment);
@@ -51,6 +68,15 @@ export function SegmentRow({ projectId, segment, speakers }: Props) {
         >
           {segment.asset_id ? "Regenerate" : "Generate"}
         </button>
+        <MoveButtons up={up} down={down} disabled={move.isPending} onMove={move.mutate} />
+        <button
+          type="button"
+          className="quiet"
+          aria-expanded={showTakes}
+          onClick={() => setShowTakes(!showTakes)}
+        >
+          Takes
+        </button>
         <button type="button" className="quiet" onClick={() => discard.mutate()} disabled={discard.isPending}>
           Remove
         </button>
@@ -67,13 +93,16 @@ export function SegmentRow({ projectId, segment, speakers }: Props) {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.blur();
         }}
       />
-      {segment.asset_id && (
-        <Waveform key={segment.asset_id} segmentId={segment.id} assetId={segment.asset_id} />
+      {segment.playback.asset_id && (
+        <Waveform key={segment.playback.asset_id} id={segment.id} assetId={segment.playback.asset_id} />
       )}
+      {segment.playback.status === "processing" && <p className="muted">Applying effects</p>}
+      {segment.playback.status === "failed" && <p className="error">{segment.playback.error?.message}</p>}
+      {showTakes && <Takes projectId={projectId} segment={segment} />}
       {segment.latest_generation?.status === "failed" && (
         <p className="error">{segment.latest_generation.error?.message}</p>
       )}
-      <ErrorNote error={update.error ?? generate.error ?? discard.error} />
+      <ErrorNote error={update.error ?? generate.error ?? move.error ?? discard.error} />
     </li>
   );
 }

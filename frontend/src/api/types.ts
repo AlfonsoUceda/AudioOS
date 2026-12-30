@@ -29,11 +29,28 @@ export interface Segment {
   speaker_id: string | null;
   audio_status: "missing" | "current" | "stale";
   asset_id: string | null;
+  current_generation_id: string | null;
+  /** What a listener should hear: the audio in use, after its effects. */
+  playback: {
+    status: "missing" | "processing" | "ready" | "failed";
+    asset_id: string | null;
+    duration_ms: number | null;
+    error: { code: string; message: string } | null;
+  };
   latest_generation: {
     id: string;
     status: GenerationStatus;
     error: { code: string; message: string } | null;
   } | null;
+}
+
+export interface Take {
+  id: string;
+  status: GenerationStatus;
+  text: string;
+  voice_id: string;
+  asset_id: string | null;
+  created_at: string;
 }
 
 export interface Track {

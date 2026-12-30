@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, downloadAsset } from "./client.ts";
 import type {
   AgentSession,
@@ -9,6 +9,7 @@ import type {
   Revision,
   Segment,
   Speaker,
+  Take,
   Track,
   Voice,
   Workspace,
@@ -16,6 +17,9 @@ import type {
 
 export const isRunning = (segment: Segment) =>
   segment.latest_generation?.status === "queued" || segment.latest_generation?.status === "processing";
+
+/** Work on the server will change this segment soon, so keep reloading it. */
+const isSettling = (segment: Segment) => isRunning(segment) || segment.playback.status === "processing";
 
 export const segmentsOf = (project: Project) => project.tracks.flatMap((track) => track.segments);
 
@@ -35,7 +39,7 @@ export const useProject = (id: string) =>
   useQuery({
     queryKey: ["project", id],
     queryFn: () => api<Project>("GET", `/projects/${id}`),
-    refetchInterval: ({ state }) => (state.data && segmentsOf(state.data).some(isRunning) ? 1000 : false),
+    refetchInterval: ({ state }) => (state.data && segmentsOf(state.data).some(isSettling) ? 1000 : false),
   });
 
 export const useSpeakers = (workspaceId: string) =>
@@ -67,8 +71,8 @@ export const useComparison = (projectId: string, from: number, to: number) =>
   });
 
 // Assets never change, so one download is enough.
-export const useAssetAudio = (assetId: string) =>
-  useQuery({
+export const assetAudio = (assetId: string) =>
+  queryOptions({
     queryKey: ["asset-audio", assetId],
     queryFn: () => downloadAsset(assetId),
     staleTime: Number.POSITIVE_INFINITY,
@@ -80,6 +84,16 @@ export const useAgentSessions = (projectId: string) =>
     queryFn: () => api<AgentSession[]>("GET", `/projects/${projectId}/agent_sessions`),
     refetchInterval: ({ state }) =>
       state.data?.some((session) => session.status === "planning") ? 1000 : false,
+  });
+
+export const useAssetAudio = (assetId: string) => useQuery(assetAudio(assetId));
+
+// Keyed by the latest attempt, so a new take appears once it has finished.
+export const useTakes = ({ id, latest_generation: latest }: Segment) =>
+  useQuery({
+    queryKey: ["takes", id, latest?.id, latest?.status],
+    queryFn: () => api<Take[]>("GET", `/segments/${id}/generations?per_page=100`),
+    placeholderData: (previous) => previous,
   });
 
 export function useCreateWorkspace() {
@@ -108,6 +122,15 @@ export function useCreateSpeaker(workspaceId: string) {
   });
 }
 
+export function useMapVoice(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ speakerId, provider, voice_id }: Voice & { speakerId: string }) =>
+      api<Speaker>("PUT", `/speakers/${speakerId}/voices/${provider}`, { voice: { voice_id } }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["speakers", workspaceId] }),
+  });
+}
+
 // Changes still on their way to the server. See useGenerate.
 const pendingChanges = new Set<Promise<unknown>>();
 
@@ -130,6 +153,27 @@ function useProjectChange<Input, Output>(projectId: string, change: (input: Inpu
 export const useCreateTrack = (projectId: string) =>
   useProjectChange(projectId, (name: string) =>
     api<Track>("POST", `/projects/${projectId}/tracks`, { track: { name } }),
+  );
+
+export const useUpdateTrack = (projectId: string, id: string) =>
+  useProjectChange(projectId, (name: string) => api<Track>("PATCH", `/tracks/${id}`, { track: { name } }));
+
+export const useMoveTrack = (projectId: string, id: string) =>
+  useProjectChange(projectId, (position: number) =>
+    api<Track>("POST", `/tracks/${id}/move`, { move: { position } }),
+  );
+
+export const useDiscardTrack = (projectId: string, id: string) =>
+  useProjectChange(projectId, () => api<void>("DELETE", `/tracks/${id}`));
+
+export const useMoveSegment = (projectId: string, id: string) =>
+  useProjectChange(projectId, (move: { position: number; track_id: string }) =>
+    api<Segment>("POST", `/segments/${id}/move`, { move }),
+  );
+
+export const useSelectTake = (projectId: string) =>
+  useProjectChange(projectId, (generationId: string) =>
+    api<Segment>("POST", `/generations/${generationId}/select`),
   );
 
 export const useCreateSegment = (projectId: string, trackId: string) =>

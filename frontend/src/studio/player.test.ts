@@ -4,17 +4,18 @@ import { usePlayer } from "./player.ts";
 const player = () => usePlayer.getState();
 beforeEach(() => player().stop());
 
-test("plays a queue in order and then stops", () => {
-  player().play(["a", "b"]);
-  expect(player().playing).toBe("a");
-  player().finish("a");
-  expect(player().playing).toBe("b");
-  player().finish("b");
-  expect(player().playing).toBeNull();
+test("starting one source replaces the other", () => {
+  player().playProject(2);
+  expect(player()).toMatchObject({ source: { kind: "project" }, from: 2, elapsed: 2 });
+  player().playWaveform("a");
+  expect(player()).toMatchObject({ source: { kind: "waveform", id: "a" }, elapsed: 0 });
 });
 
-test("a segment that is not playing cannot advance the queue", () => {
-  player().play(["a", "b"]);
-  player().finish("b");
-  expect(player().playing).toBe("a");
+test("a waveform that is not playing cannot stop what is", () => {
+  player().playWaveform("a");
+  player().finishWaveform("b");
+  expect(player().source).toEqual({ kind: "waveform", id: "a" });
+  player().playProject();
+  player().finishWaveform("a");
+  expect(player().source).toEqual({ kind: "project" });
 });

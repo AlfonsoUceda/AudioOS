@@ -1,24 +1,36 @@
 import { create } from "zustand";
 
+/** What is sounding: the whole project, or one waveform by its id. */
+type Source = { kind: "project" } | { kind: "waveform"; id: string };
+
 interface Player {
-  /** The segment being played, if any. */
-  playing: string | null;
-  /** Segments to play after it. */
-  queue: string[];
-  play: (segmentIds: string[]) => void;
-  /** Called by a waveform that reached its end or was removed. */
-  finish: (segmentId: string) => void;
+  source: Source | null;
+  /** Where in the project playback starts, in seconds. */
+  from: number;
+  /** Position within the source, in seconds. */
+  elapsed: number;
+  playWaveform: (id: string) => void;
+  playProject: (from?: number) => void;
+  setElapsed: (seconds: number) => void;
   stop: () => void;
+  /** Stops only if this waveform is the one playing. */
+  finishWaveform: (id: string) => void;
 }
 
-// Ensures that only one segment sounds at a time.
+const isWaveform = (source: Source | null, id: string) => source?.kind === "waveform" && source.id === id;
+
+// Ensures that only one thing sounds at a time.
 export const usePlayer = create<Player>((set) => ({
-  playing: null,
-  queue: [],
-  play: ([first, ...rest]) => set({ playing: first ?? null, queue: rest }),
-  finish: (segmentId) =>
-    set((state) =>
-      state.playing === segmentId ? { playing: state.queue[0] ?? null, queue: state.queue.slice(1) } : state,
-    ),
-  stop: () => set({ playing: null, queue: [] }),
+  source: null,
+  from: 0,
+  elapsed: 0,
+  playWaveform: (id) => set({ source: { kind: "waveform", id }, from: 0, elapsed: 0 }),
+  // A new source object restarts playback, also when the project is already playing.
+  playProject: (from = 0) => set({ source: { kind: "project" }, from, elapsed: from }),
+  setElapsed: (elapsed) => set({ elapsed }),
+  stop: () => set({ source: null, elapsed: 0 }),
+  finishWaveform: (id) =>
+    set((state) => (isWaveform(state.source, id) ? { source: null, elapsed: 0 } : state)),
 }));
+
+export const useIsWaveformPlaying = (id: string) => usePlayer((player) => isWaveform(player.source, id));

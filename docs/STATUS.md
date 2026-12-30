@@ -13,7 +13,8 @@ _Updated 2026-12-30_
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
-- Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, play one or all, and preview and restore revisions.
+- Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
+- Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
 - Agent editing, in the studio and the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it. The assistant can also compare two revisions.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
@@ -26,8 +27,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - The mock provider produces tones, not speech. No real provider has been integrated or tested.
 - The agent understands a fixed set of English sentences, not free language. No language model has been connected. It cannot export yet.
 - There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
-- Segments can only be added at the end of a track. Reordering, and editing or removing tracks, are missing.
-- The studio has no timeline, effects controls or export button yet. History shows the latest 100 revisions, and lists show 100 items.
+- The studio has no effects controls or export button yet. Its project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
 - The studio does not hide editing controls from viewers. The API refuses their changes and the studio shows the message.
 - The studio runs from its development server. Hosting its production build is not set up.
 - The rate limit counts per server process until a shared cache is configured.
@@ -51,7 +51,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 1. Effects and export controls in the studio.
 2. A first real speech provider, once there is a choice and an API key.
-3. Reorder segments, then a timeline and basic effects.
+3. Hide editing controls from viewers.
 
 ## Commands
 

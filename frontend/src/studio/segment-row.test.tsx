@@ -14,6 +14,8 @@ const segment: Segment = {
   speaker_id: "ana",
   audio_status: "missing",
   asset_id: null,
+  current_generation_id: null,
+  playback: { status: "missing", asset_id: null, duration_ms: null, error: null },
   latest_generation: null,
 };
 
@@ -24,6 +26,8 @@ function show(overrides: Partial<Segment> = {}) {
         projectId="p1"
         segment={{ ...segment, ...overrides }}
         speakers={[{ id: "ana", name: "Ana", voices: [] }]}
+        up={null}
+        down={null}
       />
     </QueryClientProvider>,
   );
