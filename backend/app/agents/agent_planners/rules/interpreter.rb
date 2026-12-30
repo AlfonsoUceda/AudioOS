@@ -97,7 +97,7 @@ module AgentPlanners
       def replace_text
         match = on("(?:replace|change)\\s+#{Q % :old}\\s+(?:with|to|by)\\s+#{Q % :new}(?:\\s+in\\s+#{TARGET}|\\s+everywhere)?") || return
         old = quote(match[:old])
-        found = (match[:numbers] || match[:pronoun] ? targets(match) : kept).select { _1[:text].include?(old) }
+        found = (match[:numbers] || match[:pronoun] ? targets(match) : kept.reject { _1[:kind] == "audio" }).select { _1[:text].include?(old) }
         raise Unclear, "“#{old}” does not appear there. Capital letters count." if found.empty?
 
         @touched = found
@@ -215,6 +215,7 @@ module AgentPlanners
                    "(?:\\s+effect)?\\s+to\\s+#{place}") || return
         type = effect_type(match)
         raise Unclear, "Set the equalizer in the studio, where you can choose each band." if type == "equalizer"
+        raise Unclear, "Trim audio in the studio, where you can choose which part to keep." if type == "trim"
         raise Unclear, "Only the radio effect can be subtle or strong." if match[:strength] && type != "radio"
 
         params = match[:strength] ? { "amount" => RADIO_AMOUNTS.fetch(match[:strength].downcase) } : {}

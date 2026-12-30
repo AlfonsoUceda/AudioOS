@@ -7,6 +7,7 @@ module Segments
       Revisions::Commit.call(project:, author:, operation: "segment.updated", details: { segment_id: segment.id }) do
         segment = Segment.kept.find(segment.id)
         changes = attributes.slice(:text)
+        segment.require_speech! if attributes[:speaker_id]
         changes[:speaker] = SpeakerLookup.call(project, attributes[:speaker_id]) if attributes.key?(:speaker_id)
         segment.update!(changes)
         segment

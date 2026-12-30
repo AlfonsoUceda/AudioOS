@@ -1,6 +1,7 @@
 module Assets
   # Deletes audio that nothing uses and that can be made again: processed takes and old exports.
   # Generated speech is never a candidate, because making it again costs money and sounds different.
+  # Neither are uploads, because AudioOS cannot make them again.
   # Off unless AUDIO_CLEANUP is "on". The preview always works and changes nothing.
   class Cleanup
     PROCESSED_AFTER = 30.days
@@ -52,7 +53,8 @@ module Assets
 
       # Restoring a revision or a removed segment makes the audio again, so only live segments count.
       def self.unused(takes)
-        segments = Segment.kept.joins(:current_generation).where(generations: { asset_id: takes.map(&:source_asset_id) })
+        segments = Segment.kept.left_joins(:current_generation)
+                          .where("COALESCE(segments.uploaded_asset_id, generations.asset_id) IN (?)", takes.map(&:source_asset_id))
                           .preload(:track, :current_generation)
         takes - ProcessedTake.by_segment(segments).values
       end

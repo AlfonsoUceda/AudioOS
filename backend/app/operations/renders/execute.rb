@@ -56,8 +56,10 @@ module Renders
       end
     end
 
+    # Only of what is spoken, because subtitles are made from it.
     def segment_times(mixdown)
-      arrangement.items.map(&:segment_id).zip(mixdown.spans.flatten.map { [ _1.start_ms, _1.finish_ms ] }).to_h
+      arrangement.items.zip(mixdown.spans.flatten).select { |item, _| item.spoken }
+                 .to_h { |item, span| [ item.segment_id, [ span.start_ms, span.finish_ms ] ] }
     end
 
     def store(path, segment_times, extension:, mime_type:, info: AudioProcessing::Probe.file(path))

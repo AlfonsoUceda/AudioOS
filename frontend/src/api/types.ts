@@ -133,10 +133,12 @@ export interface Segment {
   id: string;
   track_id: string;
   position: number;
+  /** Uploaded audio has no speaker or takes, and its text is only its name. */
+  kind: "speech" | "audio";
   text: string;
   speaker_id: string | null;
   audio_status: "missing" | "current" | "stale";
-  /** The generated audio, without effects. */
+  /** The generated or uploaded audio, without effects. */
   asset_id: string | null;
   current_generation_id: string | null;
   effects: Effect[];

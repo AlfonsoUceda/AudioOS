@@ -1,8 +1,9 @@
-import { Trash2 } from "lucide-react";
+import { AudioLines, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useCreateSegment, useDiscardTrack, useMoveTrack, useUpdateTrack } from "../api/queries.ts";
 import type { Speaker, Track } from "../api/types.ts";
 import { ErrorNote, IconButton, MoveButtons } from "../components.tsx";
+import { AddAudio } from "./add-audio.tsx";
 import { describeEffects, EffectsEditor } from "./effects-editor.tsx";
 import type { Clip } from "./layout.ts";
 import { useCanEdit } from "./permissions.ts";
@@ -11,6 +12,7 @@ import { SpeakerSelect } from "./speaker-select.tsx";
 
 interface Props {
   projectId: string;
+  workspaceId: string;
   tracks: Track[];
   index: number;
   speakers: Speaker[];
@@ -18,7 +20,7 @@ interface Props {
   clips: Clip[];
 }
 
-export function TrackSection({ projectId, tracks, index, speakers, clips }: Props) {
+export function TrackSection({ projectId, workspaceId, tracks, index, speakers, clips }: Props) {
   const track = tracks[index] as Track;
   const above = tracks[index - 1];
   const below = tracks[index + 1];
@@ -65,7 +67,9 @@ export function TrackSection({ projectId, tracks, index, speakers, clips }: Prop
             />
           ))}
         </ol>
-        {canEdit && <NewSegment projectId={projectId} track={track} speakers={speakers} />}
+        {canEdit && (
+          <NewSegment projectId={projectId} workspaceId={workspaceId} track={track} speakers={speakers} />
+        )}
       </div>
     </section>
   );
@@ -121,17 +125,21 @@ function TrackHeader({ projectId, track, index, count }: HeaderProps) {
 
 interface NewSegmentProps {
   projectId: string;
+  workspaceId: string;
   track: Track;
   speakers: Speaker[];
 }
 
-function NewSegment({ projectId, track, speakers }: NewSegmentProps) {
+function NewSegment({ projectId, workspaceId, track, speakers }: NewSegmentProps) {
   const create = useCreateSegment(projectId, track.id);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<string | null>();
+  const [adding, setAdding] = useState(false);
   // Until one is chosen, continue with the last speaker of the track.
   const speakerId =
-    chosen !== undefined ? chosen : (track.segments.at(-1)?.speaker_id ?? speakers[0]?.id ?? null);
+    chosen !== undefined
+      ? chosen
+      : (track.segments.findLast((segment) => segment.speaker_id)?.speaker_id ?? speakers[0]?.id ?? null);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -139,25 +147,41 @@ function NewSegment({ projectId, track, speakers }: NewSegmentProps) {
   };
 
   return (
-    <form className="new-segment track-foot" onSubmit={submit}>
-      <SpeakerSelect speakers={speakers} value={speakerId} onChange={setChosen} />
-      <textarea
-        aria-label="New segment text"
-        placeholder="Write the next line"
-        value={text}
-        rows={1}
-        maxLength={10_000}
-        required
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey))
-            event.currentTarget.form?.requestSubmit();
-        }}
-      />
-      <button type="submit" disabled={create.isPending || text.trim() === ""}>
-        Add segment
-      </button>
-      <ErrorNote error={create.error} />
-    </form>
+    <div className="track-foot">
+      <form className="new-segment" onSubmit={submit}>
+        <SpeakerSelect speakers={speakers} value={speakerId} onChange={setChosen} />
+        <textarea
+          aria-label="New segment text"
+          placeholder="Write the next line"
+          value={text}
+          rows={1}
+          maxLength={10_000}
+          required
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey))
+              event.currentTarget.form?.requestSubmit();
+          }}
+        />
+        <button type="submit" disabled={create.isPending || text.trim() === ""}>
+          Add segment
+        </button>
+        <ErrorNote error={create.error} />
+      </form>
+      <div className="more-segments">
+        <button type="button" className="quiet" onClick={() => setAdding(true)}>
+          <AudioLines size={16} aria-hidden="true" />
+          Add an audio file
+        </button>
+      </div>
+      {adding && (
+        <AddAudio
+          projectId={projectId}
+          workspaceId={workspaceId}
+          track={track}
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </div>
   );
 }

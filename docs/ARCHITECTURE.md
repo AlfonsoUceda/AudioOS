@@ -46,6 +46,10 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 | Text or speaker changed while running | Audio kept in the history, not selected |
 | Older take finishes after a newer one | Audio kept, the newer take stays selected |
 
+## Uploading audio
+
+`Assets::Upload` measures the file with `ffprobe`, which may only use its readers for a few plain audio formats, then stores the original with its provenance and licence. `Segments::Create` places it on a track. See [ADR-016](decisions/ADR-016-uploaded-audio.md).
+
 ## Applying effects
 
 1. `Segments::SetEffects` checks the list against the catalogue in `AudioProcessing::Effects` and stores it on the segment, in a revision. `Tracks::SetEffects` does the same for a whole track.

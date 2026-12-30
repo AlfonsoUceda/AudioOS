@@ -23,6 +23,7 @@ const project: Project = {
         {
           id: "s1",
           track_id: "t1",
+          kind: "speech",
           position: 1,
           text: "Open on Sunday",
           speaker_id: "ana",

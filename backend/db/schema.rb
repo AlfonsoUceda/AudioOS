@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -284,9 +284,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "effects", default: [], null: false
+    t.uuid "uploaded_asset_id"
     t.index ["current_generation_id"], name: "index_segments_on_current_generation_id"
     t.index ["speaker_id"], name: "index_segments_on_speaker_id"
     t.index ["track_id", "position"], name: "index_segments_on_track_id_and_position"
+    t.index ["uploaded_asset_id"], name: "index_segments_on_uploaded_asset_id"
+    t.check_constraint "uploaded_asset_id IS NULL OR speaker_id IS NULL AND current_generation_id IS NULL", name: "segments_speech_or_upload"
   end
 
   create_table "solid_queue_batch_executions", force: :cascade do |t|
@@ -629,6 +632,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
   add_foreign_key "renders", "projects"
   add_foreign_key "renders", "users", column: "requested_by_id"
   add_foreign_key "renders", "workspaces"
+  add_foreign_key "segments", "assets", column: "uploaded_asset_id"
   add_foreign_key "segments", "generations", column: "current_generation_id"
   add_foreign_key "segments", "speakers"
   add_foreign_key "segments", "tracks"

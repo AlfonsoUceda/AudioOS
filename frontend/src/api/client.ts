@@ -14,7 +14,7 @@ export class ApiError extends Error {
 async function send(path: string, init: RequestInit, token: string | null): Promise<Response> {
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (typeof init.body === "string") headers.set("Content-Type", "application/json");
 
   let response: Response;
   try {
@@ -54,7 +54,7 @@ export async function api<T>(
   const response = await sendSignedIn(path, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   });
   return response.status === 204 ? (undefined as T) : (await response.json()).data;
 }

@@ -25,7 +25,7 @@ Workspace -+- Membership - User - ApiToken
 | Project | The central object. `head_revision_number` points to its latest revision |
 | ProjectRevision | An immutable snapshot of the project's logical state, with author and operation |
 | Track | An ordered lane of segments |
-| Segment | The semantic unit: a text and its speaker. Points to the take in use |
+| Segment | The semantic unit: a text and its speaker, or an uploaded file. Points to the take or file in use |
 | Speaker | A logical voice identity, independent of providers and shared across projects |
 | SpeakerVoice | The provider voice that represents a speaker |
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
@@ -42,7 +42,8 @@ Workspace -+- Membership - User - ApiToken
 ## Rules
 
 - A segment has many generations but uses at most one, `current_generation`.
-- `audio_status` is derived. It is `missing` with no take, `current` if the take was made from the segment's present text and speaker, and `stale` otherwise.
+- A segment is speech or an upload, never both. The database enforces this. An upload has no speaker or generations, and its text is its name. See [ADR-016](decisions/ADR-016-uploaded-audio.md).
+- `audio_status` is derived. It is `missing` with no take, `current` if the take was made from the segment's present text and speaker, and `stale` otherwise. An upload is always `current`.
 - Remapping a speaker to another provider voice does not mark existing audio as stale. The generation records the voice that was really used.
 - Effects do not affect `audio_status`: they apply to whatever take is in use, and a new take gets them too.
 - Tracks and segments are discarded, never deleted, so any revision can be restored.

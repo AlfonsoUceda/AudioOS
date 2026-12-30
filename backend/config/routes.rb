@@ -14,6 +14,7 @@ Rails.application.routes.draw do
       resources :workspaces, only: %i[index show create update] do
         resources :speakers, only: %i[index create]
         resources :projects, only: %i[index create]
+        resources :assets, only: :create
         resources :workflows, only: %i[index create]
         resources :approvals, only: :index
         resources :memberships, only: :index

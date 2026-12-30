@@ -106,8 +106,8 @@ export class AudioOS {
   readonly segments = {
     get: (segmentId: string): Promise<T.Segment> => this.#http.data("GET", `/segments/${id(segmentId)}`),
 
-    /** Adds it at the end of the track. */
-    create: (trackId: string, segment: { text: string; speaker_id?: string }): Promise<T.Segment> =>
+    /** Adds speech, or an uploaded file, at the end of the track. */
+    create: (trackId: string, segment: T.SegmentInput): Promise<T.Segment> =>
       this.#http.data("POST", `/tracks/${id(trackId)}/segments`, { body: { segment } }),
 
     /** The audio stays, and is `stale` until it is generated again. */
@@ -179,6 +179,24 @@ export class AudioOS {
 
   /** Audio files and other exports. */
   readonly assets = {
+    /**
+     * Uploads music, a sound or a recording: WAV, MP3, FLAC, OGG or M4A, up to 200 MB and an hour.
+     * `terms` says under which licence it may be used.
+     */
+    upload: (
+      workspaceId: string,
+      file: Blob,
+      { filename, terms }: { filename: string; terms?: string },
+    ): Promise<T.Asset> => {
+      const body = new FormData();
+      body.set("file", file, filename);
+      if (terms) body.set("terms", terms);
+      return this.#http.data("POST", `/workspaces/${id(workspaceId)}/assets`, {
+        body,
+        timeoutMs: 10 * MINUTE,
+      });
+    },
+
     get: (assetId: string): Promise<T.Asset> => this.#http.data("GET", `/assets/${id(assetId)}`),
 
     /** The file. Use its `body` to save a large one without holding it in memory. */

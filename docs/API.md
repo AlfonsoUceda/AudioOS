@@ -30,7 +30,8 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 | `POST /projects/:id/tracks` | Add a track |
 | `PATCH, DELETE /tracks/:id` | Rename a track, or remove it with its segments. Reversible by restoring a revision |
 | `POST /tracks/:id/move`, `POST /segments/:id/move` | Change the order. A segment can also move to another track of the project |
-| `POST /tracks/:id/segments` | Add a segment at the end of a track |
+| `POST /workspaces/:id/assets` | [Upload](#uploads) music, a sound or a recording |
+| `POST /tracks/:id/segments` | Add speech or an uploaded file at the end of a track |
 | `GET, PATCH, DELETE /segments/:id` | A segment. Deleting is reversible by restoring a revision |
 | `PUT /segments/:id/effects` | Replace a segment's effects |
 | `PUT /tracks/:id/effects` | Replace the effects of a whole track |
@@ -70,6 +71,7 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 { "project": { "name": "Radio spot", "description": null } }
 { "track": { "name": "Voice" } }
 { "segment": { "text": "Welcome.", "speaker_id": "..." } }
+{ "segment": { "asset_id": "...", "text": "Rain" } }
 { "move": { "position": 2, "track_id": "..." } }
 { "generation": { "provider": "mock", "model": "mock-tts-1", "options": { "speed": 1.2 } } }
 { "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null, "model": "claude-sonnet-5-6" } }
@@ -119,13 +121,19 @@ A delivery's `status` is `pending`, `succeeded` or `failed`, with `attempts`, `r
 - Someone new also sends a `name`, and gets an account and an API `token`, shown only here.
 - Someone with an account sends their own API token as usual, and `token` is null.
 
+## Uploads
+
+`POST /workspaces/:id/assets` is the only endpoint that takes a form (`multipart/form-data`) instead of JSON. `file` is required: WAV, MP3, FLAC, OGG or M4A, mono or stereo, up to 200 MB and one hour. `terms`, up to 500 characters, says under which licence the audio may be used, and is repeated in the `licensing` of every export that contains it.
+
+It returns the asset. To hear it in a project, create a segment with its `asset_id`. Without a `text`, the segment is named after the file. Its `kind` is `audio`, while that of a text is `speech`. It has no speaker, and asking for speech is refused with `not_speech`. Everything else, such as effects, moving and restoring, works as for speech. Subtitles leave it out.
+
 ## Effects
 
 ```json
 { "effects": [{ "type": "pitch", "params": { "semitones": -3 } }, { "type": "radio" }] }
 ```
 
-The list replaces the previous one and is applied in order. Each type can appear once. Parameters left out take their default. An empty list removes all effects. A track's effects are applied to each of its segments, after the segment's own, and also to segments that are added or moved in later. A fade works only on a segment. The generated audio is never changed, and effects do not make it out of date.
+The list replaces the previous one and is applied in order. Each type can appear once. Parameters left out take their default. An empty list removes all effects. A track's effects are applied to each of its segments, after the segment's own, and also to segments that are added or moved in later. A fade and a trim work only on a segment. A trim is always applied first: it leaves out the first `start_s` seconds and keeps `length_s`, or everything up to the end if that is 0. The generated audio is never changed, and effects do not make it out of date.
 
 A segment's `playback` is what a listener should hear: `asset_id` and `duration_ms` of its audio after its own effects and its track's. Its `status` is `missing` (no audio yet), `processing`, `ready` or `failed` (with `error`). Poll the project or segment while it is `processing`. The segment's own `asset_id` is always the audio without effects.
 
@@ -263,5 +271,5 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | 403 | `forbidden`, `person_required`, `invitation_for_someone_else` |
 | 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
 | 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `price_increased`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed`, `webhook_disabled` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `subtitles_unavailable`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown`, `too_many_api_keys`, `invalid_expiry`, `too_many_webhooks` |
-| 429 | `rate_limited`, with a `Retry-After` header (per user or API key, and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations, 20 new keys, 20 new or tested webhooks, 20 messages sent again; per API key and minute: 600 requests in total; per address and minute: 20 invitation lookups and uses) |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `not_speech`, `asset_not_found`, `invalid_audio`, `audio_too_long`, `file_too_large`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `subtitles_unavailable`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown`, `too_many_api_keys`, `invalid_expiry`, `too_many_webhooks` |
+| 429 | `rate_limited`, with a `Retry-After` header (per user or API key, and minute: 60 generation requests, 120 effect changes, 60 uploads, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations, 20 new keys, 20 new or tested webhooks, 20 messages sent again; per API key and minute: 600 requests in total; per address and minute: 20 invitation lookups and uses) |

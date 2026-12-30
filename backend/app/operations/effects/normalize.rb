@@ -9,7 +9,8 @@ module Effects
       # Also keeps repeated slow-downs from multiplying the length of the audio.
       repeated = normalized.pluck("type").tally.find { |_, count| count > 1 }&.first
       refuse("Effect '#{repeated}' can be used only once per #{target}.") if repeated
-      normalized
+      # Trimming later would cut off a fade, or keep a different part after a change of speed.
+      normalized.partition { _1["type"] == "trim" }.flatten(1)
     end
 
     def self.normalize(effect, target)

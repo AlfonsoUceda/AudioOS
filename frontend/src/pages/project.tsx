@@ -84,6 +84,7 @@ function Studio({ project }: { project: Project }) {
             <TrackSection
               key={track.id}
               projectId={project.id}
+              workspaceId={project.workspace_id}
               tracks={project.tracks}
               index={index}
               speakers={speakers}

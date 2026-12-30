@@ -2,7 +2,12 @@
 
 ## Next
 
-Nothing is planned. The items below wait for a decision or for a need.
+What a real radio spot still needs, as recommended on 2026-12-30:
+
+- [ ] Choose the pause before each segment, start a track later, and lower music under the voice
+- [ ] Paste a whole script, and insert lines anywhere
+
+The items below wait for a decision or for a need.
 
 ## Needs a decision from the product owner
 
@@ -16,6 +21,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 - [ ] Export the arrangement itself, as AAF or Final Cut Pro XML, if an agency names its editor
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Open sign-up, verified email addresses and sign-in without a token. Needs a service that sends email
+- [ ] Correct how a name is pronounced, hear a voice before choosing it
 - [ ] Pass a workspace on to another owner
 - [ ] Shared cache for rate limits
 - [ ] Error tracking, uptime alerts and OpenTelemetry
@@ -23,6 +29,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 ## Done
 
+- [x] Upload music, sounds and recordings, and trim them
 - [x] New interface: script layout, a colour per speaker, tools in tabs, timeline with waveforms, workspace navigation
 - [x] Expected price when someone approves speech
 - [x] Choice of language model for each request to the assistant

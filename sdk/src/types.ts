@@ -106,16 +106,21 @@ export interface Track {
   effects: Effect[];
 }
 
+/** Speech, or a file from `assets.upload`. Without a `text`, a file keeps its own name. */
+export type SegmentInput = { text: string; speaker_id?: string } | { asset_id: string; text?: string };
+
 export interface Segment {
   id: string;
   track_id: string;
   position: number;
+  /** An `audio` segment plays an uploaded file. It has no speaker, and its text is only its name. */
+  kind: "speech" | "audio";
   text: string;
   speaker_id: string | null;
   /** `stale` means that the audio no longer matches the text or the speaker. */
   audio_status: "missing" | "current" | "stale";
   current_generation_id: string | null;
-  /** The generated audio, without effects. */
+  /** The generated or uploaded audio, without effects. */
   asset_id: string | null;
   effects: Effect[];
   /** What a listener should hear, after all effects. */

@@ -9,7 +9,7 @@ class Render < ApplicationRecord
   belongs_to :project_revision
   belongs_to :requested_by, class_name: "User"
 
-  # segment_times maps each segment to its start and end in the mix, in milliseconds. It is null
+  # segment_times maps each spoken segment to its start and end in the mix, in milliseconds. It is null
   # until the render succeeds, and for renders made before there were subtitles.
 
   attr_readonly :workspace_id, :project_id, :project_revision_id, :requested_by_id, :settings, :fingerprint

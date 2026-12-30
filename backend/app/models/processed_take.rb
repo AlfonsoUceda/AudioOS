@@ -18,7 +18,7 @@ class ProcessedTake < ApplicationRecord
   # { segment_id => processed take }, for the segments that have both audio and effects.
   def self.by_segment(segments)
     wanted = segments.select(&:processed?).to_h do |segment|
-      [ segment.id, [ segment.current_generation.asset_id, fingerprint(segment.heard_effects) ] ]
+      [ segment.id, [ segment.source_asset_id, fingerprint(segment.heard_effects) ] ]
     end
     return {} if wanted.empty?
 
