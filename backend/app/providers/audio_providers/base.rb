@@ -23,6 +23,9 @@ module AudioProviders
       if text.length > spec.max_characters
         refuse("text_too_long", "Model '#{model}' accepts at most #{spec.max_characters} characters.")
       end
+      if spec.max_bytes && text.bytesize > spec.max_bytes
+        refuse("text_too_long", "Model '#{model}' accepts at most #{spec.max_bytes} bytes, and accented or non-Latin characters take more than one.")
+      end
       normalize_options(spec, options.to_h.stringify_keys)
     end
 

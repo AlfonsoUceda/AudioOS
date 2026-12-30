@@ -85,7 +85,11 @@ Send an `Idempotency-Key` header (at most 255 characters) so a repeated request 
 
 A segment reports `asset_id` for the audio in use and `latest_generation` (`id`, `status`, `error`) for the most recent attempt. They differ while a new take is running or after one fails.
 
-Costs are in millionths of `cost_currency`, and null when the provider does not report them.
+Costs are in millionths of `cost_currency`, and null when they are unknown. For Google they are calculated from the list price, without deducting the free allowance.
+
+## Providers
+
+Each model in `GET /providers` lists its `operations`, `options` and limits: `max_characters`, and `max_bytes` where the provider limits the size of the UTF-8 text. A voice's `language` is a BCP 47 tag, or null when the voice is not tied to one.
 
 ## Usage
 

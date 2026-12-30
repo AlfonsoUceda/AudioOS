@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useCreateSpeaker, useMapVoice, useProviders } from "../api/queries.ts";
-import type { Speaker } from "../api/types.ts";
+import type { Provider, Speaker } from "../api/types.ts";
 import { ErrorNote, NameForm } from "../components.tsx";
 
 export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; speakers: Speaker[] }) {
@@ -11,7 +11,6 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
   const voices = (providers.data ?? []).flatMap((provider) =>
     provider.voices.map((item) => ({
       key: `${provider.name}/${item.id}`,
-      label: `${item.name} (${provider.name})`,
       provider: provider.name,
       voice_id: item.id,
     })),
@@ -41,11 +40,7 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
                 <option value="" disabled>
                   No voice
                 </option>
-                {provider.voices.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({provider.name})
-                  </option>
-                ))}
+                <VoiceOptions provider={provider} toValue={(id) => id} />
               </select>
             ))}
           </li>
@@ -74,10 +69,12 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
             value={selected?.key ?? ""}
             onChange={(event) => setVoice(event.target.value)}
           >
-            {voices.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.label}
-              </option>
+            {providers.data?.map((provider) => (
+              <VoiceOptions
+                key={provider.name}
+                provider={provider}
+                toValue={(id) => `${provider.name}/${id}`}
+              />
             ))}
           </select>
         </label>
@@ -85,3 +82,27 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
     </section>
   );
 }
+
+/** A provider's voices, grouped by language where it has them. */
+function VoiceOptions({ provider, toValue }: { provider: Provider; toValue: (voiceId: string) => string }) {
+  const languages = [...new Set(provider.voices.map((voice) => voice.language))];
+
+  return languages.map((language) => {
+    const options = provider.voices
+      .filter((voice) => voice.language === language)
+      .map((voice) => (
+        <option key={voice.id} value={toValue(voice.id)}>
+          {voice.name} ({language ? `${language}, ` : ""}
+          {provider.name})
+        </option>
+      ));
+    if (!language) return options;
+    return (
+      <optgroup key={language} label={languageNames.of(language) ?? language}>
+        {options}
+      </optgroup>
+    );
+  });
+}
+
+const languageNames = new Intl.DisplayNames("en", { type: "language" });

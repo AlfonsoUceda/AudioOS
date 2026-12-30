@@ -10,6 +10,7 @@ _Updated 2026-12-30_
 - Projects, tracks, segments and speakers with a voice per provider.
 - Asynchronous speech generation with idempotency, retries, failure states and stalled-job recovery.
 - Provider choice: one project can mix providers, and a request without a named provider goes to the first compatible one. Tested with two offline providers.
+- A Google Chirp 3 HD adapter, not yet tried with a real key.
 - Usage and cost of every provider call, reported per project and model in the API and the studio.
 - Non-destructive effects per segment: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
@@ -27,7 +28,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 ## Known issues and limits
 
-- The mock provider produces tones, not speech. No real provider has been integrated or tested.
+- The mock provider produces tones, not speech. The Google adapter follows the documentation and passes tests against a local stand-in, but it has never produced audio from Google, because there is no API key yet.
 - The agent understands a fixed set of English sentences, not free language. No language model has been connected.
 - There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
@@ -52,7 +53,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 ## Next priorities
 
-1. The Google Chirp 3 HD adapter. The provider is chosen, and its API key is pending.
+1. Try the Google adapter with a real API key.
 2. Hide editing controls from viewers.
 3. Effects on a whole track.
 
