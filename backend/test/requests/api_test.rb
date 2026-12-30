@@ -307,6 +307,14 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:post, "/agent_sessions/#{session['id']}/reject", {}, 409)
     assert_equal [ applied ], call(:get, path)
 
+    assert_empty call(:get, "/agent_models"), "The rules planner offers no choice"
+    call(:post, path, { agent_session: { instruction: "Hi", model: "claude-opus-5-6" } }, 422)
+    assert_equal "unknown_model", error_code
+    AgentPlanners.current = AgentPlanners::Claude.new(api_key: "test-key", model: "claude-sonnet-5-6")
+    assert_equal({ "id" => "claude-sonnet-5-6", "name" => "Claude Sonnet 5.6", "note" => "balanced" },
+                 call(:get, "/agent_models").first)
+    AgentPlanners.current = AgentPlanners::Rules.new
+
     foreign = { instruction: "Hi", focus_segment_id: SecureRandom.uuid }
     call(:post, path, { agent_session: foreign }, 422)
     assert_equal "segment_not_found", error_code

@@ -24,6 +24,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 ## Done
 
 - [x] Expected price when someone approves speech
+- [x] Choice of language model for each request to the assistant
 - [x] Claude planner, tried with the real API. Its recorded cost matched the Claude Console to the cent
 - [x] TypeScript SDK, kept in the repository, tried against the real backend
 - [x] Webhooks for speech, exports and workflows, in the API and studio

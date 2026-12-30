@@ -1,5 +1,11 @@
 import { type FormEvent, useState } from "react";
-import { segmentsOf, useAgentSessions, useAskAgent, useDecideOnPlan } from "../api/queries.ts";
+import {
+  segmentsOf,
+  useAgentModels,
+  useAgentSessions,
+  useAskAgent,
+  useDecideOnPlan,
+} from "../api/queries.ts";
 import type { AgentSession, Comparison, Project, Speaker } from "../api/types.ts";
 import { ErrorNote, excerpt } from "../components.tsx";
 import { priceNote } from "../money.ts";
@@ -51,13 +57,18 @@ function AskForm({ project, busy }: { project: Project; busy: boolean }) {
   const ask = useAskAgent(project.id);
   const [instruction, setInstruction] = useState("");
   const [focus, setFocus] = useState("");
+  const [model, setModel] = useState("");
+  const models = useAgentModels();
   const segments = segmentsOf(project);
   // The chosen segment may have been removed since.
   const focusId = segments.some((segment) => segment.id === focus) ? focus : "";
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    ask.mutate({ instruction, focus_segment_id: focusId || null }, { onSuccess: () => setInstruction("") });
+    ask.mutate(
+      { instruction, focus_segment_id: focusId || null, model: model || undefined },
+      { onSuccess: () => setInstruction("") },
+    );
   };
 
   return (
@@ -88,10 +99,22 @@ function AskForm({ project, busy }: { project: Project; busy: boolean }) {
           ))}
         </select>
       </label>
+      {models.data && models.data.length > 0 && (
+        <label>
+          <span>Model</span>
+          <select value={model || models.data[0]?.id} onChange={(event) => setModel(event.target.value)}>
+            {models.data.map(({ id, name, note }) => (
+              <option key={id} value={id}>
+                {note ? `${name}, ${note}` : name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="submit" disabled={busy || ask.isPending || instruction.trim() === ""}>
         Plan the change
       </button>
-      <ErrorNote error={ask.error} />
+      <ErrorNote error={ask.error ?? models.error} />
     </form>
   );
 }
@@ -104,6 +127,7 @@ interface LatestProps {
 
 function LatestSession({ project, session, speakers }: LatestProps) {
   const decide = useDecideOnPlan(project.id, session.id);
+  const model = useAgentModels().data?.find(({ id }) => id === session.planner_version);
   const waiting = session.status === "awaiting_approval";
   const canEdit = useCanEdit();
   const warnings = [...new Set(session.steps.flatMap((step) => step.warning ?? []))];
@@ -112,7 +136,10 @@ function LatestSession({ project, session, speakers }: LatestProps) {
   return (
     <article className="agent-session" data-status={session.status} aria-live="polite">
       <p className="agent-instruction">{session.instruction}</p>
-      <p className="muted">{outcome(session)}</p>
+      <p className="muted">
+        <span>{outcome(session)}</span>
+        {model && <span>, {model.name}</span>}
+      </p>
       {session.reply && <p className="agent-reply">{session.reply}</p>}
       {session.error && <p className="error">{session.error.message}</p>}
       {session.status === "outdated" && <p>The project changed after this plan was made. Ask again.</p>}

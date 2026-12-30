@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { AgentSession, Project } from "../api/types.ts";
+import type { AgentModel, AgentSession, Project } from "../api/types.ts";
 import { useSession } from "../session.ts";
 import { AgentPanel } from "./agent-panel.tsx";
 
@@ -42,6 +42,7 @@ const plan: AgentSession = {
   instruction: "Change it",
   status: "awaiting_approval",
   reply: null,
+  planner_version: "1",
   steps: [
     { tool: "x", summary: "Change the text of segment 1", warning: null },
     { tool: "y", summary: "Use the voice bass for Ana", warning: "This applies to every project." },
@@ -74,10 +75,11 @@ const plan: AgentSession = {
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-function show(sessions: AgentSession[]) {
-  fetchMock.mockImplementation(async (_, init) =>
-    json({ data: init?.method === "GET" ? sessions : sessions[0] }),
-  );
+function show(sessions: AgentSession[], models: AgentModel[] = []) {
+  fetchMock.mockImplementation(async (url, init) => {
+    if (String(url).endsWith("/agent_models")) return json({ data: models });
+    return json({ data: init?.method === "GET" ? sessions : sessions[0] });
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <AgentPanel
@@ -124,6 +126,28 @@ test("an instruction is sent with the chosen segment", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Plan the change" }));
 
   const agent_session = { instruction: "Remove this segment", focus_segment_id: "s1" };
+  await waitFor(() =>
+    expect(posts()).toEqual([["/api/v1/projects/p1/agent_sessions", JSON.stringify({ agent_session })]]),
+  );
+});
+
+test("another model can be chosen, and the plan says which one made it", async () => {
+  show(
+    [{ ...plan, planner_version: "small" }],
+    [
+      { id: "big", name: "Big", note: "most capable" },
+      { id: "small", name: "Small", note: null },
+    ],
+  );
+
+  const choice = await screen.findByLabelText<HTMLSelectElement>("Model");
+  expect(choice.value).toBe("big");
+  expect(await screen.findByText(", Small")).toBeTruthy();
+
+  await userEvent.type(screen.getByLabelText("What should change?"), "Shorten it");
+  await userEvent.selectOptions(choice, "small");
+  await userEvent.click(screen.getByRole("button", { name: "Plan the change" }));
+  const agent_session = { instruction: "Shorten it", focus_segment_id: null, model: "small" };
   await waitFor(() =>
     expect(posts()).toEqual([["/api/v1/projects/p1/agent_sessions", JSON.stringify({ agent_session })]]),
   );
