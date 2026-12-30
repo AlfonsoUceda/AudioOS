@@ -2,8 +2,7 @@
 
 ## Next
 
-- [ ] Export from the studio
-- [ ] Effect controls in the studio
+- [ ] Remove unused processed audio and old exports
 
 ## Needs a decision from the product owner
 
@@ -25,6 +24,7 @@
 ## Done
 
 - [x] Assistant panel in the studio
+- [x] Effects and export in the studio
 - [x] Agent tools for order, tracks and effects
 - [x] Agent editing API: planner interface, domain tools, preview, approval, history
 - [x] Export a revision to WAV, FLAC or MP3, in the backend and API

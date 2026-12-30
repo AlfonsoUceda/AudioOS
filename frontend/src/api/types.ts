@@ -21,6 +21,27 @@ export interface Provider {
   voices: { id: string; name: string }[];
 }
 
+export interface Effect {
+  type: string;
+  params: Record<string, number>;
+}
+
+export interface EffectDefinition {
+  type: string;
+  params: Record<string, { default: number; min: number; max: number; step: number; unit: string | null }>;
+}
+
+export type ExportFormat = "wav" | "flac" | "mp3";
+
+export interface Render {
+  id: string;
+  revision: number;
+  status: GenerationStatus;
+  settings: { format: ExportFormat; gap_ms: number; loudness_lufs: number | null };
+  asset_id: string | null;
+  error: { code: string; message: string } | null;
+}
+
 export interface Segment {
   id: string;
   track_id: string;
@@ -28,8 +49,10 @@ export interface Segment {
   text: string;
   speaker_id: string | null;
   audio_status: "missing" | "current" | "stale";
+  /** The generated audio, without effects. */
   asset_id: string | null;
   current_generation_id: string | null;
+  effects: Effect[];
   /** What a listener should hear: the audio in use, after its effects. */
   playback: {
     status: "missing" | "processing" | "ready" | "failed";

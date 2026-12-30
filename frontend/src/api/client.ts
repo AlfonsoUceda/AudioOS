@@ -64,6 +64,16 @@ export async function downloadAsset(id: string): Promise<Blob> {
   return (await sendSignedIn(`/assets/${id}/download`)).blob();
 }
 
+// Exports can be large, so the browser saves them straight from the signed URL.
+export async function saveAsset(id: string): Promise<void> {
+  const response = await sendSignedIn(`/assets/${id}/download`);
+  await response.body?.cancel();
+  const link = document.createElement("a");
+  link.href = response.url;
+  link.download = "";
+  link.click();
+}
+
 export async function verifyToken(token: string): Promise<void> {
   await send("/workspaces?per_page=1", { method: "GET" }, token);
 }

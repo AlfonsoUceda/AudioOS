@@ -26,6 +26,7 @@ const project: Project = {
           speaker_id: "ana",
           audio_status: "current",
           current_generation_id: null,
+          effects: [],
           asset_id: null,
           playback: { status: "missing", asset_id: null, duration_ms: null, error: null },
           latest_generation: null,
