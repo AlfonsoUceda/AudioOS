@@ -8,6 +8,9 @@ module AgentPlanners
     def initialize(steps: [], reply: nil) = super
   end
 
+  # A language model a person can choose. note: how it compares with the others, or nil.
+  Model = Data.define(:id, :name, :note)
+
   class << self
     attr_writer :current
 

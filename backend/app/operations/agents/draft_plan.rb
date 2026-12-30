@@ -38,10 +38,16 @@ module Agents
     end
 
     def ask_planner(context)
-      planner = AgentPlanners.current
+      planner = chosen_planner
       request = { instruction: session.instruction, context:, tools: AgentTools.all }
       reserve(planner.max_cost_micros(**request))
       planner.plan(**request) { |cost_micros| Usage::Record.plan(session:, planner:, cost_micros:) }
+    end
+
+    # The server may have been restarted with another planner since the person asked.
+    def chosen_planner
+      planner = AgentPlanners.current
+      session.planner == planner.name && planner.models.any? ? planner.with_model(session.planner_version) : planner
     end
 
     # Refuses to start what the workspace's spending limit does not leave room for.

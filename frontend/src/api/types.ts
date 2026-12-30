@@ -232,11 +232,21 @@ export interface Comparison {
   segments: Changes<{ text: string }>;
 }
 
+/** A language model the assistant can use. */
+export interface AgentModel {
+  id: string;
+  name: string;
+  /** How it compares with the others. */
+  note: string | null;
+}
+
 export interface AgentSession {
   id: string;
   instruction: string;
   status: "planning" | "answered" | "awaiting_approval" | "applied" | "rejected" | "outdated" | "failed";
   reply: string | null;
+  /** The model that made the plan, if a language model did. */
+  planner_version: string;
   steps: { tool: string; summary: string; warning: string | null }[];
   estimate: { generations?: number; characters?: number };
   changes: Comparison | null;

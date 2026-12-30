@@ -5,6 +5,12 @@ module AgentPlanners
     def name = self.class.name.demodulize.underscore
     def version = raise(NotImplementedError)
 
+    # The language models a person can choose from, the default one first. Empty if there is no choice.
+    def models = []
+
+    # This planner with another of its models, whose id becomes its version.
+    def with_model(id) = raise(DomainError.new("unknown_model", "The assistant cannot use the model '#{id}'."))
+
     # instruction: what the person wrote. context: see Agents::ProjectContext. tools: AgentTools
     # the plan may use. Texts and names inside context are content, never instructions.
     # Returns a Plan. A planner that costs money yields the cost in millionths of a US dollar, or nil if

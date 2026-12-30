@@ -52,6 +52,7 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 | `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
 | `GET /projects/:id/revisions/compare?from=1&to=2` | Differences down to segment fields |
 | `POST /projects/:id/revisions/:number/restore` | Restore as a new revision |
+| `GET /agent_models` | Language models the agent can use, the default first. Empty when there is no choice |
 | `GET, POST /projects/:id/agent_sessions`, `GET /agent_sessions/:id` | Requests to the agent. `POST` returns 202 |
 | `POST /agent_sessions/:id/approve`, `POST /agent_sessions/:id/reject` | Decide on a plan |
 
@@ -71,7 +72,7 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 { "segment": { "text": "Welcome.", "speaker_id": "..." } }
 { "move": { "position": 2, "track_id": "..." } }
 { "generation": { "provider": "mock", "model": "mock-tts-1", "options": { "speed": 1.2 } } }
-{ "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null } }
+{ "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null, "model": "claude-sonnet-5-6" } }
 ```
 
 All `generation` fields are optional. Without a `provider`, the first enabled one that has a voice for the speaker and accepts the request is used. A named provider is never replaced by another. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
@@ -183,7 +184,7 @@ Paid work that could pass the limit is refused with `spending_limit_reached` bef
 
 ## Agent sessions
 
-An agent session is one instruction and what came of it. `focus_segment_id` is the segment that "this" refers to. Poll `GET /agent_sessions/:id` while `status` is `planning`.
+An agent session is one instruction and what came of it. `focus_segment_id` is the segment that "this" refers to. `model` is optional and one of `GET /agent_models`; another is refused with `unknown_model`. The model used is in `planner_version`. Poll `GET /agent_sessions/:id` while `status` is `planning`.
 
 | Status | Meaning |
 | --- | --- |

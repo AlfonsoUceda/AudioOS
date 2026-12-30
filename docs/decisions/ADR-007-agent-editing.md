@@ -12,7 +12,7 @@
 - A plan is refused if the project's text, speakers or structure changed after it was made.
 - Step descriptions and warnings are written by the tools, not by the planner, so a planner cannot misdescribe what a step does.
 - The default planner is `rules`, which matches a fixed set of English sentences. If any part of an instruction is unclear, it plans nothing.
-- The optional `claude` planner sends one request to the Claude API. The model's tool calls become the plan's steps and are never run directly. It is off unless `AGENT_PLANNER=claude`.
+- The optional `claude` planner sends one request to the Claude API. The model's tool calls become the plan's steps and are never run directly. It is off unless `AGENT_PLANNER=claude`. Each request can choose one of a short list of models. The server sets the default.
 
 ## Why
 

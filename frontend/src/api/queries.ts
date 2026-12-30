@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { useRef } from "react";
 import { api, downloadAsset, saveAsset, saveSubtitles } from "./client.ts";
 import type {
+  AgentModel,
   AgentSession,
   ApiKey,
   Approval,
@@ -128,6 +129,14 @@ export const assetAudio = (assetId: string) =>
   queryOptions({
     queryKey: ["asset-audio", assetId],
     queryFn: () => downloadAsset(assetId),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+/** The default model comes first. Empty when there is nothing to choose. */
+export const useAgentModels = () =>
+  useQuery({
+    queryKey: ["agent-models"],
+    queryFn: () => api<AgentModel[]>("GET", "/agent_models"),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
@@ -284,7 +293,11 @@ export function useGenerate(projectId: string) {
 export function useAskAgent(projectId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (agent_session: { instruction: string; focus_segment_id: string | null }) => {
+    mutationFn: async (agent_session: {
+      instruction: string;
+      focus_segment_id: string | null;
+      model?: string;
+    }) => {
       await Promise.all(pendingChanges);
       return api<AgentSession>("POST", `/projects/${projectId}/agent_sessions`, { agent_session });
     },

@@ -10,7 +10,7 @@ module AgentPlanners
     MAX_RETRIES = 1
 
     # List prices in US dollars per million tokens, which is the same number as micros per token.
-    # Haiku is missing because its price depends on the length of the prompt. Checked on 2026-12-30:
+    # Checked on 2026-12-30:
     # https://platform.claude.com/docs/en/about-claude/pricing
     Price = Data.define(:input, :cache_read, :output) do
       def cache_write = input * 1.25r # Kept for 5 minutes, the only kind used here.
@@ -22,8 +22,18 @@ module AgentPlanners
       "claude-opus-5" => Price.new(5, 0.5r, 25), "claude-opus-4-8" => Price.new(5, 0.5r, 25),
       "claude-opus-4-7" => Price.new(5, 0.5r, 25), "claude-opus-4-6" => Price.new(5, 0.5r, 25),
       "claude-sonnet-5-6" => Price.new(2, 0.1r, 10), "claude-sonnet-5-5" => Price.new(2, 0.1r, 10),
-      "claude-sonnet-5" => Price.new(2, 0.2r, 10), "claude-sonnet-4-6" => Price.new(3, 0.3r, 15)
+      "claude-sonnet-5" => Price.new(2, 0.2r, 10), "claude-sonnet-4-6" => Price.new(3, 0.3r, 15),
+      "claude-haiku-5-5" => Price.new(0.1r, 0.01r, 0.5r)
     }.freeze
+    # Models that charge more for the whole request when its prompt, cached or not, is long.
+    LONG_PROMPT_TOKENS = 100_000
+    LONG_PROMPT_PRICES = { "claude-haiku-5-5" => Price.new(0.5r, 0.05r, 2.5r) }.freeze
+
+    MODELS = [
+      Model.new(id: "claude-opus-5-6", name: "Claude Opus 5.6", note: "most capable"),
+      Model.new(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", note: "balanced"),
+      Model.new(id: "claude-haiku-5-5", name: "Claude Haiku 5.5", note: "cheapest")
+    ].freeze
     OVERHEAD_TOKENS = 1_000 # The API adds a few hundred of its own when a request has tools.
 
     SYSTEM = <<~TEXT.freeze
@@ -48,6 +58,15 @@ module AgentPlanners
     # Recorded on every session, so it says which model made the plan.
     def version = @model
 
+    # The configured model comes first, also when it is not one of MODELS.
+    def models
+      chosen, others = MODELS.partition { _1.id == @model }
+      chosen = [ Model.new(id: @model, name: @model, note: nil) ] if chosen.empty?
+      chosen + others
+    end
+
+    def with_model(id) = models.any? { _1.id == id } ? self.class.new(api_key: @api_key, model: id, base_url: @base_url) : super
+
     def plan(instruction:, context:, tools:)
       raise Error, "The assistant's language model is not configured." if @api_key.blank?
 
@@ -63,8 +82,8 @@ module AgentPlanners
     # A token is at least one byte, so the size of the request limits its tokens. If a safety check
     # stops an answer half-way, the fallback's answer comes on top. That is rare and not included.
     def max_cost_micros(instruction:, context:, tools:)
-      price = PRICES[@model] or return
       tokens = request(instruction, context, tools).slice(:system_, :tools, :messages).to_json.bytesize + OVERHEAD_TOKENS
+      price = price_of(@model, tokens) or return
       (tokens * price.cache_write + MAX_TOKENS * price.output).ceil
     end
 
@@ -87,15 +106,19 @@ module AgentPlanners
       }
     end
 
+    def price_of(model, prompt_tokens)
+      (LONG_PROMPT_PRICES[model] if prompt_tokens > LONG_PROMPT_TOKENS) || PRICES[model]
+    end
+
     # The list price of every attempt, including one that was declined before the fallback answered.
     # Anthropic may not charge for those, so this can be slightly too high. Nil if a price is unknown.
     def cost_micros(message)
       attempts = message.usage.iterations.to_a.map { |attempt| [ (attempt.model if attempt.respond_to?(:model)) || @model, attempt ] }
       attempts = [ [ message.model, message.usage ] ] if attempts.empty?
       costs = attempts.map do |model, usage|
-        price = PRICES[model.to_s] or return
-        usage.input_tokens * price.input + usage.cache_creation_input_tokens.to_i * price.cache_write +
-          usage.cache_read_input_tokens.to_i * price.cache_read + usage.output_tokens * price.output
+        input, written, cached = usage.input_tokens, usage.cache_creation_input_tokens.to_i, usage.cache_read_input_tokens.to_i
+        price = price_of(model.to_s, input + written + cached) or return
+        input * price.input + written * price.cache_write + cached * price.cache_read + usage.output_tokens * price.output
       end
       costs.sum.ceil
     end

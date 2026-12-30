@@ -74,6 +74,38 @@ class ClaudePlannerTest < ActiveSupport::TestCase
     assert_nil AgentPlanners::Claude.new(api_key: "test-key", model: "claude-next").max_cost_micros(**request)
   end
 
+  test "a long prompt makes the whole request to Haiku more expensive" do
+    { 90_000 => 9_000 + 100 + 50, 90_001 => 45_000.5 + 500 + 250 }.each do |input_tokens, cost|
+      usage = { input_tokens:, cache_creation_input_tokens: 0, cache_read_input_tokens: 10_000, output_tokens: 100 }
+      FakeClaudeApi.open(model: "claude-haiku-5-5", usage:) do |api|
+        costs = []
+        plan_with(api) { costs << _1 }
+        assert_equal [ cost.ceil ], costs
+      end
+    end
+  end
+
+  test "each request can use another model, and the configured one stays the default" do
+    build_project
+    FakeClaudeApi.open(content: [ { type: "text", text: "Which one?" } ]) do |api|
+      AgentPlanners.current = planner(api)
+      models = [ "claude-haiku-5-5", nil ].map do |model|
+        session = Agents::Request.call(project: @project, requester: @user, instruction: "Hi", model:)
+        Agents::DraftPlan.call(session.id)
+        assert_equal "answered", session.reload.status, session.error_message
+        session.planner_version
+      end
+
+      assert_equal %w[claude-haiku-5-5 claude-opus-5-6], models
+      assert_equal models, api.requests.map { _1[:body]["model"] }
+      assert_equal models, UsageRecord.order(:created_at).pluck(:model)
+      error = assert_raises(DomainError) { Agents::Request.call(project: @project, requester: @user, instruction: "Hi", model: "other") }
+      assert_equal "unknown_model", error.code
+    end
+    assert_equal %w[custom claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5],
+                 AgentPlanners::Claude.new(api_key: "test-key", model: "custom").models.map(&:id)
+  end
+
   test "a plan from the model waits for approval" do
     build_project
     FakeClaudeApi.open(content: [ call("remove_segment", segment_id: @segment.id) ], stop_reason: "tool_use") do |api|

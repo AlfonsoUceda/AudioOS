@@ -335,6 +335,14 @@ export interface WorkflowRun {
   finished_at: string | null;
 }
 
+/** A language model the assistant can use. */
+export interface AgentModel {
+  id: string;
+  name: string;
+  /** How it compares with the others. */
+  note: string | null;
+}
+
 export interface AgentSession {
   id: string;
   project_id: string;
