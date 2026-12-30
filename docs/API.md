@@ -15,10 +15,13 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `GET, POST /workspaces/:id/projects` | Projects |
 | `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
 | `POST /projects/:id/tracks` | Add a track |
+| `PATCH, DELETE /tracks/:id` | Rename a track, or remove it with its segments. Reversible by restoring a revision |
+| `POST /tracks/:id/move`, `POST /segments/:id/move` | Change the order. A segment can also move to another track of the project |
 | `POST /tracks/:id/segments` | Add a segment at the end of a track |
 | `GET, PATCH, DELETE /segments/:id` | A segment. Deleting is reversible by restoring a revision |
 | `POST /segments/:id/generations` | Generate speech. Returns 202 |
 | `GET /segments/:id/generations`, `GET /generations/:id` | Takes and their status |
+| `POST /generations/:id/select` | Put an earlier take back in use. Returns the segment |
 | `GET /assets/:id` | Audio metadata and provenance |
 | `GET /assets/:id/download` | Redirects to a signed URL valid for 5 minutes |
 | `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
@@ -36,11 +39,12 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 { "project": { "name": "Radio spot", "description": null } }
 { "track": { "name": "Voice" } }
 { "segment": { "text": "Welcome.", "speaker_id": "..." } }
+{ "move": { "position": 2, "track_id": "..." } }
 { "generation": { "provider": "mock", "model": "mock-tts-1", "options": { "speed": 1.2 } } }
 { "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null } }
 ```
 
-All `generation` fields are optional.
+All `generation` fields are optional. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
 
 ## Generations
 
@@ -81,5 +85,5 @@ An agent session is one instruction and what came of it. `focus_segment_id` is t
 | 403 | `forbidden` |
 | 404 | `not_found`, also for records in workspaces you cannot access |
 | 409 | `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long` |
 | 429 | `rate_limited` (per user and minute: 60 generation requests, 20 agent requests) |
