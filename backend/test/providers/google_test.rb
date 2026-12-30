@@ -45,9 +45,10 @@ class GoogleProviderTest < ActiveSupport::TestCase
   end
 
   test "offers every voice in the chosen languages only" do
-    google = AudioProviders::Google.new(api_key: "secret", languages: %w[es-ES ja-JP])
+    google = AudioProviders::Google.new(api_key: "secret", languages: %w[es-ES ja-JP ru-RU])
 
-    assert_equal 60, google.voices.size
+    assert_equal 68, google.voices.size
+    assert_not google.voice?("ru-RU-Chirp3-HD-Achird")
     assert google.voice?("ja-JP-Chirp3-HD-Puck")
     assert_not google.voice?("en-US-Chirp3-HD-Puck")
     assert_raises(ArgumentError) { AudioProviders::Google.new(api_key: "secret", languages: %w[xx-XX]) }
