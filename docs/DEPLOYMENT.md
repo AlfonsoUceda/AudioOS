@@ -1,6 +1,6 @@
 # Deployment
 
-How to run AudioOS on Google Cloud for a pilot, and what it costs. **Nothing has been deployed yet.** The container and its production settings are tested on every pull request. The deployment script has only been run against a stand-in for `gcloud`, so expect to adjust it the first time.
+How to run AudioOS on Google Cloud for a pilot, and what it costs. **Nothing has been deployed yet, and going online is on hold since 2026-12-30, by Alfonso's choice.** The container and its production settings are tested on every pull request. The deployment script has only been run against a stand-in for `gcloud`, so expect to adjust it the first time.
 
 ## Design
 
@@ -26,7 +26,7 @@ Around them: Cloud SQL for the database, a private Cloud Storage bucket for audi
 | **Total before speech** | | **about 47** |
 | Speech | $30 per million characters after the first million each month | from 0 |
 
-- This is the small setup that Alfonso approved on 2026-12-30. Its database has little memory, so it suits a demo better than customers. The next size, `db-g1-small`, adds about $18.
+- This is the small setup. Its database has little memory, so it suits a demo better than customers. The next size, `db-g1-small`, adds about $18.
 - Prices are list prices without tax, from Google's pages for [Cloud Run](https://cloud.google.com/run/pricing), [Cloud SQL](https://cloud.google.com/sql/pricing), [Cloud Storage](https://cloud.google.com/storage/pricing) and [Text-to-Speech](https://cloud.google.com/text-to-speech/pricing), as read on 2026-12-30. Some of those copies date from October. The database price is for Iowa, because the page did not show Madrid's. Confirm the total in Google's [pricing calculator](https://cloud.google.com/products/calculator).
 - The script sets a budget alert. An alert warns, but does not stop spending.
 
