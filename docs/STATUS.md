@@ -38,7 +38,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
-- Every distinct list of effects stores another audio file. Nothing removes unused ones yet.
+- Every distinct list of effects stores another audio file. A nightly [cleanup](DEVELOPMENT.md#cleaning-up-unused-audio) can remove unused ones, but it is off until Alfonso approves it.
 - Exporting needs temporary disk: up to about 1.4 GB per hour and track.
 - Nothing is deployed. Going online is on hold, by Alfonso's choice on 2026-12-30. [One script](DEPLOYMENT.md#deploying) is ready for later, but neither that script nor the Cloud Storage settings have run against Google Cloud. There is no error tracking.
 
@@ -56,7 +56,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 ## Next priorities
 
-1. Remove unused processed audio and old exports.
+1. Real sign-up, invitations and member management.
 
 ## Commands
 

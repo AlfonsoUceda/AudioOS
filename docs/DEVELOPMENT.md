@@ -38,6 +38,7 @@
 | `DB_NAME` | `audioos` | Production database. Development and test have fixed names |
 | `DATABASE_URL` | none | Overrides the above |
 | `SECRET_KEY_BASE` | none | Required in production |
+| `AUDIO_CLEANUP` | off | `on` lets the nightly cleanup delete [unused audio](#cleaning-up-unused-audio) |
 | `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated, in order of preference |
 | `GOOGLE_TTS_API_KEY` | none | Required when `google` is enabled. Keep it out of the repository |
 | `GOOGLE_TTS_LANGUAGES` | `en-US,en-GB,es-ES,es-US` | Languages whose Google voices are offered, comma separated |
@@ -86,3 +87,18 @@ Subclass `AudioProviders::Base`, declare models and voices, return a `Speech`, e
 ## Adding a workflow operation
 
 Subclass `WorkflowOperations::Base` and add it to `WorkflowOperations.all`. `normalize` checks the params. `start` calls domain operations and returns an `Outcome`, without calling anything outside the database. If it can cost money, return `needs_approval` with the exact scope, implement `covered?`, and leave `repeatable?` false.
+
+## Cleaning up unused audio
+
+`Assets::Cleanup` deletes files that nothing uses and that can be made again. It is **off by default**. This lists what it would delete and deletes nothing:
+
+```sh
+bin/rails audioos:cleanup_preview
+```
+
+With `AUDIO_CLEANUP=on`, it runs every night at 3:00, server time. It deletes for good:
+
+- audio with effects, if no segment plays it now and it was last requested over 30 days ago. Going back to those effects, or to an earlier revision, makes it again.
+- exports that were last requested over 90 days ago, except each project's latest one and those delivered by a workflow. The same revision can be exported again.
+
+It never deletes generated speech, including takes that are not in use.
