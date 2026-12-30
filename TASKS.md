@@ -2,10 +2,6 @@
 
 ## Next
 
-What a real radio spot still needs, as recommended on 2026-12-30:
-
-- [ ] Paste a whole script, and insert lines anywhere
-
 The items below wait for a decision or for a need.
 
 ## Needs a decision from the product owner

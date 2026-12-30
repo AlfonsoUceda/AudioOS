@@ -11,13 +11,7 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
   const mapVoice = useMapVoice(workspaceId);
   const [voice, setVoice] = useState("");
   const canEdit = useCanEdit();
-  const voices = (providers.data ?? []).flatMap((provider) =>
-    provider.voices.map((item) => ({
-      key: `${provider.name}/${item.id}`,
-      provider: provider.name,
-      voice_id: item.id,
-    })),
-  );
+  const voices = allVoices(providers.data);
   const selected = voices.find((item) => item.key === voice) ?? voices[0];
 
   return (
@@ -93,8 +87,24 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
   );
 }
 
+export const allVoices = (providers: Provider[] = []) =>
+  providers.flatMap((provider) =>
+    provider.voices.map((item) => ({
+      key: `${provider.name}/${item.id}`,
+      provider: provider.name,
+      voice_id: item.id,
+      language: item.language,
+    })),
+  );
+
 /** A provider's voices, grouped by language where it has them. */
-function VoiceOptions({ provider, toValue }: { provider: Provider; toValue: (voiceId: string) => string }) {
+export function VoiceOptions({
+  provider,
+  toValue,
+}: {
+  provider: Provider;
+  toValue: (voiceId: string) => string;
+}) {
   const languages = [...new Set(provider.voices.map((voice) => voice.language))];
 
   return languages.map((language) => {

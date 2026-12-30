@@ -15,6 +15,7 @@ const LABELS: Record<string, string> = {
   "track.discarded": "Track removed",
   "segment.moved": "Segment moved",
   "generation.selected": "Take chosen",
+  "script.added": "Script added",
   "segment.created": "Segment added",
   "segment.updated": "Segment edited",
   "segment.effects_changed": "Effects changed",

@@ -66,6 +66,39 @@ test("music from a file is trimmed, timed under a voice and exported", async ({ 
   await expect(page.locator(".playhead")).toHaveCount(0, { timeout: 10_000 });
   await page.screenshot({ path: "test-results/spot-timing.png" });
 
+  // The rest of the script is pasted, with a name nobody has yet and one that is not a name.
+  await voice.getByRole("button", { name: "Add lines below" }).click();
+  const script = page.getByRole("dialog", { name: "Add lines to Voice" });
+  await script
+    .getByLabel("Script")
+    .fill("Every day of the week.\n\nTOMÁS: Bring a coat.\nAna: Tickets are free.\nNote: on Sundays only.");
+  await script.getByLabel("Speaker for Note").selectOption("Not a name, keep it in the text");
+  await expect(script.getByLabel("Voice for TOMÁS")).toHaveValue(/^mock\/(?!mock-alto)/);
+  await expect(script.getByLabel("Speaker for Ana")).toHaveValue(/-/); // Already a speaker.
+  await page.screenshot({ path: "test-results/spot-script.png" });
+  await script.getByLabel("Place").selectOption("At the start");
+  await script.getByRole("button", { name: "Add 4 lines" }).click();
+  await expect(script).toHaveCount(0);
+  const texts = () =>
+    voice
+      .getByLabel("Segment text", { exact: true })
+      .evaluateAll((all) => all.map((area) => (area as HTMLTextAreaElement).value));
+  await expect
+    .poll(texts)
+    .toEqual([
+      "Every day of the week.",
+      "Bring a coat.",
+      "Tickets are free.",
+      "Note: on Sundays only.",
+      "Open at six.",
+    ]);
+  await expect(voice.locator("li.segment").nth(1).getByLabel("Speaker").locator("option:checked")).toHaveText(
+    "TOMÁS",
+  );
+  await page.getByRole("button", { name: "Generate 4 changed" }).click();
+  await expect(voice.getByText("Up to date")).toHaveCount(5, { timeout: 20_000 });
+  await page.screenshot({ path: "test-results/spot-full.png" });
+
   await openTool(page, "Export");
   await page.getByRole("button", { name: /^Export revision/ }).click();
   await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 30_000 });

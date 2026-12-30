@@ -107,9 +107,15 @@ export class AudioOS {
   readonly segments = {
     get: (segmentId: string): Promise<T.Segment> => this.#http.data("GET", `/segments/${id(segmentId)}`),
 
-    /** Adds speech, or an uploaded file, at the end of the track. */
+    /** Adds speech, or an uploaded file, at the end of the track unless it has a `position`. */
     create: (trackId: string, segment: T.SegmentInput): Promise<T.Segment> =>
       this.#http.data("POST", `/tracks/${id(trackId)}/segments`, { body: { segment } }),
+
+    /** Adds up to 500 lines of speech as one revision, at the end unless there is a `position`. */
+    addScript: (
+      trackId: string,
+      script: { lines: { text: string; speaker_id?: string | null }[]; position?: number },
+    ): Promise<T.Segment[]> => this.#http.data("POST", `/tracks/${id(trackId)}/script`, { body: { script } }),
 
     /** The audio stays, and is `stale` until it is generated again. */
     update: (

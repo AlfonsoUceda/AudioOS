@@ -6,9 +6,19 @@ module Api
       def create
         track = find_track(params[:track_id])
         authorize_edit!(track.project.workspace_id)
-        attributes = params.expect(segment: [ :text, :speaker_id, :asset_id, :pause_before_ms ])
-        segment = Segments::Create.call(track:, author: current_user, **attributes.to_h.symbolize_keys)
+        attributes = params.expect(segment: [ :text, :speaker_id, :asset_id, :pause_before_ms, :position ])
+        segment = Segments::Create.call(track:, author: current_user, **attributes.except(:position).to_h.symbolize_keys,
+                                        position: optional_position(attributes))
         render_data(Presenter.segment(segment), status: :created)
+      end
+
+      def add_script
+        track = find_track(params[:track_id])
+        authorize_edit!(track.project.workspace_id)
+        script = params.expect(script: [ :position, lines: [ [ :text, :speaker_id ] ] ])
+        segments = Segments::AddScript.call(track:, author: current_user, position: optional_position(script),
+                                            lines: script[:lines].map { _1.to_h.symbolize_keys })
+        render_data(segments.map { Presenter.segment(_1, latest_generation: nil, processed_take: nil) }, status: :created)
       end
 
       def update
@@ -32,6 +42,7 @@ module Api
       private
 
       def editable_segment = find_segment(params[:id]).tap { authorize_edit!(_1.project.workspace_id) }
+      def optional_position(attributes) = (position_from(attributes) if attributes[:position])
       def segment_params = params.expect(segment: [ :text, :speaker_id, :pause_before_ms ])
     end
   end

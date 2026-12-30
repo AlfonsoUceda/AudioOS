@@ -32,10 +32,12 @@ export const IconButton = ({ label, children, ...props }: IconButtonProps) => (
 export function Dialog({
   title,
   onClose,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -46,7 +48,7 @@ export function Dialog({
   }, []);
 
   return (
-    <dialog ref={dialog} aria-label={title} onCancel={onClose}>
+    <dialog ref={dialog} className={wide ? "wide" : undefined} aria-label={title} onCancel={onClose}>
       <div className="dialog-head">
         <h2>{title}</h2>
         <IconButton label="Close" onClick={onClose}>

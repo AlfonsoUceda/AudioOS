@@ -245,6 +245,17 @@ export const useCreateSegment = (projectId: string, trackId: string) =>
     api<Segment>("POST", `/tracks/${trackId}/segments`, { segment }),
   );
 
+export interface ScriptLine {
+  text: string;
+  speaker_id: string | null;
+}
+
+/** Adds many lines as one change. Positions count from 1. */
+export const useAddScript = (projectId: string, trackId: string) =>
+  useProjectChange(projectId, (script: { position: number; lines: ScriptLine[] }) =>
+    api<Segment[]>("POST", `/tracks/${trackId}/script`, { script }),
+  );
+
 export interface AudioUpload {
   file: File;
   name: string;
