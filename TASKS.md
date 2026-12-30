@@ -6,7 +6,7 @@
 
 ## Needs a decision from the product owner
 
-- [ ] First deployment to Google Cloud, about US$65 a month before speech
+- [ ] First deployment to Google Cloud, with `deploy/google-cloud`. Approved: the small setup, about US$47 a month before speech
 - [ ] Anthropic API key and spending limit for the agent's `claude` planner
 
 ## Later

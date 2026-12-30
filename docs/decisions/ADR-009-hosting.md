@@ -1,6 +1,6 @@
 # ADR-009: One container on Cloud Run, with the studio served by the API
 
-**Status:** proposed, 2026-12-30. Nothing is deployed. Alfonso decides whether and when to create paid resources.
+**Status:** accepted, 2026-12-30. Alfonso approved the small setup, at about US$47 a month. It is not deployed yet.
 
 ## Decision
 
@@ -8,6 +8,7 @@
 - The web part is a Cloud Run service that scales to zero. The worker is a Cloud Run worker pool with one instance that is always on.
 - The database is Cloud SQL with PostgreSQL 18. Audio is in a private Cloud Storage bucket, reached by expiring signed links.
 - The app runs as its own service account. No key file exists: download links are signed through Google's IAM API.
+- The project's owner deploys by running one script in Google's Cloud Shell. No outside system, including the coding agent, holds a key to the Google Cloud account.
 - Secrets are in Secret Manager. The Google speech key stays an API key for now, because that is the path that has been tried.
 
 ## Why
@@ -20,6 +21,7 @@
 
 - **One small virtual machine** running everything would cost less, but backups, updates and recovery would be ours to do.
 - **Static hosting for the studio** would be faster far from Madrid. It adds a load balancer and cross-origin rules, which a pilot does not need.
+- **Deploying from GitHub Actions** would remove a manual step per release. It needs a standing permission from a public repository into the account, so it waits until releases are frequent.
 - **Kubernetes** is ruled out by the brief for now.
 
 ## Consequences
