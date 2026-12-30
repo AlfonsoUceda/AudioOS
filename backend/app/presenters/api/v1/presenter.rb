@@ -15,6 +15,8 @@ module Api
 
       def invitation(record) = record.slice(:id, :workspace_id, :email, :role, :expires_at, :created_at)
 
+      def api_key(record) = record.slice(:id, :workspace_id, :name, :role, :expires_at, :last_used_at, :created_at)
+
       # What someone with the link sees before joining.
       def invitation_offer(record)
         record.slice(:email, :role, :expires_at)

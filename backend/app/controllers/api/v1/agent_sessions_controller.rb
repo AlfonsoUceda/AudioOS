@@ -2,7 +2,7 @@ module Api
   module V1
     class AgentSessionsController < BaseController
       # Planning may call a paid model, and one plan can queue many generations.
-      rate_limit to: 20, within: 1.minute, by: -> { current_user.id }, only: :create, with: -> {
+      rate_limit to: 20, within: 1.minute, by: :rate_limit_owner, only: :create, with: -> {
         render_error("rate_limited", "Too many requests to the agent. Try again in a minute.", :too_many_requests)
       }
 
@@ -25,11 +25,11 @@ module Api
       end
 
       def approve
-        render_data(Presenter.agent_session(Agents::Approve.call(session: editable_session, approver: current_user)))
+        render_data(Presenter.agent_session(Agents::Approve.call(session: session_to_decide, approver: current_user)))
       end
 
       def reject
-        render_data(Presenter.agent_session(Agents::Reject.call(session: editable_session, reviewer: current_user)))
+        render_data(Presenter.agent_session(Agents::Reject.call(session: session_to_decide, reviewer: current_user)))
       end
 
       private
@@ -38,7 +38,10 @@ module Api
         AgentSession.joins(:project).where(projects: { workspace_id: workspace_ids }).find(params[:id])
       end
 
-      def editable_session = find_session.tap { authorize_edit!(_1.project.workspace_id) }
+      def session_to_decide
+        require_person!
+        find_session.tap { authorize_edit!(_1.project.workspace_id) }
+      end
     end
   end
 end

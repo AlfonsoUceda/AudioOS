@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { ApiError } from "./api/client.ts";
+import { AppsPage } from "./pages/apps.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { JoinPage } from "./pages/join.tsx";
 import { PeoplePage } from "./pages/people.tsx";
@@ -41,6 +42,7 @@ export function App() {
             <>
               <Route path="/projects/:id" element={<ProjectPage />} />
               <Route path="/workspaces/:id/workflows" element={<WorkflowsPage />} />
+              <Route path="/workspaces/:id/apps" element={<AppsPage />} />
               <Route path="/workspaces/:id/people" element={<PeoplePage />} />
               <Route path="*" element={<HomePage />} />
             </>

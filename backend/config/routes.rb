@@ -17,10 +17,12 @@ Rails.application.routes.draw do
         resources :approvals, only: :index
         resources :memberships, only: :index
         resources :invitations, only: %i[index create]
+        resources :api_keys, only: %i[index create]
         resource :usage, only: :show, controller: "usage"
       end
 
       resources :memberships, only: %i[update destroy]
+      resources :api_keys, only: :destroy
       resources :invitations, only: :destroy do
         collection do
           post :lookup
