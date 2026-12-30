@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { issueToken } from "./backend.ts";
 
@@ -82,6 +83,29 @@ test("shape a segment with effects and export the project", async ({ page, reque
     { encoding: "utf8" },
   );
   expect(codec.trim()).toBe("mp3");
+
+  const [subtitles] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.getByRole("button", { name: "Subtitles" }).click(),
+  ]);
+  expect(subtitles.suggestedFilename()).toMatch(/^harbour-spot-r\d+\.srt$/);
+  expect(readFileSync(await subtitles.path(), "utf8")).toMatch(
+    /^1\n00:00:00,000 --> [\d:,]+\nThe harbour opens at six\.\n\n2\n[^\n]+\nTickets are free on Sunday\.\n$/,
+  );
+
+  await panel.getByLabel("Files").selectOption("tracks");
+  await start.click();
+  const separate = panel.getByRole("listitem").filter({ hasText: "separate tracks" });
+  await expect(separate.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 20_000 });
+  await expect(separate.getByRole("button", { name: "Subtitles" })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/export-separate.png", fullPage: true });
+  const [zip] = await Promise.all([
+    page.waitForEvent("download"),
+    separate.getByRole("button", { name: "Download" }).click(),
+  ]);
+  expect(zip.suggestedFilename()).toMatch(/^harbour-spot-r\d+\.zip$/);
+  const listing = execFileSync("unzip", ["-Z1", await zip.path()], { encoding: "utf8" });
+  expect(listing.trim().split("\n")).toEqual(["01 Voice.mp3", "01 Voice.srt", "01 Voice.vtt"]);
 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/export-narrow.png", fullPage: true });

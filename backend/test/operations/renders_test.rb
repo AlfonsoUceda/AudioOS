@@ -82,6 +82,61 @@ class RendersTest < ActiveSupport::TestCase
     end
   end
 
+  test "separate tracks are as long as the mix and add up to it" do
+    music = Tracks::Create.call(project: @project, author: @user, name: "Música: a/b")
+    bed = add_segment("One two three four five six seven", track: music)
+    [ @segment, @second, bed ].each { generate(_1) }
+    mix = export(loudness_lufs: -30).asset
+    asset = export(files: "tracks", loudness_lufs: -30).asset
+
+    assert_equal [ "application/zip", "pcm_s24le", 48_000, 2, mix.duration_ms ],
+                 asset.values_at(:mime_type, :codec, :sample_rate, :channels, :duration_ms)
+    assert_match(/\Aradio-spot-r\d+\.zip\z/, asset.blob.filename.to_s)
+    unzip(asset) do |files|
+      assert_equal [ "01 Voice.srt", "01 Voice.vtt", "01 Voice.wav", "02 Música a b.srt", "02 Música a b.vtt", "02 Música a b.wav" ], files.keys
+      voice, bed = files.values_at("01 Voice.wav", "02 Música a b.wav").map { file_samples(_1) }
+      whole = samples(mix, rate: 48_000)
+      assert_equal [ whole.size ] * 2, [ voice.size, bed.size ]
+      assert_operator whole.each_index.map { (whole[_1] - voice[_1] - bed[_1]).abs }.max, :<, 1e-5
+      assert_equal "1\n00:00:00,000 --> #{srt_time(@segment)}\nOne two three\n", File.read(files["01 Voice.srt"]).split("\n\n").first + "\n"
+      assert_equal 1, File.read(files["02 Música a b.srt"]).scan("-->").size
+    end
+  end
+
+  test "separate segments are the takes without the silence between them" do
+    [ @segment, @second ].each { generate(_1) }
+    asset = export(files: "segments", format: "flac").asset
+
+    unzip(asset) do |files|
+      assert_equal [ "01 Voice/01 One two three.flac", "01 Voice/02 Four five.flac" ], files.keys
+      files.values.zip([ @segment, @second ]).each do |path, segment|
+        take = samples(segment.reload.current_generation.asset, rate: 48_000)
+        assert_in_delta take.size, file_samples(path).size, 2
+        assert_in_delta loudness_db(take), loudness_db(file_samples(path)), 0.1
+      end
+    end
+  end
+
+  test "segment times follow the audio in the mix, after effects" do
+    Segments::SetEffects.call(segment: @segment, author: @user, effects: [ { "type" => "speed", "params" => { "factor" => 1.5 } } ])
+    [ @segment, @second ].each { generate(_1) }
+    render = export(gap_ms: 777)
+    first, second = render.segment_times.values_at(@segment.id, @second.id)
+
+    assert_equal [ 0, 777, render.asset.duration_ms ], [ first[0], second[0] - first[1], second[1] ]
+    mix = samples(render.asset, rate: 48_000)
+    assert_operator loudness_db(mix[(first[1] * 48 + 480)...(second[0] * 48 - 480)]), :<, -90
+    assert_operator loudness_db(mix[(second[0] * 48)..]), :>, -60
+  end
+
+  test "exports queued before separate files existed still run" do
+    [ @segment, @second ].each { generate(_1) }
+    render = request.render
+    Render.where(id: render.id).update_all(settings: { format: "wav", gap_ms: 250, loudness_lufs: nil })
+    Renders::Execute.call(render.id)
+    assert_equal "audio/wav", render.reload.asset.mime_type
+  end
+
   test "the file says where it comes from" do
     takes = [ @segment, @second ].map { generate(_1) }
     asset = export.asset
@@ -118,12 +173,23 @@ class RendersTest < ActiveSupport::TestCase
 
   test "invalid settings and projects that are too long are refused" do
     [ @segment, @second ].each { generate(_1) }
-    [ { format: "exe" }, { gap_ms: -1 }, { gap_ms: "5" }, { loudness_lufs: 0 }, { gap_ms: nil } ].each do |settings|
+    [ { format: "exe" }, { gap_ms: -1 }, { gap_ms: "5" }, { files: "all" }, { loudness_lufs: 0 }, { gap_ms: nil } ].each do |settings|
       assert_refused("invalid_settings") { request(settings:) }
     end
     Asset.update_all(duration_ms: 61.minutes.in_milliseconds)
     assert_refused("project_too_long") { request }
     Segments::SetEffects.call(segment: @segment, author: @user, effects: [ { "type" => "speed", "params" => { "factor" => 1.5 } } ])
+    assert_not request.replayed
+  end
+
+  test "separate files are limited in total" do
+    2.times { |index| add_segment("Six", track: Tracks::Create.call(project: @project, author: @user, name: "Track #{index}")) }
+    Segment.find_each { generate(_1) }
+    Asset.update_all(duration_ms: 40.minutes.in_milliseconds)
+
+    # The longest track is 80 minutes. Together the segments are 160 minutes and the tracks 240.
+    assert_not request(settings: { files: "segments" }).replayed
+    assert_refused("project_too_long") { request(settings: { files: "tracks" }) }
     assert_not request.replayed
   end
 
@@ -159,6 +225,27 @@ class RendersTest < ActiveSupport::TestCase
     render = request(settings:).render
     Renders::Execute.call(render.id)
     render.reload
+  end
+
+  # Yields the files in a ZIP as { name => path }.
+  def unzip(asset)
+    Dir.mktmpdir do |directory|
+      files = asset.blob.open do |file|
+        Zip::File.open(file.path) do |zip|
+          zip.each_with_index.to_h do |entry, index|
+            path = File.join(directory, index.to_s)
+            File.binwrite(path, entry.get_input_stream.read)
+            [ entry.name.dup.force_encoding("UTF-8"), path ]
+          end
+        end
+      end
+      yield files.sort.to_h
+    end
+  end
+
+  def srt_time(segment)
+    seconds, milliseconds = segment.reload.current_generation.asset.duration_ms.divmod(1000)
+    format("00:00:%02d,%03d", seconds, milliseconds)
   end
 
   def assert_refused(code, &) = assert_equal(code, assert_raises(DomainError, &).code)

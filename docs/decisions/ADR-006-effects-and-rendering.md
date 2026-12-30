@@ -13,6 +13,8 @@
 - A render exports a revision, not the live project. It works from the original takes, in floating point, so quality is lost only once, in the final encoding.
 - Loudness is set with one change of volume for the whole mix, plus a peak limiter. FFmpeg's `loudnorm` can switch to changing the volume over time, which alters a performance.
 - Export refuses missing audio always, and outdated audio unless the client accepts it, so a wrong line cannot reach a customer unnoticed.
+- Work continues in other editors through separate audio files and SRT or VTT subtitles, which every editor opens. Project formats such as AAF or Final Cut Pro XML would keep the arrangement too, but each program reads them differently. They wait until an agency asks for one.
+- Separate tracks have the length of the mix and the same change of volume, so placed together they sound like the mix. Only the peak limiter, which works on each file, can make a difference.
 
 ## Alternatives
 

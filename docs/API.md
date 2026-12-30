@@ -30,8 +30,9 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `POST /segments/:id/generations` | Generate speech. Returns 202 |
 | `GET /segments/:id/generations`, `GET /generations/:id` | Takes and their status |
 | `POST /generations/:id/select` | Put an earlier take back in use. Returns the segment |
-| `POST /projects/:id/renders` | Export the project as one file. Returns 202, or 200 with the existing render if nothing changed |
+| `POST /projects/:id/renders` | Export the project as one file, or as a ZIP of separate files. Returns 202, or 200 with the existing render if nothing changed |
 | `GET /projects/:id/renders`, `GET /renders/:id` | Exports and their status |
+| `GET /renders/:id/subtitles.srt`, `GET /renders/:id/subtitles.vtt` | Subtitles in time with a finished export. `?track_id=` limits them to one track |
 | `GET /workflow_operations` | What a workflow step can do, and the facts a condition can use |
 | `GET, POST /workspaces/:id/workflows`, `GET, PATCH, DELETE /workflows/:id` | Workflows |
 | `GET, POST /projects/:id/workflow_runs`, `GET /workflow_runs/:id` | Runs of a workflow on a project. `POST` returns 202 |
@@ -87,11 +88,12 @@ A segment's `playback` is what a listener should hear: `asset_id` and `duration_
 ## Renders
 
 ```json
-{ "render": { "format": "mp3", "gap_ms": 250, "loudness_lufs": -16, "revision": 12, "include_outdated": false } }
+{ "render": { "files": "mix", "format": "mp3", "gap_ms": 250, "loudness_lufs": -16, "revision": 12, "include_outdated": false } }
 ```
 
 | Field | Default | Meaning |
 | --- | --- | --- |
+| `files` | `mix` | `mix` is one file. `tracks` and `segments` are a ZIP with a file for each |
 | `format` | `wav` | `wav` (24 bit), `flac` or `mp3` (192 kbit/s). Always 48 kHz stereo |
 | `gap_ms` | 250 | Silence between the segments of a track, up to 10000 |
 | `loudness_lufs` | null | Target loudness of the whole mix, from -31 to -9. Null keeps the levels. Peaks are always limited to -1 dBFS |
@@ -99,6 +101,10 @@ A segment's `playback` is what a listener should hear: `asset_id` and `duration_
 | `include_outdated` | false | Accept audio that no longer matches its text or speaker |
 
 All tracks start together, and the segments of each track follow each other. Later edits do not affect a render. Poll `GET /renders/:id` until `status` is `succeeded`, then download `asset_id`. An export is limited to 2 hours and 2000 segments.
+
+With `tracks`, every file is as long as the whole project, so all of them line up when placed at the same point in an editor. Each comes with its own SRT and VTT subtitles. With `segments`, the ZIP has a folder per track and a file per segment, without the gaps. Loudness is still measured on the mix, and every file gets the same change of volume. All files of a ZIP together are limited to 3 hours. The ZIP's asset has the `mime_type` `application/zip`. Its `codec`, `sample_rate` and `channels` describe the files inside, and `duration_ms` is the length of the project.
+
+Subtitles contain what the audio says, on at most two lines of 42 characters. The start and end of each segment are exact. Inside a long segment, the times are estimated from the length of the text. `has_subtitles` is true once they are available, which is never the case for exports made before this feature.
 
 ## Generations
 
@@ -166,7 +172,7 @@ A workflow is a reusable list of steps for any project of its workspace. It hold
 | `apply_effects` | `effects`, as in [Effects](#effects). Replaces effects of the same type and keeps the others. `only` |
 | `generate_speech` | `provider`, `model` and `options`, as in a generation. `only`. Covers segments without up-to-date audio |
 | `request_approval` | `message`, required |
-| `export` | `format`, `gap_ms` and `loudness_lufs`, as in [Renders](#renders) |
+| `export` | `files`, `format`, `gap_ms` and `loudness_lufs`, as in [Renders](#renders) |
 
 `only` limits a step to a `track`, by name, a `speaker_id`, or both.
 
@@ -213,5 +219,5 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | 403 | `forbidden`, `invitation_for_someone_else` |
 | 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
 | 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `subtitles_unavailable`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown` |
 | 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations; per address and minute: 20 invitation lookups and uses) |

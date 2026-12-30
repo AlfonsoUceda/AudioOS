@@ -1,15 +1,18 @@
 module Renders
-  # Accepts a request to export a revision as one file, and queues it.
+  # Accepts a request to export a revision, and queues it.
   class Request
     # Bounds the disk space and time that one render can take.
     MAX_DURATION = 2.hours
     MAX_SEGMENTS = 2_000
+    # Separate files repeat the length of the project. This keeps a ZIP of WAV files under 4 GB,
+    # which every program can open.
+    MAX_SEPARATE_DURATION = 3.hours
 
     Result = Data.define(:render, :replayed)
 
     def self.call(...) = new(...).call
 
-    # settings: format, gap_ms and loudness_lufs, all optional.
+    # settings: files, format, gap_ms and loudness_lufs, all optional.
     def initialize(project:, requester:, revision_number: nil, settings: {}, include_outdated: false, correlation_id: nil)
       @project = project
       @requester = requester
@@ -45,10 +48,17 @@ module Renders
         refuse("audio_outdated", "#{count} #{'segment'.pluralize(count)} with audio that is out of date. " \
                                  "Generate again, or export with the audio as it is.")
       end
-      return if arrangement.items.size <= MAX_SEGMENTS &&
-        arrangement.duration_ms(gap_ms: settings[:gap_ms]) <= MAX_DURATION.in_milliseconds
+      validate_length(arrangement, **settings.slice(:files, :gap_ms))
+    end
 
-      refuse("project_too_long", "An export is limited to #{MAX_DURATION.in_hours.to_i} hours and #{MAX_SEGMENTS} segments.")
+    def validate_length(arrangement, files:, gap_ms:)
+      if arrangement.items.size > MAX_SEGMENTS || arrangement.duration_ms(gap_ms:) > MAX_DURATION.in_milliseconds
+        refuse("project_too_long", "An export is limited to #{MAX_DURATION.in_hours.to_i} hours and #{MAX_SEGMENTS} segments.")
+      end
+      return if files == "mix" || arrangement.separate_duration_ms(files:, gap_ms:) <= MAX_SEPARATE_DURATION.in_milliseconds
+
+      refuse("project_too_long", "Separate files are limited to #{MAX_SEPARATE_DURATION.in_hours.to_i} hours in total. " \
+                                 "Export one file instead.")
     end
 
     def refuse(code, message) = raise(DomainError.new(code, message))

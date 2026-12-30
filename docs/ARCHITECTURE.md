@@ -59,6 +59,8 @@ Unlike speech generation this costs nothing per run, so work left by a dead work
 1. `Renders::Request` reads a revision, refuses it if audio is missing or outdated, and queues a `Render`.
 2. `Renders::Arrangement` decides which audio plays, with which effects, on which track and in which order.
 3. `AudioProcessing::Mixdown` applies the effects to the original takes, places them, mixes the tracks, sets the loudness, limits peaks and encodes the file. It knows nothing about the domain.
+4. For separate files, `Renders::Package` packs what `Mixdown` makes of each track or segment into a ZIP.
+5. The render stores when each segment starts and ends. `Renders::Subtitles` makes subtitles from that when they are asked for.
 
 A render depends only on its revision and settings, so it can be repeated after a crash and never changes under a client.
 

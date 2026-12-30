@@ -79,7 +79,7 @@ module Api
 
       def render(record)
         record.slice(:id, :project_id, :status, :settings, :asset_id, :created_at, :started_at, :finished_at)
-              .merge(revision: record.project_revision.number, error: error(record))
+              .merge(revision: record.project_revision.number, has_subtitles: record.segment_times.present?, error: error(record))
       end
 
       def asset(record)
