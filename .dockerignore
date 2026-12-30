@@ -12,5 +12,4 @@ backend/test
 backend/.bundle
 backend/vendor/bundle
 frontend/dist
-frontend/e2e
 frontend/test-results
