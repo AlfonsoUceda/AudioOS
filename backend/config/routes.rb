@@ -25,15 +25,19 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :tracks, only: [] do
+      resources :tracks, only: %i[update destroy] do
+        member { post :move }
         resources :segments, only: :create
       end
 
       resources :segments, only: %i[show update destroy] do
+        member { post :move }
         resources :generations, only: %i[index create]
       end
 
-      resources :generations, only: :show
+      resources :generations, only: :show do
+        member { post :select }
+      end
 
       resources :assets, only: :show do
         member { get :download }

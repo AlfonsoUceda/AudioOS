@@ -12,7 +12,13 @@ module Api
       end
 
       def show
-        render_data(Presenter.generation(Generation.where(workspace_id: workspace_ids).find(params[:id])))
+        render_data(Presenter.generation(find_generation))
+      end
+
+      def select
+        generation = find_generation
+        authorize_edit!(generation.workspace_id)
+        render_data(Presenter.segment(Generations::Select.call(generation:, author: current_user)))
       end
 
       def create
@@ -25,6 +31,8 @@ module Api
       end
 
       private
+
+      def find_generation = Generation.where(workspace_id: workspace_ids).find(params[:id])
 
       # Every field is optional, so the body may be empty.
       def generation_params

@@ -56,6 +56,17 @@ module Api
                .where(projects: { workspace_id: workspace_ids }).find(id)
       end
 
+      def find_track(id)
+        Track.kept.joins(:project).where(projects: { workspace_id: workspace_ids }).find(id)
+      end
+
+      # A 1-based position. Values past the end mean the end.
+      def position_from(attributes)
+        Integer(attributes[:position].to_s, 10).clamp(1, 1_000_000)
+      rescue ArgumentError
+        raise DomainError.new("invalid_request", "Position must be a whole number.", status: :bad_request)
+      end
+
       def authorize_edit!(workspace_id)
         return if current_user.memberships.find_by!(workspace_id:).can_edit?
 
