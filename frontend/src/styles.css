@@ -763,6 +763,9 @@ button.ruler {
   display: grid;
   gap: 0.6rem;
 }
+.invite :is(input, select) {
+  width: 100%;
+}
 .invite form,
 .copy-field {
   display: flex;

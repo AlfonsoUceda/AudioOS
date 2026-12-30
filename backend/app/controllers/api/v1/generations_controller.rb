@@ -2,7 +2,7 @@ module Api
   module V1
     class GenerationsController < BaseController
       # Generations cost money, so cap how fast one user can request them.
-      rate_limit to: 60, within: 1.minute, by: -> { current_user.id }, only: :create, with: -> {
+      rate_limit to: 60, within: 1.minute, by: :rate_limit_owner, only: :create, with: -> {
         render_error("rate_limited", "Too many generation requests. Try again in a minute.", :too_many_requests)
       }
 

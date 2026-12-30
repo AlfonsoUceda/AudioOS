@@ -6,7 +6,7 @@ module Api
       PUBLIC = %w[lookup accept].freeze
 
       rate_limit to: 20, within: 1.minute, only: PUBLIC, with: -> { too_many }
-      rate_limit to: 20, within: 1.minute, by: -> { current_user.id }, only: :create, with: -> { too_many }
+      rate_limit to: 20, within: 1.minute, by: :rate_limit_owner, only: :create, with: -> { too_many }
 
       def index
         invitations = managed_workspace.invitations.pending.order(created_at: :desc, id: :desc)
@@ -30,6 +30,7 @@ module Api
       def lookup = render_data(Presenter.invitation_offer(Invitation.find_open!(link[:token])))
 
       def accept
+        require_person!
         result = Invitations::Accept.call(token: link[:token], user: current_user, name: link[:name])
         render_data({ workspace_id: result.workspace.id, token: result.token })
       end

@@ -18,6 +18,7 @@ _Updated 2026-12-30_
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
 - Invitations: a workspace's owner creates a link that lets one person join as editor or viewer, once and within 7 days. The owner also changes roles and removes people.
+- API keys: a workspace's owner gives another application access to that workspace only, to edit or to read, and can revoke it.
 - A read-only studio for viewers: they can listen, compare versions and download exports.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
@@ -29,7 +30,7 @@ _Updated 2026-12-30_
 
 ## In progress
 
-Nothing.
+The integration part of Phase 6: webhooks and a TypeScript SDK.
 
 ## Known issues and limits
 
@@ -58,6 +59,7 @@ Nothing.
 - [ADR-009 Hosting](decisions/ADR-009-hosting.md)
 - [ADR-010 Invitations](decisions/ADR-010-invitations.md)
 - [ADR-011 Spending limits](decisions/ADR-011-spending-limits.md)
+- [ADR-012 API keys](decisions/ADR-012-api-keys.md)
 
 ## Next priorities
 

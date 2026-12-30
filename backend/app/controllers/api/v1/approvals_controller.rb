@@ -14,6 +14,7 @@ module Api
       private
 
       def decision
+        require_person!
         approval = Approval.where(workspace_id: workspace_ids).find(params[:id])
         authorize_edit!(approval.workspace_id)
         { approval:, user: current_user, note: params.permit(approval: [ :note ]).dig(:approval, :note) }

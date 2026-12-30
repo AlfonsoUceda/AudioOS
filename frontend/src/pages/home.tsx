@@ -58,6 +58,7 @@ function WorkspaceSection({ workspace }: { workspace: Workspace }) {
       <div className="workspace-head">
         <h2>{workspace.name}</h2>
         {workspace.can_manage && <Link to={`/workspaces/${workspace.id}/people`}>People</Link>}
+        {workspace.can_manage && <Link to={`/workspaces/${workspace.id}/apps`}>Apps</Link>}
         <Link to={`/workspaces/${workspace.id}/workflows`}>Workflows</Link>
       </div>
       <ErrorNote error={projects.error} />

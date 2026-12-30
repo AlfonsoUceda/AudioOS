@@ -2,7 +2,9 @@
 
 Base path: `/api/v1`. Send `Authorization: Bearer <token>` and JSON bodies. Successful responses wrap the result in `data`.
 
-Lists accept `page` and `per_page` (default 25, at most 100).
+Lists accept `page` and `per_page` (default 25, at most 100), and add `meta` next to `data`: `page`, `per_page` and `has_more`.
+
+There are two kinds of token. A personal token is what a person signs in with, and reaches all their workspaces. An [API key](#api-keys) is for another application.
 
 ## Endpoints
 
@@ -13,6 +15,7 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `PATCH /workspaces/:id` | Set or remove the monthly [spending limit](#spending-limit). Owner only |
 | `GET /workspaces/:id/memberships`, `PATCH, DELETE /memberships/:id` | Who is in a workspace. Owner only |
 | `GET, POST /workspaces/:id/invitations`, `DELETE /invitations/:id` | Open invitations. Owner only. `POST` returns the `token`, once |
+| `GET, POST /workspaces/:id/api_keys`, `DELETE /api_keys/:id` | API keys that work. Owner only. `POST` returns the `token`, once. `DELETE` revokes |
 | `POST /invitations/lookup`, `POST /invitations/accept` | See and use an invitation. The only endpoints that work without signing in |
 | `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
 | `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
@@ -53,6 +56,7 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 { "workspace": { "monthly_limit_micros": 25000000 } }
 { "membership": { "role": "viewer" } }
 { "invitation": { "email": "vera@example.com", "role": "editor" } }
+{ "api_key": { "name": "Client portal", "role": "editor", "expires_on": "2027-06-30" } }
 { "speaker": { "name": "Ana", "description": null, "voices": [{ "provider": "mock", "voice_id": "mock-alto" }] } }
 { "voice": { "voice_id": "mock-bass" } }
 { "project": { "name": "Radio spot", "description": null } }
@@ -64,6 +68,14 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 ```
 
 All `generation` fields are optional. Without a `provider`, the first enabled one that has a voice for the speaker and accepts the request is used. A named provider is never replaced by another. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
+
+## API keys
+
+A key works like a personal token, but only in the workspace it was made for, as `editor` or `viewer`. `expires_on` is the last day it works, in UTC, and is optional. A workspace can have 20 keys.
+
+A key acts for the owner who made it, but cannot do what only the owner may: manage people, keys and the spending limit (`forbidden`). It also cannot create or join workspaces, or approve or reject anything (`person_required`), because those steps wait for a person on purpose.
+
+Keep keys on a server. The API does not answer web pages from other addresses.
 
 ## Invitations
 
@@ -210,8 +222,8 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | --- | --- |
 | 400 | `invalid_request` |
 | 401 | `unauthorized` |
-| 403 | `forbidden`, `invitation_for_someone_else` |
+| 403 | `forbidden`, `person_required`, `invitation_for_someone_else` |
 | 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
 | 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown` |
-| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations; per address and minute: 20 invitation lookups and uses) |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown`, `too_many_api_keys`, `invalid_expiry` |
+| 429 | `rate_limited`, with a `Retry-After` header (per user or API key, and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations, 20 new keys; per API key and minute: 600 requests in total; per address and minute: 20 invitation lookups and uses) |

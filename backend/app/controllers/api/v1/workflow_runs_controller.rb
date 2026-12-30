@@ -1,7 +1,7 @@
 module Api
   module V1
     class WorkflowRunsController < BaseController
-      rate_limit to: 20, within: 1.minute, by: -> { current_user.id }, only: %i[create retry], with: -> {
+      rate_limit to: 20, within: 1.minute, by: :rate_limit_owner, only: %i[create retry], with: -> {
         render_error("rate_limited", "Too many workflow runs. Try again in a minute.", :too_many_requests)
       }
 
