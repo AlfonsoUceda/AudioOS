@@ -42,3 +42,35 @@ export function NameForm({ label, action, pending, error, onSubmit, children }: 
     </form>
   );
 }
+
+interface MoveButtonsProps<Destination> {
+  up: Destination | null;
+  down: Destination | null;
+  disabled: boolean;
+  onMove: (destination: Destination) => void;
+}
+
+export function MoveButtons<Destination>({ up, down, disabled, onMove }: MoveButtonsProps<Destination>) {
+  return (
+    <span className="move">
+      <button
+        type="button"
+        className="quiet"
+        aria-label="Move up"
+        disabled={disabled || up === null}
+        onClick={() => up !== null && onMove(up)}
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        className="quiet"
+        aria-label="Move down"
+        disabled={disabled || down === null}
+        onClick={() => down !== null && onMove(down)}
+      >
+        ↓
+      </button>
+    </span>
+  );
+}

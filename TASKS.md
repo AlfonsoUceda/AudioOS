@@ -3,11 +3,7 @@
 ## Next
 
 - [ ] Export from the studio
-- [ ] Reorder segments, edit and discard tracks
 - [ ] Effect controls in the studio
-- [ ] Timeline view
-- [ ] Listen to earlier takes of a segment and choose one
-- [ ] Change a speaker's voice from the studio
 
 ## Needs a decision from the product owner
 
@@ -32,6 +28,8 @@
 - [x] Agent editing API: planner interface, domain tools, preview, approval, history
 - [x] Export a revision to WAV, FLAC or MP3, in the backend and API
 - [x] Non-destructive effects on segments, in the backend and API
+- [x] Timeline with whole-project preview
+- [x] Move segments and tracks, rename and remove tracks, choose earlier takes, change a speaker's voice
 - [x] Studio: sign-in, project list, segment editor, waveforms, playback, history with preview and restore
 - [x] Browser test of the studio against the real backend
 - [x] Repository structure, documentation, linting, security checks and CI

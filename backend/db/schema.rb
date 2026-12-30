@@ -171,7 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.index ["status", "started_at"], name: "index_processed_takes_on_status_and_started_at"
     t.index ["workspace_id"], name: "index_processed_takes_on_workspace_id"
     t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "processed_takes_asset_when_succeeded"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "processed_takes_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "processed_takes_status_check"
   end
 
   create_table "project_revisions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
