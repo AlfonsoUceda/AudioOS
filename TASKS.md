@@ -4,6 +4,7 @@
 
 - [ ] Render a project to one file with FFmpeg, and export it from the studio
 - [ ] Reorder segments, edit and discard tracks
+- [ ] Effect controls in the studio
 - [ ] Timeline view
 - [ ] Listen to earlier takes of a segment and choose one
 - [ ] Change a speaker's voice from the studio
@@ -17,7 +18,7 @@
 - [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
-- [ ] Non-destructive effects
+- [ ] Effects on a whole track
 - [ ] Usage records and cost reports
 - [ ] Shared cache for rate limits
 - [ ] Container image, Cloud Storage service, error tracking, OpenTelemetry
@@ -25,6 +26,7 @@
 
 ## Done
 
+- [x] Non-destructive effects on segments, in the backend and API
 - [x] Studio: sign-in, project list, segment editor, waveforms, playback, history with preview and restore
 - [x] Browser test of the studio against the real backend
 - [x] Repository structure, documentation, linting, security checks and CI

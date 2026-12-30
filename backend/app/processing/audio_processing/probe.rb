@@ -6,16 +6,20 @@ module AudioProcessing
     Info = Data.define(:codec, :sample_rate, :channels, :duration_ms)
 
     def self.call(bytes)
-      Tempfile.create("probe", binmode: true) do |file|
-        file.write(bytes)
-        file.flush
-        output, status = Open3.capture2(
-          "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "a:0",
-          "-show_entries", "stream=codec_name,sample_rate,channels:format=duration", "-of", "json", file.path,
-          err: File::NULL
-        )
-        parse(output, status)
+      Tempfile.create("probe", binmode: true) do |copy|
+        copy.write(bytes)
+        copy.flush
+        file(copy.path)
       end
+    end
+
+    def self.file(path)
+      output, status = Open3.capture2(
+        "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-select_streams", "a:0",
+        "-show_entries", "stream=codec_name,sample_rate,channels:format=duration", "-of", "json", path,
+        err: File::NULL
+      )
+      parse(output, status)
     end
 
     def self.parse(output, status)

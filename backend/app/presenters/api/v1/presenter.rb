@@ -17,32 +17,48 @@ module Api
       end
 
       def project_with_content(record)
-        tracks = record.tracks.preload(segments: :current_generation)
-        latest = Generation.latest_by_segment(tracks.flat_map { |item| item.segments.map(&:id) })
+        tracks = record.tracks.preload(segments: { current_generation: :asset })
+        segments = tracks.flat_map(&:segments)
+        latest = Generation.latest_by_segment(segments.map(&:id))
+        processed = ProcessedTake.by_segment(segments)
         project(record).merge(tracks: tracks.map { |item|
-          track(item).merge(segments: item.segments.map { segment(_1, latest_generation: latest[_1.id]) })
+          track(item).merge(segments: item.segments.map { segment(_1, latest_generation: latest[_1.id], processed_take: processed[_1.id]) })
         })
       end
 
       def track(record) = record.slice(:id, :project_id, :name, :position)
 
       # latest_generation is the most recent attempt, which may be running, failed or not in use.
-      def segment(record, latest_generation: Generation.latest_by_segment([ record.id ])[record.id])
-        record.slice(:id, :track_id, :position, :text, :speaker_id, :audio_status, :current_generation_id)
-              .merge(asset_id: record.current_generation&.asset_id,
+      def segment(record, latest_generation: Generation.latest_by_segment([ record.id ])[record.id],
+                  processed_take: ProcessedTake.by_segment([ record ])[record.id])
+        record.slice(:id, :track_id, :position, :text, :speaker_id, :audio_status, :current_generation_id, :effects)
+              .merge(asset_id: record.current_generation&.asset_id, playback: playback(record, processed_take),
                      latest_generation: latest_generation && attempt(latest_generation))
+      end
+
+      # What a listener should hear: the segment's audio in use, after its effects.
+      def playback(segment, processed_take)
+        return ready_playback(segment.current_generation&.asset) unless segment.processed?
+        return ready_playback(processed_take.asset) if processed_take&.succeeded?
+
+        { status: processed_take&.failed? ? "failed" : "processing", asset_id: nil, duration_ms: nil,
+          error: processed_take && error(processed_take) }
+      end
+
+      def ready_playback(asset)
+        { status: asset ? "ready" : "missing", asset_id: asset&.id, duration_ms: asset&.duration_ms, error: nil }
       end
 
       def generation(record)
         record.slice(:id, :segment_id, :speaker_id, :status, :text, :provider, :model, :model_version, :voice_id,
                      :options, :attempts, :asset_id, :cost_micros, :cost_currency, :provider_latency_ms,
                      :created_at, :started_at, :finished_at)
-              .merge(error: generation_error(record))
+              .merge(error: error(record))
       end
 
-      def attempt(record) = record.slice(:id, :status).merge(error: generation_error(record))
+      def attempt(record) = record.slice(:id, :status).merge(error: error(record))
 
-      def generation_error(record)
+      def error(record)
         { code: record.error_code, message: record.error_message } if record.error_code
       end
 
@@ -54,6 +70,12 @@ module Api
 
       def revision(record) = record.slice(:id, :project_id, :number, :operation, :details, :author_id, :created_at)
       def revision_with_snapshot(record) = revision(record).merge(snapshot: record.snapshot)
+
+      def effect(definition)
+        { type: definition.type, params: definition.parameters.transform_values { |rule|
+          { default: rule.default, min: rule.range.min, max: rule.range.max, step: rule.step, unit: rule.unit }
+        } }
+      end
 
       def provider(name, adapter)
         {

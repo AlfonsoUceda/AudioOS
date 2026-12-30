@@ -10,7 +10,7 @@ module Revisions
         snapshot = Snapshot.of(project)
         head = project.revisions.find_by(number: project.head_revision_number)
 
-        if head.nil? || head.snapshot != snapshot
+        if head.nil? || Snapshot.read(head) != snapshot
           number = project.head_revision_number + 1
           project.revisions.create!(author:, operation:, details:, number:, snapshot:)
           project.update!(head_revision_number: number)

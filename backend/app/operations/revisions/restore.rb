@@ -5,7 +5,7 @@ module Revisions
     def self.call(revision:, author:)
       project = revision.project
       Commit.call(project:, author:, operation: "project.restored", details: { restored_from: revision.number }) do
-        apply(project, revision.snapshot)
+        apply(project, Snapshot.read(revision))
         project
       end
     end
@@ -19,10 +19,13 @@ module Revisions
       snapshot["tracks"].each do |track_state|
         tracks.delete(track_state["id"]).update!(track_state.slice("name", "position").merge(discarded_at: nil))
         track_state["segments"].each do |state|
-          segments.delete(state["id"]).update!(
+          segment = segments.delete(state["id"])
+          segment.update!(
             track_id: track_state["id"], position: state["position"], text: state["text"],
-            speaker_id: state["speaker_id"], current_generation_id: state["generation_id"], discarded_at: nil
+            speaker_id: state["speaker_id"], current_generation_id: state["generation_id"],
+            effects: state["effects"], discarded_at: nil
           )
+          Effects::Prepare.call(segment)
         end
       end
 
