@@ -14,7 +14,6 @@
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Include the agent's language model in usage records
 - [ ] Real sign-up, invitations and member management
-- [ ] Effects on a whole track
 - [ ] Usage limits per workspace
 - [ ] Shared cache for rate limits
 - [ ] Error tracking, uptime alerts and OpenTelemetry
@@ -22,6 +21,7 @@
 
 ## Done
 
+- [x] Effects on a whole track
 - [x] Container image, production settings, deployment guide and cost estimate
 - [x] Workflows in the studio: editor, runs and approvals
 - [x] Workflow runs with approvals, conditions, retries and recovery, in the API

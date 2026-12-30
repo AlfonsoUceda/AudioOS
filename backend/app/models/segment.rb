@@ -20,5 +20,8 @@ class Segment < ApplicationRecord
   end
 
   # Whether what the listener hears differs from the generated audio.
-  def processed? = effects.any? && current_generation.present?
+  def processed? = heard_effects.any? && current_generation.present?
+
+  # Everything that shapes how the segment sounds, in order.
+  def heard_effects = effects + track.effects
 end

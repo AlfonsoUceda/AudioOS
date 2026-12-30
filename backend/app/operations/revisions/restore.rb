@@ -17,7 +17,7 @@ module Revisions
       segments = Segment.where(track_id: tracks.keys).index_by(&:id)
 
       snapshot["tracks"].each do |track_state|
-        tracks.delete(track_state["id"]).update!(track_state.slice("name", "position").merge(discarded_at: nil))
+        tracks.delete(track_state["id"]).update!(track_state.slice("name", "position", "effects").merge(discarded_at: nil))
         track_state["segments"].each do |state|
           segment = segments.delete(state["id"])
           segment.update!(

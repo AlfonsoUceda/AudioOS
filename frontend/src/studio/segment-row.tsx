@@ -118,7 +118,7 @@ export function SegmentRow({ projectId, segment, speakers, up, down }: Props) {
       )}
       {segment.asset_id && <SegmentAudio segment={segment} original={segment.asset_id} />}
       {canEdit ? (
-        <EffectsEditor projectId={projectId} segment={segment} />
+        <EffectsEditor projectId={projectId} target="segment" holder={segment} />
       ) : (
         segment.effects.length > 0 && <p className="muted">{describeEffects(segment.effects)}</p>
       )}
@@ -131,7 +131,7 @@ export function SegmentRow({ projectId, segment, speakers, up, down }: Props) {
   );
 }
 
-/** The audio with its effects, and a switch to compare it with the original. */
+/** The audio with its effects and its track's, and a switch to compare it with the original. */
 function SegmentAudio({ segment, original }: { segment: Segment; original: string }) {
   const [bypassed, setBypassed] = useState(false);
   const { status, asset_id, error } = segment.playback;
@@ -146,7 +146,7 @@ function SegmentAudio({ segment, original }: { segment: Segment; original: strin
           Applying effects
         </p>
       )}
-      {segment.effects.length > 0 && status !== "failed" && (
+      {asset_id !== original && status !== "failed" && (
         <label className="check">
           <input type="checkbox" checked={bypassed} onChange={(event) => setBypassed(event.target.checked)} />
           Hear without effects

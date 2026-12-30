@@ -11,6 +11,7 @@ const LABELS: Record<string, string> = {
   "track.created": "Track added",
   "track.updated": "Track renamed",
   "track.moved": "Track moved",
+  "track.effects_changed": "Track effects changed",
   "track.discarded": "Track removed",
   "segment.moved": "Segment moved",
   "generation.selected": "Take chosen",
@@ -118,7 +119,11 @@ export function describeRestore({ project, tracks, segments }: Comparison) {
   if (Object.keys(project).length > 0) add("project", "Change the project details");
   for (const track of tracks.added) add(track.id, `Bring back the track ${track.name}`);
   for (const track of tracks.removed) add(track.id, `Remove the track ${track.name}`);
-  for (const track of tracks.changed) add(track.id, "Change a track");
+  for (const { id, fields } of tracks.changed) {
+    if (fields.name) add(`${id}-name`, `Rename the track ${fields.name.from} to ${fields.name.to}`);
+    if (fields.effects) add(`${id}-effects`, "Change a track's effects");
+    if (fields.position) add(`${id}-position`, "Move a track");
+  }
   for (const segment of segments.added) add(segment.id, `Bring back ${excerpt(segment.text)}`);
   for (const segment of segments.removed) add(segment.id, `Remove ${excerpt(segment.text)}`);
   for (const { id, fields } of segments.changed) {

@@ -48,6 +48,23 @@ class RendersTest < ActiveSupport::TestCase
     assert_no_difference(-> { ProjectRevision.count }) { export(format: "flac") }
   end
 
+  test "a track's effects follow those of each segment, and leave other tracks alone" do
+    music = Tracks::Create.call(project: @project, author: @user, name: "Music")
+    bed = add_segment("One two three", track: music)
+    [ @segment, @second, bed ].each { generate(_1) }
+    double = [ { "type" => "speed", "params" => { "factor" => 2 } } ]
+    Segments::SetEffects.call(segment: @segment, author: @user, effects: double)
+    Tracks::SetEffects.call(track: @track, author: @user, effects: double + [ { "type" => "gain" } ])
+    arrangement = Renders::Arrangement.new(@project.revisions.order(:number).last)
+
+    assert_equal [ [ %w[speed speed gain], %w[speed gain] ], [ [] ] ],
+                 arrangement.tracks.map { |items| items.map { _1.effects.pluck("type") } }
+    Tracks::Discard.call(track: music, author: @user)
+    first, second = [ @segment, @second ].map { _1.reload.current_generation.asset.duration_ms }
+    assert_in_delta first / 4 + second / 2, export(gap_ms: 0).asset.duration_ms, 120
+    assert_in_delta first / 4 + second / 2, Renders::Arrangement.new(@project.revisions.order(:number).last).duration_ms(gap_ms: 0), 2
+  end
+
   test "loudness is brought to the target and peaks stay under the limit" do
     [ @segment, @second ].each { generate(_1) }
     asset = export(loudness_lufs: -16).asset

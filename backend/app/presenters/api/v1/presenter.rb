@@ -27,7 +27,7 @@ module Api
         })
       end
 
-      def track(record) = record.slice(:id, :project_id, :name, :position)
+      def track(record) = record.slice(:id, :project_id, :name, :position, :effects)
 
       # latest_generation is the most recent attempt, which may be running, failed or not in use.
       def segment(record, latest_generation: Generation.latest_by_segment([ record.id ])[record.id],
@@ -37,7 +37,7 @@ module Api
                      latest_generation: latest_generation && attempt(latest_generation))
       end
 
-      # What a listener should hear: the segment's audio in use, after its effects.
+      # What a listener should hear: the segment's audio in use, after its effects and its track's.
       def playback(segment, processed_take)
         return ready_playback(segment.current_generation&.asset) unless segment.processed?
         return ready_playback(processed_take.asset) if processed_take&.succeeded?
@@ -116,7 +116,7 @@ module Api
       end
 
       def effect(definition)
-        { type: definition.type, params: definition.parameters.transform_values { |rule|
+        { type: definition.type, targets: definition.targets, params: definition.parameters.transform_values { |rule|
           { default: rule.default, min: rule.range.min, max: rule.range.max, step: rule.step, unit: rule.unit }
         } }
       end

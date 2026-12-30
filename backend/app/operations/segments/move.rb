@@ -9,6 +9,7 @@ module Segments
           raise(DomainError.new("track_not_found", "The track does not exist in this project."))
         segment.track = track
         Reorder.call(record: segment, siblings: track.all_segments.kept, position:)
+        Effects::Prepare.call(segment) # Another track can have other effects.
         segment
       end
     end

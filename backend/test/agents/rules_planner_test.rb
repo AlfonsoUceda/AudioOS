@@ -3,13 +3,13 @@ require "test_helper"
 class RulesPlannerTest < ActiveSupport::TestCase
   CONTEXT = {
     project: { name: "Spot", revision: 7 },
-    tracks: [ { id: "voice", name: "Voice", segments: [
+    tracks: [ { id: "voice", name: "Voice", effects: [], segments: [
       { id: "s1", number: 1, text: "Open on Sunday.", speaker_id: "ana", audio_status: "current", generating: false, effects: [] },
       { id: "s2", number: 2, text: "Bring a coat.", speaker_id: "tom", audio_status: "stale", generating: false,
         effects: [ { "type" => "gain", "params" => { "db" => 19.0 } } ] },
       { id: "s3", number: 3, text: "Free on Sunday.", speaker_id: nil, audio_status: "missing", generating: false, effects: [] },
       { id: "s4", number: 4, text: "Bye.", speaker_id: "tom", audio_status: "stale", generating: true, effects: [] }
-    ] }, { id: "music", name: "Music", segments: [] } ],
+    ] }, { id: "music", name: "Music", effects: [ { "type" => "gain", "params" => { "db" => -6.0 } } ], segments: [] } ],
     speakers: [ { id: "ana", name: "Ana", voices: [] }, { id: "tom", name: "Tomás", voices: [] },
                 { id: "anam", name: "Ana María", voices: [] } ],
     voices: [ { provider: "mock", id: "mock-bass", name: "Bass" } ],
@@ -57,6 +57,11 @@ class RulesPlannerTest < ActiveSupport::TestCase
     "Move segment 2 to the track Music" => [ [ "move_segment", { segment_id: "s2", position: 1, track_id: "music" } ] ],
     'Rename the track Music to "Sound bed"' => [ [ "rename_track", { track_id: "music", name: "Sound bed" } ] ],
     "Delete the track Music" => [ [ "remove_track", { track_id: "music" } ] ],
+    "Add a subtle radio effect to the whole Voice track" =>
+      [ [ "apply_track_effect", { track_id: "voice", effect: "radio", params: { "amount" => 25 } } ] ],
+    "Make the track Music a bit quieter" =>
+      [ [ "apply_track_effect", { track_id: "music", effect: "gain", params: { "db" => -9 } } ] ],
+    "Remove the gain effect from the track Music" => [ [ "remove_track_effect", { track_id: "music", effect: "gain" } ] ],
     "Add a subtle radio effect to segment 1" =>
       [ [ "apply_effect", { segment_id: "s1", effect: "radio", params: { "amount" => 25 } } ] ],
     "Apply noise reduction to segment 1" =>
@@ -83,6 +88,8 @@ class RulesPlannerTest < ActiveSupport::TestCase
     "Compare revisions 3 and 50" => "no revision 50",
     'Add "Hi"' => "which track",
     "Remove the radio effect from segment 2" => "no such effect",
+    "Remove the radio effect from the track Music" => "no such effect",
+    "Make the track Music quieter and remove it" => "Name the track again",
     "Add a strong gain effect to segment 1" => "Only the radio effect",
     "Move segment 1 to position 9" => "has 4 segments",
     'Add "Hi" to the track Voice and generate it' => "Apply the new segment first",

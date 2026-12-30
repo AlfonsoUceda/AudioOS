@@ -50,6 +50,7 @@ Rails.application.routes.draw do
       resources :tracks, only: %i[update destroy] do
         member { post :move }
         resources :segments, only: :create
+        put :effects, to: "effects#update_track"
       end
 
       resources :segments, only: %i[show update destroy] do

@@ -60,7 +60,7 @@
 
 ## Adding an effect
 
-Add it to `AudioProcessing::Effects::ALL` with its parameters and FFmpeg filters. The API and the studio read the catalogue from there. If you change how an existing effect sounds, increase `VERSION`.
+Add it to `AudioProcessing::Effects::ALL` with its parameters and FFmpeg filters. Limit its `targets` to segments if it would sound wrong when a track repeats it on every line. The API and the studio read the catalogue from there. If you change how an existing effect sounds, increase `VERSION`.
 
 ## Members
 

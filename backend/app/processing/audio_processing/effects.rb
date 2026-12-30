@@ -7,7 +7,10 @@ module AudioProcessing
 
     Parameter = Data.define(:default, :range, :step, :unit)
     # `filters` receives the complete parameters, as floats, and returns a list of FFmpeg filters.
-    Effect = Data.define(:type, :parameters, :filters)
+    # `targets` says where it can be used. A track's effects run on each of its segments.
+    Effect = Data.define(:type, :parameters, :filters, :targets) do
+      def initialize(targets: %w[segment track], **) = super
+    end
 
     def self.parameter(default, range, step: 1, unit: nil) = Parameter.new(default:, range:, step:, unit:)
 
@@ -20,7 +23,7 @@ module AudioProcessing
         filters: ->(p) { [ "volume=#{p['db']}dB" ] }
       ),
       Effect.new(
-        type: "fade",
+        type: "fade", targets: %w[segment], # On a track it would fade every line.
         parameters: { "in_ms" => parameter(200, 0..10_000, step: 50, unit: "ms"),
                       "out_ms" => parameter(200, 0..10_000, step: 50, unit: "ms") },
         filters: ->(p) {

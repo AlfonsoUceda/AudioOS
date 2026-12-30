@@ -48,8 +48,8 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 
 ## Applying effects
 
-1. `Segments::SetEffects` checks the list against the catalogue in `AudioProcessing::Effects` and stores it on the segment, in a revision.
-2. `Effects::Prepare` finds or queues the `ProcessedTake` for that audio and list. It also runs when a new take is selected and when a revision is restored.
+1. `Segments::SetEffects` checks the list against the catalogue in `AudioProcessing::Effects` and stores it on the segment, in a revision. `Tracks::SetEffects` does the same for a whole track.
+2. `Effects::Prepare` finds or queues the `ProcessedTake` for that audio and list. The list is the segment's effects followed by its track's. It also runs when a new take is selected, when a segment moves and when a revision is restored.
 3. `Effects::Process` runs FFmpeg on a copy and stores the result as a new asset, whose provenance names the source, the effects and the engine version.
 
 Unlike speech generation this costs nothing per run, so work left by a dead worker is repeated, up to 3 attempts. See [ADR-006](decisions/ADR-006-effects-and-rendering.md).

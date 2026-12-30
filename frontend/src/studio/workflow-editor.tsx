@@ -113,6 +113,7 @@ function StepFields({ step, speakers, onChange }: FieldsProps) {
       {step.operation === "apply_effects" && (
         <div className="effects">
           <EffectList
+            target="segment"
             effects={step.params.effects}
             onChange={(effects) => onChange({ ...step, params: { ...step.params, effects } })}
           />

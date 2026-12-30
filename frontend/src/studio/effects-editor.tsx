@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useEffectCatalogue, useSetEffects } from "../api/queries.ts";
-import type { Effect, EffectDefinition, Segment } from "../api/types.ts";
+import type { Effect, EffectDefinition, EffectTarget } from "../api/types.ts";
 import { ErrorNote } from "../components.tsx";
 
 const LABELS: Record<string, string> = {
@@ -19,8 +19,8 @@ const LABELS: Record<string, string> = {
 export const label = (name: string) =>
   LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 
-export const describeEffects = (effects: Effect[]) =>
-  effects.length === 0 ? "Effects" : `Effects: ${effects.map(({ type }) => label(type)).join(", ")}`;
+export const describeEffects = (effects: Effect[], title = "Effects") =>
+  effects.length === 0 ? title : `${title}: ${effects.map(({ type }) => label(type)).join(", ")}`;
 
 const defaults = ({ type, params }: EffectDefinition): Effect => ({
   type,
@@ -30,14 +30,17 @@ const defaults = ({ type, params }: EffectDefinition): Effect => ({
 const replaced = <T,>(list: T[], index: number, ...items: T[]) => list.toSpliced(index, 1, ...items);
 
 interface EffectListProps {
+  target: EffectTarget;
   effects: Effect[];
   onChange: (effects: Effect[]) => void;
 }
 
 /** An ordered list of effects, with a slider for every setting. */
-export function EffectList({ effects, onChange: change }: EffectListProps) {
+export function EffectList({ target, effects, onChange: change }: EffectListProps) {
   const catalogue = useEffectCatalogue();
-  const available = catalogue.data?.filter(({ type }) => !effects.some((effect) => effect.type === type));
+  const available = catalogue.data?.filter(
+    ({ type, targets }) => targets.includes(target) && !effects.some((effect) => effect.type === type),
+  );
 
   return (
     <>
@@ -107,12 +110,20 @@ export function EffectList({ effects, onChange: change }: EffectListProps) {
   );
 }
 
-export function EffectsEditor({ projectId, segment }: { projectId: string; segment: Segment }) {
-  const save = useSetEffects(projectId, segment.id);
+interface EffectsEditorProps {
+  projectId: string;
+  target: EffectTarget;
+  /** The segment or track that has the effects. */
+  holder: { id: string; effects: Effect[] };
+  title?: string;
+}
+
+export function EffectsEditor({ projectId, target, holder, title }: EffectsEditorProps) {
+  const save = useSetEffects(projectId, target, holder.id);
   // What the user sees while their latest change is being saved.
   const [draft, setDraft] = useState<Effect[] | null>(null);
   const latest = useRef<Effect[] | null>(null);
-  const effects = draft ?? segment.effects;
+  const effects = draft ?? holder.effects;
 
   const change = (next: Effect[]) => {
     latest.current = next;
@@ -125,8 +136,8 @@ export function EffectsEditor({ projectId, segment }: { projectId: string; segme
 
   return (
     <details className="effects">
-      <summary>{describeEffects(effects)}</summary>
-      <EffectList effects={effects} onChange={change} />
+      <summary>{describeEffects(effects, title)}</summary>
+      <EffectList target={target} effects={effects} onChange={change} />
       <ErrorNote error={save.error} />
     </details>
   );

@@ -71,6 +71,43 @@ class EffectsTest < ActiveSupport::TestCase
     assert_equal [ earlier.asset, "succeeded" ], [ take.source_asset, take.status ]
   end
 
+  test "a track's effects reach its segments, and those that move in or get audio later" do
+    generate
+    other = Tracks::Create.call(project: @project, author: @user, name: "Phone")
+    radio = [ { "type" => "radio" } ]
+    Tracks::SetEffects.call(track: other, author: @user, effects: radio)
+    assert_equal 0, ProcessedTake.count
+
+    set_effects("type" => "gain")
+    Segments::Move.call(segment: @segment, author: @user, position: 1, track_id: other.id)
+    assert_equal %w[gain radio], heard.effects.pluck("type")
+
+    later = Segments::Create.call(track: other, author: @user, text: "Later", speaker_id: @speaker.id)
+    generate(later)
+    assert_equal %w[radio], heard(later).effects.pluck("type")
+
+    Segments::Move.call(segment: @segment, author: @user, position: 1, track_id: @track.id)
+    assert_equal %w[gain], heard.effects.pluck("type")
+  end
+
+  test "restoring brings back a track's effects and their audio" do
+    generate
+    effects = [ { "type" => "gain", "params" => { "db" => -6.0 } } ]
+    Tracks::SetEffects.call(track: @track, author: @user, effects:)
+    wet = @project.revisions.order(:number).last
+    assert_equal "track.effects_changed", wet.operation
+    take = heard
+    Tracks::SetEffects.call(track: @track, author: @user, effects: [])
+    assert_nil heard
+
+    dry = @project.revisions.order(:number).last
+    change = Revisions::Compare.call(from: dry, to: wet)
+    assert_equal({ "effects" => { from: [], to: effects } }, change[:tracks][:changed].sole[:fields])
+    assert_empty change[:segments][:changed]
+    assert_no_enqueued_jobs { Revisions::Restore.call(revision: wet, author: @user) }
+    assert_equal [ effects, take ], [ @track.reload.effects, heard ]
+  end
+
   test "effects are part of revisions" do
     generate
     apply("type" => "gain")
@@ -87,6 +124,7 @@ class EffectsTest < ActiveSupport::TestCase
   test "revisions from before effects existed can be compared and restored" do
     old = @project.revisions.order(:number).last
     snapshot = old.snapshot.deep_dup.merge("version" => 1)
+    snapshot["tracks"][0].delete("effects")
     snapshot["tracks"][0]["segments"][0].delete("effects")
     ProjectRevision.where(id: old.id).update_all(snapshot:)
     old = ProjectRevision.find(old.id)
@@ -141,6 +179,8 @@ class EffectsTest < ActiveSupport::TestCase
   end
 
   private
+
+  def heard(segment = @segment) = ProcessedTake.by_segment([ Segment.find(segment.id) ])[segment.id]
 
   # Returns the processed take, or nil if the segment has no audio or no effects.
   def set_effects(*effects)

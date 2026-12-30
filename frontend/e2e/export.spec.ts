@@ -50,6 +50,24 @@ test("shape a segment with effects and export the project", async ({ page, reque
   await expect.poll(seconds).toBe(before);
   await segment.getByLabel("Hear without effects").uncheck();
 
+  // Effects on the track are heard on every segment, also those without effects of their own.
+  const voice = page.getByRole("region", { name: "Voice" });
+  const second = voice.locator("li.segment").nth(1);
+  const secondSeconds = async () => Number((await second.locator(".duration").innerText()).split(":")[1]);
+  const secondBefore = await secondSeconds();
+  await voice.getByText("Track effects", { exact: true }).click();
+  const trackEffects = voice.getByLabel("Add effect").first();
+  await expect(trackEffects.locator("option", { hasText: "Fade" })).toHaveCount(0);
+  await trackEffects.selectOption("speed");
+  await voice
+    .locator(".effects")
+    .first()
+    .getByLabel(/^Factor/)
+    .fill("0.5");
+  await expect.poll(secondSeconds, { timeout: 20_000 }).toBeGreaterThan(secondBefore * 1.6);
+  await expect(second.getByLabel("Hear without effects")).toBeVisible();
+  await expect(voice.getByText("Track effects: Speed")).toBeVisible();
+
   await panel.getByLabel("Format").selectOption("mp3");
   await panel.getByLabel("Loudness").selectOption("-16");
   await start.click();

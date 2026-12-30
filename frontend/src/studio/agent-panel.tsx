@@ -176,8 +176,14 @@ export function ChangeList({ changes, speakers, emptyNote }: ChangeListProps) {
   if (Object.keys(project).length > 0) note("project", "Project details change");
   for (const track of tracks.added) note(track.id, `Track ${track.name} is added`);
   for (const track of tracks.removed) note(track.id, `Track ${track.name} is removed`);
-  for (const { id, fields } of tracks.changed)
+  for (const { id, fields } of tracks.changed) {
     if (fields.name) note(id, `Track ${fields.name.from} becomes ${fields.name.to}`);
+    if (fields.effects)
+      note(
+        `${id}-effects`,
+        `Track effects: ${effectNames(fields.effects.from)} to ${effectNames(fields.effects.to)}`,
+      );
+  }
   for (const { id, fields } of segments.changed) {
     if (fields.speaker_id)
       note(
