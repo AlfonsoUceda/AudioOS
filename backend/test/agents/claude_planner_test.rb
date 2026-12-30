@@ -1,0 +1,67 @@
+require "test_helper"
+
+class ClaudePlannerTest < ActiveSupport::TestCase
+  CONTEXT = { project: { name: "Radio" }, tracks: [ { segments: [ { id: "s1", number: 1, text: "Hi" } ] } ] }.freeze
+
+  test "tool calls become steps, in order" do
+    content = [ { type: "text", text: "Here is the plan." }, call("remove_segment", segment_id: "s1"),
+                call("rename_track", track_id: "t1", name: "Intro") ]
+    FakeClaudeApi.open(content:, stop_reason: "tool_use") do |api|
+      plan = plan_with(api)
+
+      assert_equal [ { tool: "remove_segment", arguments: { segment_id: "s1" } },
+                     { tool: "rename_track", arguments: { track_id: "t1", name: "Intro" } } ], plan.steps
+      assert_nil plan.reply
+    end
+  end
+
+  test "sends the project, the request and every tool" do
+    FakeClaudeApi.open(content: [ { type: "text", text: "Which one?" } ]) do |api|
+      assert_equal "Which one?", plan_with(api).reply
+
+      request = api.requests.sole
+      assert_equal "Bearer test-key", request[:headers]["authorization"]
+      assert_equal AgentPlanners::Claude::DEFAULT_MODEL, request[:body]["model"]
+      assert_equal "default", request[:body]["fallbacks"]
+      assert_equal AgentTools.all.map(&:name), request[:body]["tools"].map { _1["name"] }
+      project, instruction = request[:body]["messages"].sole["content"].map { _1["text"] }
+      assert_includes project, CONTEXT.to_json
+      assert_equal "Request:\nRemove segment 1", instruction
+    end
+  end
+
+  test "an unfinished or declined answer is never used as a plan" do
+    %w[max_tokens refusal pause_turn].each do |stop_reason|
+      FakeClaudeApi.open(content: [ call("remove_segment", segment_id: "s1") ], stop_reason:) do |api|
+        assert_raises(AgentPlanners::Error, stop_reason) { plan_with(api) }
+      end
+    end
+  end
+
+  test "API failures and a missing key are planner errors" do
+    FakeClaudeApi.open(status: 401) do |api|
+      assert_raises(AgentPlanners::Error) { plan_with(api) }
+      assert_equal 1, api.requests.size
+    end
+    assert_raises(AgentPlanners::Error) { AgentPlanners::Claude.new(api_key: nil).plan(instruction: "x", context: {}, tools: []) }
+  end
+
+  test "a plan from the model waits for approval" do
+    build_project
+    FakeClaudeApi.open(content: [ call("remove_segment", segment_id: @segment.id) ], stop_reason: "tool_use") do |api|
+      AgentPlanners.current = planner(api)
+      session = Agents::Request.call(project: @project, requester: @user, instruction: "Remove segment 1")
+      Agents::DraftPlan.call(session.id)
+
+      assert_equal "awaiting_approval", session.reload.status, session.error_message
+      assert_equal [ "claude", AgentPlanners::Claude::DEFAULT_MODEL ], [ session.planner, session.planner_version ]
+      assert_nil @segment.reload.discarded_at
+    end
+  end
+
+  private
+
+  def call(name, **input) = { type: "tool_use", id: "toolu_#{name}", name:, input: }
+  def planner(api) = AgentPlanners::Claude.new(api_key: "test-key", model: AgentPlanners::Claude::DEFAULT_MODEL, base_url: api.url)
+  def plan_with(api) = planner(api).plan(instruction: "Remove segment 1", context: CONTEXT, tools: AgentTools.all)
+end

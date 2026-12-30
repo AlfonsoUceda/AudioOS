@@ -30,7 +30,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 ## Known issues and limits
 
 - The mock provider produces tones, not speech. Real speech needs a Google API key.
-- The agent understands a fixed set of English sentences, not free language. No language model has been connected.
+- The agent understands a fixed set of English sentences, not free language, by default. A planner that uses Claude exists but is off, and has never been run against the real API.
 - There is no sign-up or invitation flow. Users, tokens and members are created from the command line.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
 - The studio runs from its development server. Hosting its production build is not set up.

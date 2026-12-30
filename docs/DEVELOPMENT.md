@@ -40,7 +40,9 @@
 | `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated, in order of preference |
 | `GOOGLE_TTS_API_KEY` | none | Required when `google` is enabled. Keep it out of the repository |
 | `GOOGLE_TTS_LANGUAGES` | `en-US,en-GB,es-ES,es-US` | Languages whose Google voices are offered, comma separated |
-| `AGENT_PLANNER` | `rules` | Planner that turns instructions into steps |
+| `AGENT_PLANNER` | `rules` | Planner that turns instructions into steps: `rules` or `claude`. `claude` costs money and sends the project's script to Anthropic |
+| `ANTHROPIC_API_KEY` | none | Required by the `claude` planner. Never commit it |
+| `ANTHROPIC_MODEL` | `claude-opus-5-6` | Model used by the `claude` planner |
 | `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml` |
 | `AUDIOOS_API` | `http://localhost:3000` | API used by the studio's development server |
 | `SOLID_QUEUE_IN_PUMA` | set by `bin/dev` | Run the worker inside the web server |
