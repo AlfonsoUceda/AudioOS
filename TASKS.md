@@ -6,10 +6,11 @@
 
 ## Needs a decision from the product owner
 
-- [ ] Language model for the agent, its budget and API key
+- [ ] Anthropic API key and spending limit for the agent's `claude` planner
 
 ## Later
 
+- [ ] Include the agent's language model in usage records
 - [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
