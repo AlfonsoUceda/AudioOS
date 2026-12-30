@@ -47,7 +47,7 @@ All `generation` fields are optional.
 { "effects": [{ "type": "pitch", "params": { "semitones": -3 } }, { "type": "radio" }] }
 ```
 
-The list replaces the previous one and is applied in order, with at most 10 effects. Parameters left out take their default. An empty list removes all effects. The generated audio is never changed, and effects do not make it out of date.
+The list replaces the previous one and is applied in order. Each type can appear once. Parameters left out take their default. An empty list removes all effects. The generated audio is never changed, and effects do not make it out of date.
 
 A segment's `playback` is what a listener should hear: `asset_id` and `duration_ms` of its audio after effects. Its `status` is `missing` (no audio yet), `processing`, `ready` or `failed` (with `error`). Poll the project or segment while it is `processing`. The segment's own `asset_id` is always the audio without effects.
 

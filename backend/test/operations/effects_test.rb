@@ -95,7 +95,7 @@ class EffectsTest < ActiveSupport::TestCase
     [ "gain", [ "gain" ], [ { "type" => "explode" } ], [ { "type" => "gain", "extra" => 1 } ],
       [ { "type" => "gain", "params" => [] } ], [ { "type" => "gain", "params" => { "volume" => 1 } } ],
       [ { "type" => "gain", "params" => { "db" => "3,anull" } } ], [ { "type" => "gain", "params" => { "db" => 99 } } ],
-      [ { "type" => "gain", "params" => { "db" => nil } } ], [ { "type" => "gain" } ] * 11 ].each do |effects|
+      [ { "type" => "gain", "params" => { "db" => nil } } ], [ { "type" => "gain" } ] * 2 ].each do |effects|
       error = assert_raises(DomainError, effects.inspect) do
         Segments::SetEffects.call(segment: @segment, author: @user, effects:)
       end

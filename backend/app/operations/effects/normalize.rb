@@ -2,13 +2,14 @@ module Effects
   # Checks a list of effects sent by a client and fills in defaults, so stored effects are
   # complete and equal lists compare as equal.
   class Normalize
-    MAX_EFFECTS = 10
-
     def self.call(effects)
       refuse("Effects must be a list.") unless effects.is_a?(Array)
-      refuse("A segment can have at most #{MAX_EFFECTS} effects.") if effects.size > MAX_EFFECTS
 
-      effects.map { |effect| normalize(effect) }
+      normalized = effects.map { |effect| normalize(effect) }
+      # Also keeps repeated slow-downs from multiplying the length of the audio.
+      repeated = normalized.pluck("type").tally.find { |_, count| count > 1 }&.first
+      refuse("Effect '#{repeated}' can be used only once per segment.") if repeated
+      normalized
     end
 
     def self.normalize(effect)
