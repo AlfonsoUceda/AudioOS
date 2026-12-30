@@ -2,7 +2,7 @@
 
 _Updated 2026-12-30_
 
-**Current phase:** 6, Platform beta. Phases 1 to 5 work, but the agent still needs a language model and there is only one real speech provider.
+**Current phase:** 6, Platform beta. Phases 1 to 5 work, but there is only one real speech provider.
 
 ## What works
 
@@ -38,7 +38,7 @@ Nothing.
 ## Known issues and limits
 
 - The mock provider produces tones, not speech. Real speech needs a Google API key.
-- The agent understands a fixed set of English sentences, not free language, by default. A planner that uses Claude exists but is off, and has never been run against the real API.
+- The agent understands a fixed set of English sentences, not free language, by default. The `claude` planner understands free language and is off until it is configured. It has had one short trial with the real API: rewriting, changing a speaker and translating a three-line project.
 - People can join only through an invitation or the command line. AudioOS sends no email, so the owner passes the link on, and email addresses are not verified. A lost sign-in token can be replaced only from the command line.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
 - The spending limit uses list prices. It cannot see charges for calls that failed or timed out, or for a second answer when the language model's safety fallback steps in half-way. Set a limit in the provider's own account as well.
