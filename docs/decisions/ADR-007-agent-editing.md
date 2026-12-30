@@ -1,4 +1,4 @@
-# ADR-006: The agent proposes, a person approves, domain operations execute
+# ADR-007: The agent proposes, a person approves, domain operations execute
 
 **Status:** accepted, 2026-12-30
 

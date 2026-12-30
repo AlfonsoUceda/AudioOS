@@ -14,7 +14,7 @@ module Revisions
     end
 
     # Whether two revisions differ in nothing but the audio in use.
-    def self.same_content?(from, to) = without_audio(from.snapshot) == without_audio(to.snapshot)
+    def self.same_content?(from, to) = without_audio(Snapshot.read(from)) == without_audio(Snapshot.read(to))
 
     def self.without_audio(snapshot)
       snapshot.merge("tracks" => snapshot["tracks"].map { |track|

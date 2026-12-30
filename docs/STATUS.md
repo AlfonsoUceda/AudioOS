@@ -40,7 +40,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-003 Provider abstraction](decisions/ADR-003-provider-abstraction.md)
 - [ADR-004 Revisions](decisions/ADR-004-revisions.md)
 - [ADR-005 Studio](decisions/ADR-005-studio.md)
-- [ADR-006 Agent editing](decisions/ADR-006-agent-editing.md)
+- [ADR-007 Agent editing](decisions/ADR-007-agent-editing.md)
 
 ## Next priorities
 

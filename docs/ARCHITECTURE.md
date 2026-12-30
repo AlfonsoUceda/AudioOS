@@ -50,7 +50,7 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 3. `Agents::Run` checks the arguments, runs the steps in a transaction, records what changed and rolls back. Speech generation is only checked, not run. The result is the preview.
 4. A person approves. `Agents::Approve` runs the same steps for real, as one revision, unless the project's content has changed since.
 
-A planner has no access to the database and a tool can only reach records of its own project and workspace. See [ADR-006](decisions/ADR-006-agent-editing.md).
+A planner has no access to the database and a tool can only reach records of its own project and workspace. See [ADR-007](decisions/ADR-007-agent-editing.md).
 
 ## Studio (`frontend/src`)
 
