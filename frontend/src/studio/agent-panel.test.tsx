@@ -10,6 +10,7 @@ const none = { added: [], removed: [], changed: [] };
 const project: Project = {
   id: "p1",
   workspace_id: "w1",
+  can_edit: true,
   name: "Spot",
   revision: 3,
   updated_at: "",

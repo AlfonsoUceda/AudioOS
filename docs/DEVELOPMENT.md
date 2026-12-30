@@ -58,6 +58,14 @@
 
 Add it to `AudioProcessing::Effects::ALL` with its parameters and FFmpeg filters. The API and the studio read the catalogue from there. If you change how an existing effect sounds, increase `VERSION`.
 
+## Members
+
+To give an existing user a role in a workspace, from `backend/`:
+
+```sh
+EMAIL=them@studio.com WORKSPACE_ID=... ROLE=viewer bin/rails audioos:add_member
+```
+
 ## Using Google voices
 
 Enable the Text-to-Speech API in a Google Cloud project, create an API key restricted to it, and start the server with `AUDIO_PROVIDERS=google` and `GOOGLE_TTS_API_KEY`. `script/demo` then uses the first voice it offers. This costs $30 per million characters after Google's monthly free allowance.

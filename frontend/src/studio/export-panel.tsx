@@ -3,6 +3,7 @@ import { isRendering, segmentsOf, useExport, useRenders, useSaveAsset } from "..
 import type { ExportFormat, Project, Render } from "../api/types.ts";
 import { ErrorNote } from "../components.tsx";
 import { GAP_MS } from "./layout.ts";
+import { useCanEdit } from "./permissions.ts";
 
 const LOUDNESS = [
   { value: "", label: "As it is" },
@@ -26,6 +27,7 @@ export function ExportPanel({ project }: { project: Project }) {
   const renders = useRenders(project.id);
   const start = useExport(project.id);
   const save = useSaveAsset();
+  const canEdit = useCanEdit();
   const [format, setFormat] = useState<ExportFormat>("wav");
   const [loudness, setLoudness] = useState("");
   const [gap, setGap] = useState(GAP_MS);
@@ -39,62 +41,65 @@ export function ExportPanel({ project }: { project: Project }) {
   return (
     <section aria-label="Export">
       <h2>Export</h2>
-      <form
-        className="export-options"
-        onSubmit={(event) => {
-          event.preventDefault();
-          start.mutate({
-            format,
-            gap_ms: gap,
-            loudness_lufs: loudness === "" ? null : Number(loudness),
-            include_outdated: outdated > 0 && acceptOutdated,
-          });
-        }}
-      >
-        <label>
-          <span>Format</span>
-          <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
-            <option value="wav">WAV</option>
-            <option value="flac">FLAC</option>
-            <option value="mp3">MP3</option>
-          </select>
-        </label>
-        <label>
-          <span title="Silence between the segments of a track">Gap, ms</span>
-          <input
-            type="number"
-            min={0}
-            max={10_000}
-            required
-            value={Number.isNaN(gap) ? "" : gap}
-            onChange={(event) => setGap(event.target.valueAsNumber)}
-          />
-        </label>
-        <label className="wide">
-          <span>Loudness</span>
-          <select value={loudness} onChange={(event) => setLoudness(event.target.value)}>
-            {LOUDNESS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {missing > 0 && <p className="muted wide">{count(missing)} no audio yet.</p>}
-        {missing === 0 && outdated > 0 && (
-          <label className="check wide">
-            <input
-              type="checkbox"
-              checked={acceptOutdated}
-              onChange={(event) => setAcceptOutdated(event.target.checked)}
-            />
-            {count(outdated)} audio that is out of date. Export anyway
+      {!canEdit && renders.data?.length === 0 && <p className="muted">Nothing exported yet.</p>}
+      {canEdit && (
+        <form
+          className="export-options"
+          onSubmit={(event) => {
+            event.preventDefault();
+            start.mutate({
+              format,
+              gap_ms: gap,
+              loudness_lufs: loudness === "" ? null : Number(loudness),
+              include_outdated: outdated > 0 && acceptOutdated,
+            });
+          }}
+        >
+          <label>
+            <span>Format</span>
+            <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
+              <option value="wav">WAV</option>
+              <option value="flac">FLAC</option>
+              <option value="mp3">MP3</option>
+            </select>
           </label>
-        )}
-        <button type="submit" className="wide" disabled={!ready || start.isPending}>
-          Export revision {project.revision}
-        </button>
-      </form>
+          <label>
+            <span title="Silence between the segments of a track">Gap, ms</span>
+            <input
+              type="number"
+              min={0}
+              max={10_000}
+              required
+              value={Number.isNaN(gap) ? "" : gap}
+              onChange={(event) => setGap(event.target.valueAsNumber)}
+            />
+          </label>
+          <label className="wide">
+            <span>Loudness</span>
+            <select value={loudness} onChange={(event) => setLoudness(event.target.value)}>
+              {LOUDNESS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {missing > 0 && <p className="muted wide">{count(missing)} no audio yet.</p>}
+          {missing === 0 && outdated > 0 && (
+            <label className="check wide">
+              <input
+                type="checkbox"
+                checked={acceptOutdated}
+                onChange={(event) => setAcceptOutdated(event.target.checked)}
+              />
+              {count(outdated)} audio that is out of date. Export anyway
+            </label>
+          )}
+          <button type="submit" className="wide" disabled={!ready || start.isPending}>
+            Export revision {project.revision}
+          </button>
+        </form>
+      )}
       <ErrorNote error={start.error ?? renders.error ?? save.error} />
       <ol className="renders" aria-label="Exports">
         {renders.data?.map((render) => (

@@ -10,7 +10,6 @@
 
 ## Later
 
-- [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
 - [ ] Effects on a whole track
@@ -21,6 +20,7 @@
 
 ## Done
 
+- [x] Read-only studio for viewers
 - [x] Google Chirp 3 HD adapter, tried with real speech
 - [x] Usage records and cost reports, in the API and studio
 - [x] Automatic choice of a compatible provider
