@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Segment } from "../api/types.ts";
@@ -14,14 +14,22 @@ const segment: Segment = {
   speaker_id: "ana",
   audio_status: "missing",
   asset_id: null,
+  effects: [],
   current_generation_id: null,
   playback: { status: "missing", asset_id: null, duration_ms: null, error: null },
   latest_generation: null,
 };
 
+const catalogue = [
+  { type: "gain", params: { db: { default: 3, min: -30, max: 20, step: 0.5, unit: "dB" } } },
+  { type: "radio", params: { amount: { default: 50, min: 0, max: 100, step: 1, unit: "%" } } },
+];
+
 function show(overrides: Partial<Segment> = {}) {
+  const client = new QueryClient();
+  client.setQueryData(["effects"], catalogue);
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <SegmentRow
         projectId="p1"
         segment={{ ...segment, ...overrides }}
@@ -94,4 +102,48 @@ test("a failed attempt shows the reason", () => {
   });
   expect(screen.getByText("Generation failed")).toBeTruthy();
   expect(screen.getByText("Provider refused.")).toBeTruthy();
+});
+
+const savedEffects = () =>
+  fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).effects as Segment["effects"]);
+
+test("quick changes to effects are saved one after another, ending with the last", async () => {
+  const answers: ((response: Response) => void)[] = [];
+  fetchMock.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+  show({ effects: [{ type: "gain", params: { db: 3 } }] });
+
+  await userEvent.selectOptions(screen.getByLabelText("Add effect"), "radio");
+  await userEvent.click(screen.getByRole("button", { name: "Apply Radio earlier", hidden: true }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  answers[0]?.(json({ data: segment }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  expect(savedEffects().map((effects) => effects.map(({ type }) => type))).toEqual([
+    ["gain", "radio"],
+    ["radio", "gain"],
+  ]);
+});
+
+test("a slider saves when it is released, not while it moves", async () => {
+  fetchMock.mockImplementation(async () => json({ data: segment }));
+  show({ effects: [{ type: "gain", params: { db: 3 } }] });
+  const slider = screen.getByLabelText<HTMLInputElement>(/^Change/);
+
+  fireEvent.input(slider, { target: { value: "-6" } });
+  expect(screen.getByText("-6 dB")).toBeTruthy();
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  slider.dispatchEvent(new Event("change", { bubbles: true }));
+  await waitFor(() => expect(savedEffects()).toEqual([[{ type: "gain", params: { db: -6 } }]]));
+});
+
+test("effects that could not be saved go back to what they were", async () => {
+  fetchMock.mockImplementation(async () =>
+    json({ error: { code: "forbidden", message: "Read-only." } }, 403),
+  );
+  show();
+
+  await userEvent.selectOptions(screen.getByLabelText("Add effect"), "radio");
+  expect((await screen.findByRole("alert", { hidden: true })).textContent).toBe("Read-only.");
+  expect(screen.getByText("Effects")).toBeTruthy();
 });

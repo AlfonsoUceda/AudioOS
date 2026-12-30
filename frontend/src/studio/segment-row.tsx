@@ -8,6 +8,7 @@ import {
 } from "../api/queries.ts";
 import type { Segment, Speaker } from "../api/types.ts";
 import { ErrorNote, MoveButtons } from "../components.tsx";
+import { EffectsEditor } from "./effects-editor.tsx";
 import { SpeakerSelect } from "./speaker-select.tsx";
 import { Takes } from "./takes.tsx";
 import { Waveform } from "./waveform.tsx";
@@ -93,16 +94,39 @@ export function SegmentRow({ projectId, segment, speakers, up, down }: Props) {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.blur();
         }}
       />
-      {segment.playback.asset_id && (
-        <Waveform key={segment.playback.asset_id} id={segment.id} assetId={segment.playback.asset_id} />
-      )}
-      {segment.playback.status === "processing" && <p className="muted">Applying effects</p>}
-      {segment.playback.status === "failed" && <p className="error">{segment.playback.error?.message}</p>}
+      {segment.asset_id && <SegmentAudio segment={segment} original={segment.asset_id} />}
+      <EffectsEditor projectId={projectId} segment={segment} />
       {showTakes && <Takes projectId={projectId} segment={segment} />}
       {segment.latest_generation?.status === "failed" && (
         <p className="error">{segment.latest_generation.error?.message}</p>
       )}
       <ErrorNote error={update.error ?? generate.error ?? move.error ?? discard.error} />
     </li>
+  );
+}
+
+/** The audio with its effects, and a switch to compare it with the original. */
+function SegmentAudio({ segment, original }: { segment: Segment; original: string }) {
+  const [bypassed, setBypassed] = useState(false);
+  const { status, asset_id, error } = segment.playback;
+  const assetId = bypassed || status === "failed" ? original : asset_id;
+
+  return (
+    <>
+      {assetId ? (
+        <Waveform key={assetId} id={segment.id} assetId={assetId} />
+      ) : (
+        <p className="muted applying" role="status">
+          Applying effects
+        </p>
+      )}
+      {segment.effects.length > 0 && status !== "failed" && (
+        <label className="check">
+          <input type="checkbox" checked={bypassed} onChange={(event) => setBypassed(event.target.checked)} />
+          Hear without effects
+        </label>
+      )}
+      {error && <p className="error">{error.message} You are hearing the original.</p>}
+    </>
   );
 }
