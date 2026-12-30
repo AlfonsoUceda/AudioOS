@@ -1,6 +1,6 @@
 # ADR-009: One container on Cloud Run, with the studio served by the API
 
-**Status:** accepted, 2026-12-30. Alfonso approved the small setup, at about US$47 a month. It is not deployed yet.
+**Status:** accepted, 2026-12-30. Alfonso chose the small setup, at about US$47 a month, then put going online on hold the same day. Nothing is deployed.
 
 ## Decision
 
