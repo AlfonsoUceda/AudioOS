@@ -17,7 +17,7 @@ namespace :audioos do
   task add_member: :environment do
     user = User.find_by!(email: User.normalize_value_for(:email, ENV.fetch("EMAIL")))
     membership = Workspace.find(ENV.fetch("WORKSPACE_ID")).memberships.find_or_initialize_by(user:)
-    abort "The owner's role cannot be changed." if membership.role == "owner"
+    abort "The owner's role cannot be changed." if membership.can_manage?
     membership.update!(role: ENV.fetch("ROLE"))
     puts "#{user.email} is now #{membership.role}"
   end

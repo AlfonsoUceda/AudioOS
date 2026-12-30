@@ -4,6 +4,35 @@ export interface Workspace {
   id: string;
   name: string;
   can_edit: boolean;
+  /** Whether the user may invite and remove people. */
+  can_manage: boolean;
+}
+
+export type AssignableRole = "editor" | "viewer";
+
+export interface Member {
+  id: string;
+  name: string;
+  email: string;
+  role: "owner" | AssignableRole;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: AssignableRole;
+  expires_at: string;
+  /** Only in the answer that creates it. */
+  token?: string;
+}
+
+/** What someone with an invitation link sees before joining. */
+export interface InvitationOffer {
+  workspace_name: string;
+  invited_by: string;
+  email: string;
+  role: AssignableRole;
+  has_account: boolean;
 }
 
 export interface Voice {

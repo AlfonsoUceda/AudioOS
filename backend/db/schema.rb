@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,6 +163,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_150000) do
     t.index ["workspace_id", "idempotency_key"], name: "index_generations_on_workspace_id_and_idempotency_key", unique: true
     t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "generations_asset_when_succeeded"
     t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "generations_status_check"
+  end
+
+  create_table "invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "invited_by_id", null: false
+    t.string "email", null: false
+    t.string "role", null: false
+    t.string "token_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invited_by_id"], name: "index_invitations_on_invited_by_id"
+    t.index ["token_digest"], name: "index_invitations_on_token_digest", unique: true
+    t.index ["workspace_id", "email"], name: "index_invitations_on_open_email", unique: true, where: "((accepted_at IS NULL) AND (revoked_at IS NULL))"
+    t.check_constraint "role::text = ANY (ARRAY['editor'::character varying, 'viewer'::character varying]::text[])", name: "invitations_role_check"
   end
 
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -550,6 +567,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_150000) do
   add_foreign_key "generations", "speakers"
   add_foreign_key "generations", "users", column: "requested_by_id"
   add_foreign_key "generations", "workspaces"
+  add_foreign_key "invitations", "users", column: "invited_by_id"
+  add_foreign_key "invitations", "workspaces"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "workspaces"
   add_foreign_key "processed_takes", "assets"

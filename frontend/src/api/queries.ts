@@ -4,11 +4,15 @@ import { api, downloadAsset, saveAsset } from "./client.ts";
 import type {
   AgentSession,
   Approval,
+  AssignableRole,
   Comparison,
   Effect,
   EffectDefinition,
   EffectTarget,
   ExportFormat,
+  Invitation,
+  InvitationOffer,
+  Member,
   Project,
   ProjectSummary,
   Provider,
@@ -373,5 +377,59 @@ export function useWorkflowAction(projectId: string) {
       return track(workflowRequest(projectId, action));
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["workflow-runs", projectId] }),
+  });
+}
+
+export const useMembers = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["people", workspaceId, "members"],
+    queryFn: () => api<Member[]>("GET", `/workspaces/${workspaceId}/memberships?per_page=100`),
+  });
+
+export const useInvitations = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["people", workspaceId, "invitations"],
+    queryFn: () => api<Invitation[]>("GET", `/workspaces/${workspaceId}/invitations?per_page=100`),
+  });
+
+function usePeopleChange<Input, Output>(workspaceId: string, change: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSettled: () => client.invalidateQueries({ queryKey: ["people", workspaceId] }),
+  });
+}
+
+export const useInvite = (workspaceId: string) =>
+  usePeopleChange(workspaceId, (invitation: { email: string; role: AssignableRole }) =>
+    api<Invitation>("POST", `/workspaces/${workspaceId}/invitations`, { invitation }),
+  );
+
+export const useCancelInvitation = (workspaceId: string) =>
+  usePeopleChange(workspaceId, (id: string) => api<void>("DELETE", `/invitations/${id}`));
+
+export const useChangeRole = (workspaceId: string) =>
+  usePeopleChange(workspaceId, ({ id, role }: { id: string; role: AssignableRole }) =>
+    api<Member>("PATCH", `/memberships/${id}`, { membership: { role } }),
+  );
+
+export const useRemoveMember = (workspaceId: string) =>
+  usePeopleChange(workspaceId, (id: string) => api<void>("DELETE", `/memberships/${id}`));
+
+// The token goes in the body, never in an address, because addresses end up in logs.
+export const useInvitationOffer = (token: string) =>
+  useQuery({
+    queryKey: ["invitation", token],
+    queryFn: () => api<InvitationOffer>("POST", "/invitations/lookup", { invitation: { token } }),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export function useAcceptInvitation(token: string) {
+  const client = useQueryClient();
+  return useMutation({
+    /** The answer has a token to sign in with only when an account was created. */
+    mutationFn: (name: string | null) =>
+      api<{ token: string | null }>("POST", "/invitations/accept", { invitation: { token, name } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["workspaces"] }),
   });
 }

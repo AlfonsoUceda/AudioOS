@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { ApiError } from "./api/client.ts";
 import { HomePage } from "./pages/home.tsx";
+import { JoinPage } from "./pages/join.tsx";
+import { PeoplePage } from "./pages/people.tsx";
 import { ProjectPage } from "./pages/project.tsx";
 import { SignInPage } from "./pages/sign-in.tsx";
 import { WorkflowsPage } from "./pages/workflows.tsx";
@@ -23,24 +25,30 @@ export function App() {
   const [client] = useState(createQueryClient);
   const token = useSession((session) => session.token);
 
-  // Nothing one user loaded may be shown to the next.
+  // Nothing one user loaded may be shown to the next. An invitation belongs to its link instead.
   useEffect(() => {
-    if (!token) client.clear();
+    if (token) return;
+    client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== "invitation" });
+    client.getMutationCache().clear();
   }, [client, token]);
 
   return (
     <QueryClientProvider client={client}>
-      {token ? (
-        <BrowserRouter>
-          <Routes>
-            <Route path="/projects/:id" element={<ProjectPage />} />
-            <Route path="/workspaces/:id/workflows" element={<WorkflowsPage />} />
-            <Route path="*" element={<HomePage />} />
-          </Routes>
-        </BrowserRouter>
-      ) : (
-        <SignInPage />
-      )}
+      <BrowserRouter>
+        <Routes>
+          <Route path="/join" element={<JoinPage />} />
+          {token ? (
+            <>
+              <Route path="/projects/:id" element={<ProjectPage />} />
+              <Route path="/workspaces/:id/workflows" element={<WorkflowsPage />} />
+              <Route path="/workspaces/:id/people" element={<PeoplePage />} />
+              <Route path="*" element={<HomePage />} />
+            </>
+          ) : (
+            <Route path="*" element={<SignInPage />} />
+          )}
+        </Routes>
+      </BrowserRouter>
     </QueryClientProvider>
   );
 }

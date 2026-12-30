@@ -10,6 +10,9 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | --- | --- |
 | `GET /providers` | Available providers, models, options and voices |
 | `GET, POST /workspaces`, `GET /workspaces/:id` | Workspaces. The creator becomes owner |
+| `GET /workspaces/:id/memberships`, `PATCH, DELETE /memberships/:id` | Who is in a workspace. Owner only |
+| `GET, POST /workspaces/:id/invitations`, `DELETE /invitations/:id` | Open invitations. Owner only. `POST` returns the `token`, once |
+| `POST /invitations/lookup`, `POST /invitations/accept` | See and use an invitation. The only endpoints that work without signing in |
 | `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
 | `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
 | `GET, POST /workspaces/:id/projects` | Projects |
@@ -46,6 +49,8 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 
 ```json
 { "workspace": { "name": "North Studio" } }
+{ "membership": { "role": "viewer" } }
+{ "invitation": { "email": "vera@example.com", "role": "editor" } }
 { "speaker": { "name": "Ana", "description": null, "voices": [{ "provider": "mock", "voice_id": "mock-alto" }] } }
 { "voice": { "voice_id": "mock-bass" } }
 { "project": { "name": "Radio spot", "description": null } }
@@ -57,6 +62,15 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 ```
 
 All `generation` fields are optional. Without a `provider`, the first enabled one that has a voice for the speaker and accepts the request is used. A named provider is never replaced by another. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
+
+## Invitations
+
+`POST /workspaces/:id/invitations` returns a `token` starting with `aoi_`. The studio's link is `/join#<token>`. It works once, for 7 days, and a new one for the same address replaces it.
+
+`lookup` takes `{ "invitation": { "token": "..." } }` and returns `workspace_name`, `invited_by`, `email`, `role`, `expires_at` and `has_account`. `accept` returns `workspace_id` and `token`:
+
+- Someone new also sends a `name`, and gets an account and an API `token`, shown only here.
+- Someone with an account sends their own API token as usual, and `token` is null.
 
 ## Effects
 
@@ -186,8 +200,8 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | --- | --- |
 | 400 | `invalid_request` |
 | 401 | `unauthorized` |
-| 403 | `forbidden` |
-| 404 | `not_found`, also for records in workspaces you cannot access |
-| 409 | `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found` |
-| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs) |
+| 403 | `forbidden`, `invitation_for_someone_else` |
+| 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
+| 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required` |
+| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations; per address and minute: 20 invitation lookups and uses) |

@@ -15,7 +15,17 @@ Rails.application.routes.draw do
         resources :projects, only: %i[index create]
         resources :workflows, only: %i[index create]
         resources :approvals, only: :index
+        resources :memberships, only: :index
+        resources :invitations, only: %i[index create]
         resource :usage, only: :show, controller: "usage"
+      end
+
+      resources :memberships, only: %i[update destroy]
+      resources :invitations, only: :destroy do
+        collection do
+          post :lookup
+          post :accept
+        end
       end
 
       resources :speakers, only: :show do

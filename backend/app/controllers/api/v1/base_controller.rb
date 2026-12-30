@@ -42,7 +42,7 @@ module Api
       end
 
       def set_event_context
-        Rails.event.set_context(correlation_id: request.request_id, user_id: current_user.id)
+        Rails.event.set_context(correlation_id: request.request_id, user_id: current_user&.id)
       end
 
       # Every lookup starts here. Records in other workspaces look the same as missing ones.
@@ -75,7 +75,14 @@ module Api
         raise DomainError.new("forbidden", "Your role in this workspace is read-only.", status: :forbidden)
       end
 
-      def can_edit?(workspace_id) = current_user.memberships.find_by!(workspace_id:).can_edit?
+      def authorize_manage!(workspace_id)
+        return if membership_in(workspace_id).can_manage?
+
+        raise DomainError.new("forbidden", "Only the owner of this workspace can manage its people.", status: :forbidden)
+      end
+
+      def can_edit?(workspace_id) = membership_in(workspace_id).can_edit?
+      def membership_in(workspace_id) = current_user.memberships.find_by!(workspace_id:)
 
       def paginate(scope)
         page = [ params.fetch(:page, 1).to_i, 1 ].max.clamp(1, 100_000)
