@@ -28,6 +28,7 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 | `GET /workspaces/:id/usage?from=2026-12-01&to=2026-12-31` | Usage and cost of speech and the assistant, and the spending limit |
 | `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
 | `POST /projects/:id/tracks` | Add a track |
+| `POST /tracks/:id/script` | Add up to 500 lines of speech in one revision |
 | `PATCH, DELETE /tracks/:id` | Rename a track or set how it is [lowered under others](#timing), or remove it with its segments. Reversible by restoring a revision |
 | `POST /tracks/:id/move`, `POST /segments/:id/move` | Change the order. A segment can also move to another track of the project |
 | `POST /workspaces/:id/assets` | [Upload](#uploads) music, a sound or a recording |
@@ -71,13 +72,14 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 { "project": { "name": "Radio spot", "description": null } }
 { "track": { "name": "Voice" } }
 { "segment": { "text": "Welcome.", "speaker_id": "..." } }
-{ "segment": { "asset_id": "...", "text": "Rain" } }
+{ "segment": { "asset_id": "...", "text": "Rain", "position": 1 } }
+{ "script": { "position": 3, "lines": [{ "text": "Welcome.", "speaker_id": "..." }, { "text": "Come in." }] } }
 { "move": { "position": 2, "track_id": "..." } }
 { "generation": { "provider": "mock", "model": "mock-tts-1", "options": { "speed": 1.2 } } }
 { "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null, "model": "claude-sonnet-5-6" } }
 ```
 
-All `generation` fields are optional. Without a `provider`, the first enabled one that has a voice for the speaker and accepts the request is used. A named provider is never replaced by another. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
+All `generation` fields are optional. Without a `provider`, the first enabled one that has a voice for the speaker and accepts the request is used. A named provider is never replaced by another. `position` counts from 1, and a value past the end means the end. It is optional for a new segment and a script, which otherwise go at the end. If one line of a script is refused, none is added. `track_id` is optional and applies only to segments.
 
 ## API keys
 

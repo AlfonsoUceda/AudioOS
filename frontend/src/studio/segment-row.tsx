@@ -4,6 +4,7 @@ import {
   CircleAlert,
   CircleDashed,
   Layers,
+  ListPlus,
   LoaderCircle,
   type LucideIcon,
   RefreshCw,
@@ -54,11 +55,13 @@ interface Props {
   /** Where moving up or down leads. Past the edge of a track, it is the neighbouring track. */
   up: Destination | null;
   down: Destination | null;
+  /** Opens the way to write lines after this one. */
+  onAddBelow: () => void;
   /** Its place on the timeline, once it has audio. */
   clip?: Clip | undefined;
 }
 
-export function SegmentRow({ projectId, segment, first, speakers, up, down, clip }: Props) {
+export function SegmentRow({ projectId, segment, first, speakers, up, down, onAddBelow, clip }: Props) {
   const update = useUpdateSegment(projectId, segment.id);
   const discard = useDiscardSegment(projectId, segment.id);
   const move = useMoveSegment(projectId, segment.id);
@@ -175,6 +178,9 @@ export function SegmentRow({ projectId, segment, first, speakers, up, down, clip
                 </IconButton>
               )}
               <MoveButtons up={up} down={down} disabled={move.isPending} onMove={move.mutate} />
+              <IconButton label="Add lines below" onClick={onAddBelow}>
+                <ListPlus size={16} />
+              </IconButton>
             </>
           )}
           {isSpeech && segment.asset_id && (

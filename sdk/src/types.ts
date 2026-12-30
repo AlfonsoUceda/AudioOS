@@ -111,6 +111,8 @@ export interface Track {
 /** Speech, or a file from `assets.upload`. Without a `text`, a file keeps its own name. */
 export type SegmentInput = ({ text: string; speaker_id?: string } | { asset_id: string; text?: string }) & {
   pause_before_ms?: number;
+  /** Counts from 1. */
+  position?: number;
 };
 
 export interface Segment {

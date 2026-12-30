@@ -16,6 +16,7 @@ _Updated 2026-12-30_
 - Non-destructive effects per segment and, except trims and fades, per track: trim, gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Uploaded music, sounds and recordings next to generated speech, with their licence, trimmed and with effects.
 - Timing: a pause of its own before any segment, a later start for a track, and music that goes down while others sound. The studio's preview does the same as the export.
+- Pasting a whole script: names in front of lines become speakers, and lines can be added anywhere in a track, in one step that can be restored.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target. Also as a ZIP with a file per track or per segment, for work in another editor.
 - Subtitles of an export as SRT or VTT, for the whole project or per track.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
@@ -33,10 +34,6 @@ _Updated 2026-12-30_
 - One container image for the API, the worker and the studio, started and tried on every pull request.
 - Workflows: reusable steps to apply effects, generate speech, ask for a review and export, with conditions, failure rules, retries and approval of costs. In the studio, a workspace has a page to build workflows and see what waits for approval, and a project has a panel to run them.
 - `script/demo` runs the whole flow against a live server with the real job queue.
-
-## In progress
-
-Making a real spot possible: pasting a script. See [TASKS.md](../TASKS.md).
 
 ## Known issues and limits
 

@@ -54,6 +54,7 @@ function show(overrides: Partial<Segment> = {}) {
         first={false}
         speakers={[{ id: "ana", name: "Ana", created_at: "", voices: [] }]}
         up={null}
+        onAddBelow={() => {}}
         down={null}
       />
     </QueryClientProvider>,

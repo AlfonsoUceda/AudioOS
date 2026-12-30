@@ -1,9 +1,10 @@
-import { AudioLines, Trash2 } from "lucide-react";
+import { AudioLines, ScrollText, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useCreateSegment, useDiscardTrack, useMoveTrack, useUpdateTrack } from "../api/queries.ts";
 import type { Speaker, Track } from "../api/types.ts";
 import { ErrorNote, IconButton, MoveButtons } from "../components.tsx";
 import { AddAudio } from "./add-audio.tsx";
+import { AddScript } from "./add-script.tsx";
 import { describeEffects, EffectsEditor } from "./effects-editor.tsx";
 import type { Clip } from "./layout.ts";
 import { useCanEdit } from "./permissions.ts";
@@ -26,6 +27,8 @@ export function TrackSection({ projectId, workspaceId, tracks, index, speakers, 
   const below = tracks[index + 1];
   const count = track.segments.length;
   const canEdit = useCanEdit();
+  /** The position of the first new line, while the script dialog is open. */
+  const [scriptAt, setScriptAt] = useState<number | null>(null);
 
   const up = (at: number): Destination | null => {
     if (at > 0) return { track_id: track.id, position: at };
@@ -70,14 +73,31 @@ export function TrackSection({ projectId, workspaceId, tracks, index, speakers, 
               speakers={speakers}
               up={up(at)}
               down={down(at)}
+              onAddBelow={() => setScriptAt(at + 2)}
               clip={clips.find((clip) => clip.segment.id === segment.id)}
             />
           ))}
         </ol>
         {canEdit && (
-          <NewSegment projectId={projectId} workspaceId={workspaceId} track={track} speakers={speakers} />
+          <NewSegment
+            projectId={projectId}
+            workspaceId={workspaceId}
+            track={track}
+            speakers={speakers}
+            onAddScript={() => setScriptAt(count + 1)}
+          />
         )}
       </div>
+      {scriptAt !== null && (
+        <AddScript
+          projectId={projectId}
+          workspaceId={workspaceId}
+          track={track}
+          speakers={speakers}
+          at={scriptAt}
+          onClose={() => setScriptAt(null)}
+        />
+      )}
     </section>
   );
 }
@@ -159,9 +179,10 @@ interface NewSegmentProps {
   workspaceId: string;
   track: Track;
   speakers: Speaker[];
+  onAddScript: () => void;
 }
 
-function NewSegment({ projectId, workspaceId, track, speakers }: NewSegmentProps) {
+function NewSegment({ projectId, workspaceId, track, speakers, onAddScript }: NewSegmentProps) {
   const create = useCreateSegment(projectId, track.id);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<string | null>();
@@ -203,6 +224,10 @@ function NewSegment({ projectId, workspaceId, track, speakers }: NewSegmentProps
         <button type="button" className="quiet" onClick={() => setAdding(true)}>
           <AudioLines size={16} aria-hidden="true" />
           Add an audio file
+        </button>
+        <button type="button" className="quiet" onClick={onAddScript}>
+          <ScrollText size={16} aria-hidden="true" />
+          Paste a script
         </button>
       </div>
       {adding && (

@@ -341,6 +341,9 @@
     box-shadow: var(--shadow);
     overscroll-behavior: contain;
   }
+  dialog.wide {
+    width: min(42rem, calc(100vw - 2rem));
+  }
   dialog::backdrop {
     background: #0008;
   }

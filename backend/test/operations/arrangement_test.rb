@@ -35,6 +35,18 @@ class ArrangementTest < ActiveSupport::TestCase
     assert_equal %w[A B C], @project.tracks.reload.first.segments.pluck(:text)
   end
 
+  test "a script is one revision, and restoring removes all of it" do
+    number = @project.reload.head_revision_number
+    lines = %w[X Y].map { |text| { text:, speaker_id: @speaker.id } }
+    assert_difference(-> { @project.revisions.count }, 1) do
+      Segments::AddScript.call(track: @track, author: @user, lines:, position: 2)
+    end
+    assert_equal [ [ "A", 1 ], [ "X", 2 ], [ "Y", 3 ], [ "B", 4 ], [ "C", 5 ] ], @track.segments.reload.pluck(:text, :position)
+
+    Revisions::Restore.call(revision: @project.revisions.find_by!(number:), author: @user)
+    assert_equal %w[A B C], @track.segments.reload.pluck(:text)
+  end
+
   test "choosing a take made from other text shows it as stale" do
     take = generate
     Segments::Update.call(segment: @segment, author: @user, attributes: { text: "New" })

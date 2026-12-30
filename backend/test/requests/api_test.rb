@@ -184,6 +184,25 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal({ "default" => 3, "min" => -30, "max" => 20, "step" => 0.5, "unit" => "dB" }, gain["params"]["db"])
   end
 
+  test "a script and a line can go anywhere in a track" do
+    build_project(text: "One")
+    @headers = auth(@user)
+    path = "/tracks/#{@track.id}"
+    lines = [ { text: "Two", speaker_id: @speaker.id }, { text: "Three" } ]
+    added = call(:post, "#{path}/script", { script: { lines: } }, 201)
+    assert_equal [ [ "Two", @speaker.id, 2 ], [ "Three", nil, 3 ] ], added.map { _1.values_at("text", "speaker_id", "position") }
+    call(:post, "#{path}/script", { script: { position: 1, lines: [ { text: "Zero" } ] } }, 201)
+    call(:post, "#{path}/segments", { segment: { text: "And a half", position: 3 } }, 201)
+    assert_equal [ [ "Voice", [ "Zero", "One", "And a half", "Two", "Three" ] ] ], outline
+
+    call(:post, "#{path}/script", { script: { lines: [] } }, 422)
+    call(:post, "#{path}/script", { script: { lines: [ { text: "Four" }, { text: " " } ] } }, 422)
+    call(:post, "#{path}/script", { script: { position: "x", lines: } }, 400)
+    call(:post, "#{path}/script", { script: { lines: [ { text: "Four", speaker_id: SecureRandom.uuid } ] } }, 422)
+    call(:post, "#{path}/script", { script: { lines: [ { text: "Four" } ] * 501 } }, 422)
+    assert_equal 5, outline.dig(0, 1).size
+  end
+
   test "tracks and segments can be moved, and tracks renamed and removed" do
     build_project(text: "One")
     @headers = auth(@user)
@@ -258,7 +277,7 @@ class ApiTest < ActionDispatch::IntegrationTest
               "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers", "/workspaces/#{@workspace.id}/assets",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
-              "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
+              "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/script", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
       patch: [ webhook, workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
