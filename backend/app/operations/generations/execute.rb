@@ -93,6 +93,7 @@ module Generations
       return if current&.made_from?(segment) && current.created_at > generation.created_at
 
       segment.update!(current_generation: generation)
+      Effects::Prepare.call(segment)
     end
 
     def retry_later(error)

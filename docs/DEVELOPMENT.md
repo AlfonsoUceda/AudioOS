@@ -5,7 +5,7 @@
 - Ruby 4.1.0 (`backend/.ruby-version`).
 - Node.js 26, the current LTS line (`frontend/.node-version`).
 - PostgreSQL 19. `docker compose up -d` starts one with the right credentials. A database volume created with version 16 will not open in 19: recreate it with `docker compose down -v`, which erases local data.
-- FFmpeg, for `ffprobe`.
+- FFmpeg with Rubber Band, as packaged by Debian and Ubuntu. Check with `ffmpeg -filters | grep rubberband`.
 
 ## Commands (in `backend/`)
 
@@ -50,6 +50,10 @@
 - Start every lookup in a controller from the user's workspaces, and add new routes to the isolation test in `test/requests/api_test.rb`.
 - Tests never call a paid API. Use `ScriptedProvider` to simulate provider behaviour.
 - Record decisions that are costly to reverse as an ADR.
+
+## Adding an effect
+
+Add it to `AudioProcessing::Effects::ALL` with its parameters and FFmpeg filters. The API and the studio read the catalogue from there. If you change how an existing effect sounds, increase `VERSION`.
 
 ## Adding a provider
 

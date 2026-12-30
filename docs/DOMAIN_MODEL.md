@@ -5,7 +5,7 @@ Workspace -+- Membership - User - ApiToken
            +- Speaker - SpeakerVoice (one per provider)
            +- Asset
            +- Project -+- ProjectRevision (immutable snapshots)
-                       +- Track - Segment - Generation - Asset
+                       +- Track - Segment - Generation - Asset - ProcessedTake - Asset
 ```
 
 | Entity | Meaning |
@@ -19,6 +19,8 @@ Workspace -+- Membership - User - ApiToken
 | Speaker | A logical voice identity, independent of providers and shared across projects |
 | SpeakerVoice | The provider voice that represents a speaker |
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
+| Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state |
+| ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
 | Asset | A stored file with measured metadata, checksum, provenance and licensing. Never changed |
 
 ## Rules
@@ -26,9 +28,10 @@ Workspace -+- Membership - User - ApiToken
 - A segment has many generations but uses at most one, `current_generation`.
 - `audio_status` is derived. It is `missing` with no take, `current` if the take was made from the segment's present text and speaker, and `stale` otherwise.
 - Remapping a speaker to another provider voice does not mark existing audio as stale. The generation records the voice that was really used.
+- Effects do not affect `audio_status`: they apply to whatever take is in use, and a new take gets them too.
 - Tracks and segments are discarded, never deleted, so any revision can be restored.
 - A generation has an asset exactly when it `succeeded`. The database enforces this.
 
 ## Not built yet
 
-Effect, Render, Workflow, WorkflowRun, AgentSession, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.
+Render, Workflow, WorkflowRun, AgentSession, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.

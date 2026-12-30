@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -106,7 +106,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
     t.index ["status", "started_at"], name: "index_generations_on_status_and_started_at"
     t.index ["workspace_id", "idempotency_key"], name: "index_generations_on_workspace_id_and_idempotency_key", unique: true
     t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "generations_asset_when_succeeded"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "generations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "generations_status_check"
   end
 
   create_table "memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -117,7 +117,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_memberships_on_user_id"
     t.index ["workspace_id", "user_id"], name: "index_memberships_on_workspace_id_and_user_id", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'editor'::character varying, 'viewer'::character varying]::text[])", name: "memberships_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying::text, 'editor'::character varying::text, 'viewer'::character varying::text])", name: "memberships_role_check"
+  end
+
+  create_table "processed_takes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "source_asset_id", null: false
+    t.uuid "asset_id"
+    t.jsonb "effects", null: false
+    t.string "fingerprint", null: false
+    t.string "status", default: "queued", null: false
+    t.string "correlation_id"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.string "error_code"
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id"], name: "index_processed_takes_on_asset_id", unique: true
+    t.index ["source_asset_id", "fingerprint"], name: "index_processed_takes_on_source_asset_id_and_fingerprint", unique: true
+    t.index ["status", "started_at"], name: "index_processed_takes_on_status_and_started_at"
+    t.index ["workspace_id"], name: "index_processed_takes_on_workspace_id"
+    t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "processed_takes_asset_when_succeeded"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "processed_takes_status_check"
   end
 
   create_table "project_revisions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -151,6 +174,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "effects", default: [], null: false
     t.index ["current_generation_id"], name: "index_segments_on_current_generation_id"
     t.index ["speaker_id"], name: "index_segments_on_speaker_id"
     t.index ["track_id", "position"], name: "index_segments_on_track_id_and_position"
@@ -360,6 +384,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
   add_foreign_key "generations", "workspaces"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "workspaces"
+  add_foreign_key "processed_takes", "assets"
+  add_foreign_key "processed_takes", "assets", column: "source_asset_id"
+  add_foreign_key "processed_takes", "workspaces"
   add_foreign_key "project_revisions", "projects"
   add_foreign_key "project_revisions", "users", column: "author_id"
   add_foreign_key "projects", "workspaces"

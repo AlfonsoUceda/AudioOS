@@ -72,6 +72,37 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal segment, call(:get, "/segments/#{@segment.id}")
   end
 
+  test "a segment plays its audio with its effects" do
+    build_project
+    @headers = auth(@user)
+    path = "/segments/#{@segment.id}"
+    assert_equal "missing", call(:get, path)["playback"]["status"]
+    source = generate.asset
+    assert_equal [ "ready", source.id, source.duration_ms ],
+                 call(:get, path)["playback"].values_at("status", "asset_id", "duration_ms")
+
+    segment = call(:put, "#{path}/effects", { effects: [ { type: "speed", params: { factor: 2 } }, { type: "gain" } ] })
+    assert_equal [ { "type" => "speed", "params" => { "factor" => 2.0 } }, { "type" => "gain", "params" => { "db" => 3.0 } } ],
+                 segment["effects"]
+    assert_equal [ "processing", nil ], segment["playback"].values_at("status", "asset_id")
+
+    perform_enqueued_jobs
+    segment = call(:get, "/projects/#{@project.id}")["tracks"][0]["segments"][0]
+    assert_equal [ "ready", source.id ], [ segment["playback"]["status"], segment["asset_id"] ]
+    assert_operator segment["playback"]["duration_ms"], :<, source.duration_ms
+    assert_equal "processed_speech", call(:get, "/assets/#{segment['playback']['asset_id']}")["kind"]
+
+    assert_equal source.id, call(:put, "#{path}/effects", { effects: [] })["playback"]["asset_id"]
+    call(:put, "#{path}/effects", { effects: [ { type: "gain", params: { db: 100 } } ] }, 422)
+    assert_equal "invalid_effects", error_code
+    call(:put, "#{path}/effects", {}, 400)
+  end
+
+  test "the catalogue describes every effect" do
+    gain = call(:get, "/effects").find { _1["type"] == "gain" }
+    assert_equal({ "default" => 3, "min" => -30, "max" => 20, "step" => 0.5, "unit" => "dB" }, gain["params"]["db"])
+  end
+
   test "tracks and segments can be moved, and tracks renamed and removed" do
     build_project(text: "One")
     @headers = auth(@user)
@@ -130,6 +161,7 @@ class ApiTest < ActionDispatch::IntegrationTest
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations" ],
       patch: [ "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+      put: [ "/segments/#{@segment.id}/effects" ],
       delete: [ "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
@@ -154,6 +186,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:get, "/projects/#{@project.id}")
     call(:patch, "/segments/#{@segment.id}", { segment: { text: "No" } }, 403)
     call(:post, "/segments/#{@segment.id}/generations", {}, 403)
+    call(:put, "/segments/#{@segment.id}/effects", { effects: [] }, 403)
     call(:delete, "/segments/#{@segment.id}", {}, 403)
     call(:post, "/segments/#{@segment.id}/move", { move: { position: 1 } }, 403)
     call(:patch, "/tracks/#{@track.id}", { track: { name: "No" } }, 403)
