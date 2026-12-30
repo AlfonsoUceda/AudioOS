@@ -39,7 +39,10 @@ Fields have the same names as in the [API](../docs/API.md), which also explains 
 
 ```ts
 const file = await openAsBlob("music.mp3"); // From node:fs
-const music = await audioos.assets.upload(workspace.id, file, { filename: "music.mp3", terms: "Bought by the client" });
+const music = await audioos.assets.upload(workspace.id, file, {
+  filename: "music.mp3",
+  terms: "Bought by the client",
+});
 await audioos.segments.create(track.id, { asset_id: music.id });
 ```
 
