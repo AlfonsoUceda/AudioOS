@@ -5,6 +5,8 @@ const none = { added: [], removed: [], changed: [] };
 
 test("says what restoring would do", () => {
   const effects = describeRestore({
+    from: 2,
+    to: 1,
     project: {},
     tracks: none,
     segments: {

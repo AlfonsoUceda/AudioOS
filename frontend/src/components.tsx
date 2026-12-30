@@ -7,6 +7,8 @@ export const ErrorNote = ({ error }: { error: Error | null }) =>
     </p>
   );
 
+export const excerpt = (text: string) => `“${text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text}”`;
+
 interface NameFormProps {
   label: string;
   action: string;
