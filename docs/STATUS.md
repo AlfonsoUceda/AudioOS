@@ -16,6 +16,7 @@ _Updated 2026-12-30_
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
+- A read-only studio for viewers: they can listen, compare versions and download exports.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
 - Effects in the studio: add, adjust, reorder and remove them, and compare with the original. Export panel with format, gap, loudness and download.
@@ -31,9 +32,8 @@ _Updated 2026-12-30_
 
 - The mock provider produces tones, not speech. Real speech needs a Google API key.
 - The agent understands a fixed set of English sentences, not free language, by default. A planner that uses Claude exists but is off, and has never been run against the real API.
-- There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
+- There is no sign-up or invitation flow. Users, tokens and members are created from the command line.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
-- The studio does not hide editing controls from viewers. The API refuses their changes and the studio shows the message.
 - The studio runs from its development server. Hosting its production build is not set up.
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
@@ -55,8 +55,7 @@ _Updated 2026-12-30_
 
 ## Next priorities
 
-1. Hide editing controls from viewers.
-2. Effects on a whole track.
+1. Effects on a whole track.
 
 ## Commands
 

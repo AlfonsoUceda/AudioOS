@@ -4,24 +4,25 @@ module Api
     module Presenter
       module_function
 
-      def workspace(record) = record.slice(:id, :name, :created_at)
+      # can_edit says whether the current user may change the workspace's content.
+      def workspace(record, can_edit:) = record.slice(:id, :name, :created_at).merge(can_edit:)
 
       def speaker(record)
         record.slice(:id, :workspace_id, :name, :description, :created_at)
               .merge(voices: record.voices.map { _1.slice(:provider, :voice_id) })
       end
 
-      def project(record)
+      def project(record, can_edit:)
         record.slice(:id, :workspace_id, :name, :description, :created_at, :updated_at)
-              .merge(revision: record.head_revision_number)
+              .merge(revision: record.head_revision_number, can_edit:)
       end
 
-      def project_with_content(record)
+      def project_with_content(record, can_edit:)
         tracks = record.tracks.preload(segments: { current_generation: :asset })
         segments = tracks.flat_map(&:segments)
         latest = Generation.latest_by_segment(segments.map(&:id))
         processed = ProcessedTake.by_segment(segments)
-        project(record).merge(tracks: tracks.map { |item|
+        project(record, can_edit:).merge(tracks: tracks.map { |item|
           track(item).merge(segments: item.segments.map { segment(_1, latest_generation: latest[_1.id], processed_take: processed[_1.id]) })
         })
       end

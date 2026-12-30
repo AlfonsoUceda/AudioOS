@@ -1,12 +1,14 @@
 import { useSelectTake, useTakes } from "../api/queries.ts";
 import type { Segment } from "../api/types.ts";
 import { ErrorNote } from "../components.tsx";
+import { useCanEdit } from "./permissions.ts";
 import { Waveform } from "./waveform.tsx";
 
 /** Every finished take of a segment, before effects, newest first. */
 export function Takes({ projectId, segment }: { projectId: string; segment: Segment }) {
   const takes = useTakes(segment);
   const select = useSelectTake(projectId);
+  const canEdit = useCanEdit();
   const finished = takes.data?.filter((take) => take.status === "succeeded");
 
   return (
@@ -24,9 +26,8 @@ export function Takes({ projectId, segment }: { projectId: string; segment: Segm
                   {take.voice_id},{" "}
                   {new Date(take.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
                 </span>
-                {inUse ? (
-                  <span className="muted">In use</span>
-                ) : (
+                {inUse && <span className="muted">In use</span>}
+                {!inUse && canEdit && (
                   <button type="button" disabled={select.isPending} onClick={() => select.mutate(take.id)}>
                     Use this take
                   </button>

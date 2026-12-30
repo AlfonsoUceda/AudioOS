@@ -41,6 +41,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     end
 
     content = call(:get, "/projects/#{project['id']}")
+    assert_equal [ true, true ], [ workspace["can_edit"], content["can_edit"] ]
     assert_equal asset["id"], content["tracks"][0]["segments"][0]["asset_id"]
     assert_equal 4, content["revision"]
   end
@@ -221,7 +222,8 @@ class ApiTest < ActionDispatch::IntegrationTest
     @workspace.memberships.create!(user: viewer, role: "viewer")
     @headers = auth(viewer)
 
-    call(:get, "/projects/#{@project.id}")
+    [ "/projects/#{@project.id}", "/workspaces/#{@workspace.id}" ].each { |path| assert_equal false, call(:get, path)["can_edit"] }
+    [ "/workspaces", "/workspaces/#{@workspace.id}/projects" ].each { |path| assert_equal [ false ], call(:get, path).pluck("can_edit") }
     call(:patch, "/segments/#{@segment.id}", { segment: { text: "No" } }, 403)
     call(:post, "/segments/#{@segment.id}/generations", {}, 403)
     call(:put, "/segments/#{@segment.id}/effects", { effects: [] }, 403)

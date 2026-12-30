@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useComparison, useRestoreRevision, useRevisions } from "../api/queries.ts";
 import type { Comparison, Project, Revision } from "../api/types.ts";
 import { ErrorNote, excerpt } from "../components.tsx";
+import { useCanEdit } from "./permissions.ts";
 
 const LABELS: Record<string, string> = {
   "project.created": "Project created",
@@ -79,6 +80,7 @@ function RevisionDetail({ project, number, onRestored }: DetailProps) {
   // From the present to the past, so the lines say what restoring would do.
   const comparison = useComparison(project.id, project.revision, number);
   const restore = useRestoreRevision(project.id);
+  const canEdit = useCanEdit();
   const effects = comparison.data && describeRestore(comparison.data);
 
   return (
@@ -93,13 +95,15 @@ function RevisionDetail({ project, number, onRestored }: DetailProps) {
               <li key={effect.key}>{effect.text}</li>
             ))}
           </ul>
-          <button
-            type="button"
-            disabled={restore.isPending}
-            onClick={() => restore.mutate(number, { onSuccess: onRestored })}
-          >
-            Restore revision {number}
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              disabled={restore.isPending}
+              onClick={() => restore.mutate(number, { onSuccess: onRestored })}
+            >
+              Restore revision {number}
+            </button>
+          )}
         </>
       )}
     </div>

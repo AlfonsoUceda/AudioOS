@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useCreateSegment, useDiscardTrack, useMoveTrack, useUpdateTrack } from "../api/queries.ts";
 import type { Speaker, Track } from "../api/types.ts";
 import { ErrorNote, MoveButtons } from "../components.tsx";
+import { useCanEdit } from "./permissions.ts";
 import { type Destination, SegmentRow } from "./segment-row.tsx";
 import { SpeakerSelect } from "./speaker-select.tsx";
 
@@ -17,6 +18,7 @@ export function TrackSection({ projectId, tracks, index, speakers }: Props) {
   const above = tracks[index - 1];
   const below = tracks[index + 1];
   const count = track.segments.length;
+  const canEdit = useCanEdit();
 
   const up = (at: number): Destination | null => {
     if (at > 0) return { track_id: track.id, position: at };
@@ -29,7 +31,11 @@ export function TrackSection({ projectId, tracks, index, speakers }: Props) {
 
   return (
     <section className="track" aria-label={track.name}>
-      <TrackHeader projectId={projectId} track={track} index={index} count={tracks.length} />
+      {canEdit ? (
+        <TrackHeader projectId={projectId} track={track} index={index} count={tracks.length} />
+      ) : (
+        <h2 className="track-head">{track.name}</h2>
+      )}
       <ol>
         {track.segments.map((segment, at) => (
           <SegmentRow
@@ -42,7 +48,7 @@ export function TrackSection({ projectId, tracks, index, speakers }: Props) {
           />
         ))}
       </ol>
-      <NewSegment projectId={projectId} track={track} speakers={speakers} />
+      {canEdit && <NewSegment projectId={projectId} track={track} speakers={speakers} />}
     </section>
   );
 }
