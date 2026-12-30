@@ -195,6 +195,9 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:post, "/segments/#{second['id']}/move", { move: { position: 1, track_id: music["id"] } })
     call(:post, "/tracks/#{music['id']}/move", { move: { position: 1 } })
     call(:patch, "/tracks/#{music['id']}", { track: { name: "Intro" } })
+    assert_equal [ "Intro", 12 ], call(:patch, "/tracks/#{music['id']}", { track: { duck_db: 12 } }).values_at("name", "duck_db")
+    assert_equal 800, call(:patch, "/segments/#{second['id']}", { segment: { pause_before_ms: 800 } })["pause_before_ms"]
+    assert_nil call(:patch, "/segments/#{second['id']}", { segment: { pause_before_ms: nil } })["pause_before_ms"]
     assert_equal [ [ "Intro", %w[Two] ], [ "Voice", %w[One] ] ], outline
 
     call(:post, "/segments/#{second['id']}/move", { move: { position: "x" } }, 400)

@@ -24,7 +24,7 @@ interface TimelineProps {
 }
 
 export function Timeline({ lanes, durationMs, speakers, zoom }: TimelineProps) {
-  const error = useProjectPlayback(lanes.flatMap((lane) => lane.clips));
+  const error = useProjectPlayback(lanes);
   const playProject = usePlayer((player) => player.playProject);
   const seconds = durationMs / 1000;
   if (seconds === 0) return null;

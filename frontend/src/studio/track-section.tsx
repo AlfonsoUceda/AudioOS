@@ -41,7 +41,10 @@ export function TrackSection({ projectId, workspaceId, tracks, index, speakers, 
       {canEdit ? (
         <>
           <TrackHeader projectId={projectId} track={track} index={index} count={tracks.length} />
-          <EffectsEditor projectId={projectId} target="track" holder={track} title="Track effects" />
+          <div className="track-settings">
+            <EffectsEditor projectId={projectId} target="track" holder={track} title="Track effects" />
+            {(tracks.length > 1 || track.duck_db > 0) && <Ducking projectId={projectId} track={track} />}
+          </div>
         </>
       ) : (
         <>
@@ -50,6 +53,9 @@ export function TrackSection({ projectId, workspaceId, tracks, index, speakers, 
           </div>
           {track.effects.length > 0 && (
             <p className="muted">{describeEffects(track.effects, "Track effects")}</p>
+          )}
+          {track.duck_db > 0 && (
+            <p className="muted">Lowered by {track.duck_db} dB while other tracks play</p>
           )}
         </>
       )}
@@ -60,6 +66,7 @@ export function TrackSection({ projectId, workspaceId, tracks, index, speakers, 
               key={segment.id}
               projectId={projectId}
               segment={segment}
+              first={at === 0}
               speakers={speakers}
               up={up(at)}
               down={down(at)}
@@ -92,7 +99,7 @@ function TrackHeader({ projectId, track, index, count }: HeaderProps) {
   const save = () => {
     const next = name.trim();
     if (next === "") setName(track.name);
-    else if (next !== track.name) update.mutate(next);
+    else if (next !== track.name) update.mutate({ name: next });
   };
 
   return (
@@ -120,6 +127,30 @@ function TrackHeader({ projectId, track, index, count }: HeaderProps) {
       </IconButton>
       <ErrorNote error={update.error ?? move.error ?? discard.error} />
     </div>
+  );
+}
+
+const DUCKING = [0, 6, 12, 18];
+
+/** Lowers music under a voice. */
+function Ducking({ projectId, track }: { projectId: string; track: Track }) {
+  const update = useUpdateTrack(projectId, track.id);
+  const value = update.isPending ? (update.variables.duck_db ?? track.duck_db) : track.duck_db;
+  // Other values can come from the assistant or the API.
+  const options = DUCKING.includes(value) ? DUCKING : [...DUCKING, value].sort((a, b) => a - b);
+
+  return (
+    <label className="ducking">
+      <span>While other tracks play</span>
+      <select value={value} onChange={(event) => update.mutate({ duck_db: Number(event.target.value) })}>
+        {options.map((db) => (
+          <option key={db} value={db}>
+            {db === 0 ? "keep the volume" : `lower it by ${db} dB`}
+          </option>
+        ))}
+      </select>
+      <ErrorNote error={update.error} />
+    </label>
   );
 }
 

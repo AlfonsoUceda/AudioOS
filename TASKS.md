@@ -4,7 +4,6 @@
 
 What a real radio spot still needs, as recommended on 2026-12-30:
 
-- [ ] Choose the pause before each segment, start a track later, and lower music under the voice
 - [ ] Paste a whole script, and insert lines anywhere
 
 The items below wait for a decision or for a need.

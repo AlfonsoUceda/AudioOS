@@ -102,12 +102,16 @@ export interface Track {
   project_id: string;
   name: string;
   position: number;
+  /** Decibels, from 0 to 40, to lower it by while tracks at 0 have sound. */
+  duck_db: number;
   /** Applied to every segment, after its own. */
   effects: Effect[];
 }
 
 /** Speech, or a file from `assets.upload`. Without a `text`, a file keeps its own name. */
-export type SegmentInput = { text: string; speaker_id?: string } | { asset_id: string; text?: string };
+export type SegmentInput = ({ text: string; speaker_id?: string } | { asset_id: string; text?: string }) & {
+  pause_before_ms?: number;
+};
 
 export interface Segment {
   id: string;
@@ -120,6 +124,8 @@ export interface Segment {
   /** `stale` means that the audio no longer matches the text or the speaker. */
   audio_status: "missing" | "current" | "stale";
   current_generation_id: string | null;
+  /** The silence before it. Null is the export's gap, or none for the first segment of a track. */
+  pause_before_ms: number | null;
   /** The generated or uploaded audio, without effects. */
   asset_id: string | null;
   effects: Effect[];

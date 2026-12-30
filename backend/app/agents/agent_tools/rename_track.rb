@@ -7,6 +7,6 @@ module AgentTools
     end
 
     def summary(run, args) = "Rename the track #{run.track(args[:track_id]).name} to #{args[:name]}"
-    def call(run, args) = Tracks::Update.call(track: run.track(args[:track_id]), author: run.author, name: args[:name])
+    def call(run, args) = Tracks::Update.call(track: run.track(args[:track_id]), author: run.author, attributes: args.slice(:name))
   end
 end

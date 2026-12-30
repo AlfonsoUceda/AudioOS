@@ -15,6 +15,7 @@ const segment: Segment = {
   speaker_id: "ana",
   audio_status: "missing",
   asset_id: null,
+  pause_before_ms: null,
   effects: [],
   current_generation_id: null,
   playback: { status: "missing", asset_id: null, duration_ms: null, error: null },
@@ -50,6 +51,7 @@ function show(overrides: Partial<Segment> = {}) {
       <SegmentRow
         projectId="p1"
         segment={{ ...segment, ...overrides }}
+        first={false}
         speakers={[{ id: "ana", name: "Ana", created_at: "", voices: [] }]}
         up={null}
         down={null}

@@ -141,6 +141,8 @@ export interface Segment {
   /** The generated or uploaded audio, without effects. */
   asset_id: string | null;
   current_generation_id: string | null;
+  /** The silence before it. Null is the usual gap, or none for the first segment of a track. */
+  pause_before_ms: number | null;
   effects: Effect[];
   /** What a listener should hear: the audio in use, after its effects and its track's. */
   playback: {
@@ -168,6 +170,8 @@ export interface Take {
 export interface Track {
   id: string;
   name: string;
+  /** How much it is lowered while tracks that are never lowered have sound. 0 is not at all. */
+  duck_db: number;
   /** Applied to every segment, after its own. */
   effects: Effect[];
   segments: Segment[];

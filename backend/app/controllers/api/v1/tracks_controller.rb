@@ -9,7 +9,8 @@ module Api
       end
 
       def update
-        track = Tracks::Update.call(track: editable_track, author: current_user, name: params.expect(track: [ :name ])[:name])
+        track = Tracks::Update.call(track: editable_track, author: current_user,
+                                     attributes: params.expect(track: [ :name, :duck_db ]))
         render_data(Presenter.track(track))
       end
 

@@ -52,7 +52,8 @@ module Renders
         [ asset, path ]
       end
       arrangement.tracks.map do |items|
-        items.map { AudioProcessing::Mixdown::Clip.new(path: paths.fetch(_1.asset), effects: _1.effects) }
+        clips = items.map { AudioProcessing::Mixdown::Clip.new(path: paths.fetch(_1.asset), effects: _1.effects, pause_ms: _1.pause_ms) }
+        AudioProcessing::Mixdown::Track.new(clips:, duck_db: items.first.duck_db)
       end
     end
 

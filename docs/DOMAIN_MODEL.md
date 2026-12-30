@@ -24,7 +24,7 @@ Workspace -+- Membership - User - ApiToken
 | WebhookDelivery | One message to an endpoint, and how sending it went. Deleted after 30 days |
 | Project | The central object. `head_revision_number` points to its latest revision |
 | ProjectRevision | An immutable snapshot of the project's logical state, with author and operation |
-| Track | An ordered lane of segments |
+| Track | An ordered lane of segments. Can be lowered while others sound |
 | Segment | The semantic unit: a text and its speaker, or an uploaded file. Points to the take or file in use |
 | Speaker | A logical voice identity, independent of providers and shared across projects |
 | SpeakerVoice | The provider voice that represents a speaker |
@@ -47,5 +47,6 @@ Workspace -+- Membership - User - ApiToken
 - Remapping a speaker to another provider voice does not mark existing audio as stale. The generation records the voice that was really used.
 - Effects do not affect `audio_status`: they apply to whatever take is in use, and a new take gets them too.
 - Tracks and segments are discarded, never deleted, so any revision can be restored.
+- Time is relative: a segment has a pause before it, not a place on a clock. See [ADR-017](decisions/ADR-017-timing.md).
 - A generation has an asset exactly when it `succeeded`. The database enforces this.
 - A workflow describes operations, and a project describes content. Neither contains the other.
