@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { isRendering, segmentsOf, useExport, useRenders, useSaveAsset } from "../api/queries.ts";
+import type { ExportFormat, Project, Render } from "../api/types.ts";
+import { ErrorNote } from "../components.tsx";
+import { GAP_MS } from "./layout.ts";
+
+const LOUDNESS = [
+  { value: "", label: "As it is" },
+  { value: "-14", label: "Streaming, −14 LUFS" },
+  { value: "-16", label: "Podcast, −16 LUFS" },
+  { value: "-23", label: "Broadcast, −23 LUFS" },
+];
+
+const describe = ({ revision, settings }: Render) =>
+  [
+    `Revision ${revision}`,
+    settings.format.toUpperCase(),
+    settings.loudness_lufs !== null && `−${Math.abs(settings.loudness_lufs)} LUFS`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+const count = (number: number) => (number === 1 ? "1 segment has" : `${number} segments have`);
+
+export function ExportPanel({ project }: { project: Project }) {
+  const renders = useRenders(project.id);
+  const start = useExport(project.id);
+  const save = useSaveAsset();
+  const [format, setFormat] = useState<ExportFormat>("wav");
+  const [loudness, setLoudness] = useState("");
+  const [gap, setGap] = useState(GAP_MS);
+  const [acceptOutdated, setAcceptOutdated] = useState(false);
+
+  const segments = segmentsOf(project);
+  const missing = segments.filter(({ audio_status }) => audio_status === "missing").length;
+  const outdated = segments.filter(({ audio_status }) => audio_status === "stale").length;
+  const ready = segments.length > 0 && missing === 0 && (outdated === 0 || acceptOutdated);
+
+  return (
+    <section aria-label="Export">
+      <h2>Export</h2>
+      <form
+        className="export-options"
+        onSubmit={(event) => {
+          event.preventDefault();
+          start.mutate({
+            format,
+            gap_ms: gap,
+            loudness_lufs: loudness === "" ? null : Number(loudness),
+            include_outdated: outdated > 0 && acceptOutdated,
+          });
+        }}
+      >
+        <label>
+          <span>Format</span>
+          <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
+            <option value="wav">WAV</option>
+            <option value="flac">FLAC</option>
+            <option value="mp3">MP3</option>
+          </select>
+        </label>
+        <label>
+          <span title="Silence between the segments of a track">Gap, ms</span>
+          <input
+            type="number"
+            min={0}
+            max={10_000}
+            required
+            value={Number.isNaN(gap) ? "" : gap}
+            onChange={(event) => setGap(event.target.valueAsNumber)}
+          />
+        </label>
+        <label className="wide">
+          <span>Loudness</span>
+          <select value={loudness} onChange={(event) => setLoudness(event.target.value)}>
+            {LOUDNESS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {missing > 0 && <p className="muted wide">{count(missing)} no audio yet.</p>}
+        {missing === 0 && outdated > 0 && (
+          <label className="check wide">
+            <input
+              type="checkbox"
+              checked={acceptOutdated}
+              onChange={(event) => setAcceptOutdated(event.target.checked)}
+            />
+            {count(outdated)} audio that is out of date. Export anyway
+          </label>
+        )}
+        <button type="submit" className="wide" disabled={!ready || start.isPending}>
+          Export revision {project.revision}
+        </button>
+      </form>
+      <ErrorNote error={start.error ?? renders.error ?? save.error} />
+      <ol className="renders" aria-label="Exports">
+        {renders.data?.map((render) => (
+          <li key={render.id}>
+            <span>{describe(render)}</span>
+            {isRendering(render) && <span className="muted">Exporting</span>}
+            {render.asset_id && (
+              <button type="button" onClick={() => save.mutate(render.asset_id as string)}>
+                Download
+              </button>
+            )}
+            {render.error && <span className="error">{render.error.message}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

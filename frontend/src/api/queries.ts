@@ -1,10 +1,15 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, downloadAsset } from "./client.ts";
+import { useRef } from "react";
+import { api, downloadAsset, saveAsset } from "./client.ts";
 import type {
   Comparison,
+  Effect,
+  EffectDefinition,
+  ExportFormat,
   Project,
   ProjectSummary,
   Provider,
+  Render,
   Revision,
   Segment,
   Speaker,
@@ -53,6 +58,24 @@ export const useProviders = () =>
     queryFn: () => api<Provider[]>("GET", "/providers"),
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+export const useEffectCatalogue = () =>
+  useQuery({
+    queryKey: ["effects"],
+    queryFn: () => api<EffectDefinition[]>("GET", "/effects"),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const isRendering = ({ status }: Render) => status === "queued" || status === "processing";
+
+export const useRenders = (projectId: string) =>
+  useQuery({
+    queryKey: ["renders", projectId],
+    queryFn: () => api<Render[]>("GET", `/projects/${projectId}/renders?per_page=5`),
+    refetchInterval: ({ state }) => (state.data?.some(isRendering) ? 1000 : false),
+  });
+
+export const useSaveAsset = () => useMutation({ mutationFn: saveAsset });
 
 // The project's revision number is part of the key, so history refreshes after every change.
 export const useRevisions = (project: Project) =>
@@ -177,6 +200,17 @@ export const useUpdateSegment = (projectId: string, id: string) =>
     api<Segment>("PATCH", `/segments/${id}`, { segment }),
   );
 
+export function useSetEffects(projectId: string, segmentId: string) {
+  // One at a time, so that the last change made is the last one saved.
+  const previous = useRef<Promise<unknown>>(Promise.resolve());
+  return useProjectChange(projectId, (effects: Effect[]) => {
+    const save = () => api<Segment>("PUT", `/segments/${segmentId}/effects`, { effects });
+    const change = previous.current.then(save, save);
+    previous.current = change;
+    return change;
+  });
+}
+
 export const useDiscardSegment = (projectId: string, id: string) =>
   useProjectChange(projectId, () => api<void>("DELETE", `/segments/${id}`));
 
@@ -204,5 +238,23 @@ export function useGenerate(projectId: string) {
       for (const segment of segmentsOf(project).filter(needsAudio)) await requestGeneration(segment.id);
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["project", projectId] }),
+  });
+}
+
+interface ExportOptions {
+  format: ExportFormat;
+  gap_ms: number;
+  loudness_lufs: number | null;
+  include_outdated: boolean;
+}
+
+export function useExport(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (render: ExportOptions) => {
+      await Promise.all(pendingChanges);
+      return api<Render>("POST", `/projects/${projectId}/renders`, { render });
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["renders", projectId] }),
   });
 }
