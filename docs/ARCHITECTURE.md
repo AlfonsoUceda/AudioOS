@@ -16,11 +16,12 @@ HTTP -> controllers -> operations -> models -> PostgreSQL
 | `presenters/api/v1` | The public JSON shape |
 | `operations` | All business logic, grouped by domain module (`Projects`, `Segments`, `Generations`, `Revisions`...) |
 | `jobs` | Thin wrappers that run an operation in the background |
+| `agents` | The tools an agent may use, and the planners that propose steps |
 | `providers` | Speech provider adapters and their registry |
 | `processing` | Audio tooling (FFmpeg). Knows nothing about the domain |
 | `models` | Persistence, validation and small derived facts |
 
-Controllers, jobs and future agents all call the same operations. Models have no callbacks with side effects.
+Controllers, jobs and agent tools all call the same operations. Models have no callbacks with side effects.
 
 ## Changing a project
 
@@ -57,6 +58,15 @@ Unlike speech generation this costs nothing per run, so work left by a dead work
 3. `AudioProcessing::Mixdown` applies the effects to the original takes, places them, mixes the tracks, sets the loudness, limits peaks and encodes the file. It knows nothing about the domain.
 
 A render depends only on its revision and settings, so it can be repeated after a crash and never changes under a client.
+
+## Editing with the agent
+
+1. `Agents::Request` stores the instruction and queues a job.
+2. `Agents::DraftPlan` gives the planner the project's context and gets back steps. Each step names a tool from `AgentTools`.
+3. `Agents::Run` checks the arguments, runs the steps in a transaction, records what changed and rolls back. Speech generation is only checked, not run. The result is the preview.
+4. A person approves. `Agents::Approve` runs the same steps for real, as one revision, unless the project's content has changed since.
+
+A planner has no access to the database and a tool can only reach records of its own project and workspace. See [ADR-007](decisions/ADR-007-agent-editing.md).
 
 ## Studio (`frontend/src`)
 

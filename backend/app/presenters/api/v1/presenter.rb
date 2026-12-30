@@ -76,6 +76,14 @@ module Api
       def revision(record) = record.slice(:id, :project_id, :number, :operation, :details, :author_id, :created_at)
       def revision_with_snapshot(record) = revision(record).merge(snapshot: record.snapshot)
 
+      # changes is a preview while the plan waits, and what really changed once it is applied.
+      def agent_session(record)
+        record.slice(:id, :project_id, :requested_by_id, :instruction, :focus_segment_id, :status, :planner,
+                     :planner_version, :base_revision_number, :reply, :steps, :estimate, :decided_by_id, :decided_at,
+                     :result_revision_number, :generation_ids, :created_at)
+              .merge(changes: record.changes_preview, error: error(record))
+      end
+
       def effect(definition)
         { type: definition.type, params: definition.parameters.transform_values { |rule|
           { default: rule.default, min: rule.range.min, max: rule.range.max, step: rule.step, unit: rule.unit }
