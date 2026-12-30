@@ -2,7 +2,7 @@
 
 _Updated 2026-12-30_
 
-**Current phase:** 1, Audio Project Engine.
+**Current phase:** 2, Audio Studio. Phase 1 is complete except for a real speech provider.
 
 ## What works
 
@@ -11,6 +11,7 @@ _Updated 2026-12-30_
 - Asynchronous speech generation with idempotency, retries, failure states and stalled-job recovery.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
+- Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, play one or all, and preview and restore revisions.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
 ## In progress
@@ -20,8 +21,11 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 ## Known issues and limits
 
 - The mock provider produces tones, not speech. No real provider has been integrated or tested.
-- There is no user interface, sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
+- There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
 - Segments can only be added at the end of a track. Reordering, and editing or removing tracks, are missing.
+- The studio has no timeline, effects or export yet. History shows the latest 100 revisions, and lists show 100 items.
+- The studio does not hide editing controls from viewers. The API refuses their changes and the studio shows the message.
+- The studio runs from its development server. Hosting its production build is not set up.
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
@@ -33,13 +37,16 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-002 Domain model](decisions/ADR-002-domain-model.md)
 - [ADR-003 Provider abstraction](decisions/ADR-003-provider-abstraction.md)
 - [ADR-004 Revisions](decisions/ADR-004-revisions.md)
+- [ADR-005 Studio](decisions/ADR-005-studio.md)
 
 ## Next priorities
 
-1. The studio's first screen: project, segment list, playback, per-segment regeneration.
+1. Render a project to one file and export it from the studio.
 2. A first real speech provider, once there is a choice and an API key.
-3. Rendering a project to one file.
+3. Reorder segments, then a timeline and basic effects.
 
 ## Commands
+
+From `frontend/`: `npm ci`, `npm run dev`, `npm test`, `npm run e2e`.
 
 From `backend/`: `bin/setup --skip-server`, `bin/dev`, `bin/rails test`, `bin/ci`. Details in [DEVELOPMENT.md](DEVELOPMENT.md).

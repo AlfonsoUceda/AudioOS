@@ -2,12 +2,11 @@
 
 ## Next
 
-- [ ] Studio shell in `frontend/`: React, TypeScript, sign in with a token, project list
-- [ ] Project editor: segment list, inline text and speaker editing, stale badges
-- [ ] Playback and waveform per segment, regenerate one segment
-- [ ] Revision history with compare and restore
+- [ ] Render a project to one file with FFmpeg, and export it from the studio
 - [ ] Reorder segments, edit and discard tracks
-- [ ] Render a project to one file with FFmpeg
+- [ ] Timeline view
+- [ ] Listen to earlier takes of a segment and choose one
+- [ ] Change a speaker's voice from the studio
 
 ## Needs a decision from the product owner
 
@@ -15,6 +14,8 @@
 
 ## Later
 
+- [ ] Hide editing controls from viewers
+- [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
 - [ ] Non-destructive effects
 - [ ] Usage records and cost reports
@@ -24,6 +25,8 @@
 
 ## Done
 
+- [x] Studio: sign-in, project list, segment editor, waveforms, playback, history with preview and restore
+- [x] Browser test of the studio against the real backend
 - [x] Repository structure, documentation, linting, security checks and CI
 - [x] Workspaces, memberships, API tokens
 - [x] Projects, tracks, segments, speakers and voice mappings

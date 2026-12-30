@@ -59,6 +59,19 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal 5, restored["revision"]
   end
 
+  test "a segment reports its latest attempt separately from the audio in use" do
+    build_project
+    @headers = auth(@user)
+    good = generate
+    ScriptedProvider.install { raise AudioProviders::Error.new("Blocked", code: "content_rejected") }
+    generate
+
+    segment = call(:get, "/projects/#{@project.id}")["tracks"][0]["segments"][0]
+    assert_equal good.asset_id, segment["asset_id"]
+    assert_equal [ "failed", "content_rejected" ], segment["latest_generation"].then { [ _1["status"], _1["error"]["code"] ] }
+    assert_equal segment, call(:get, "/segments/#{@segment.id}")
+  end
+
   test "requests without a valid token are refused" do
     get "/api/v1/workspaces"
     assert_response :unauthorized

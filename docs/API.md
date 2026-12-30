@@ -45,6 +45,8 @@ Send an `Idempotency-Key` header (at most 255 characters) so a repeated request 
 
 `status` moves from `queued` to `processing`, then to `succeeded` or `failed`. Poll `GET /generations/:id` until it finishes. `asset_id` is set on success and `error` on failure. During a retry, `error` holds the last temporary problem.
 
+A segment reports `asset_id` for the audio in use and `latest_generation` (`id`, `status`, `error`) for the most recent attempt. They differ while a new take is running or after one fails.
+
 Costs are in millionths of `cost_currency`, and null when the provider does not report them.
 
 ## Errors

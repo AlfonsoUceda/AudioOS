@@ -3,6 +3,7 @@
 ## Requirements
 
 - Ruby 3.4.13 (`backend/.ruby-version`). Ruby 3.3 also runs the app, but use 3.3.14 or later: older releases have a critical vulnerability, CVE-2026-132825.
+- Node.js 24, or 22.22.2 and later.
 - PostgreSQL 16. `docker compose up -d` starts one with the right credentials.
 - FFmpeg, for `ffprobe`.
 
@@ -18,6 +19,17 @@
 | `bin/rubocop -a` | Lint and format |
 | `bin/ci` | Everything CI runs |
 
+## Commands (in `frontend/`)
+
+| Command | Purpose |
+| --- | --- |
+| `npm ci` | Install packages |
+| `npm run dev` | Run the studio on port 5173, using the API on port 3000 |
+| `npm test` | Component tests |
+| `npm run e2e` | Browser test against a real backend and queue, in its own `audioos_e2e` database. Run `npx playwright install chromium` once first |
+| `npm run format` | Lint and format |
+| `npm run build` | Type check and build |
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -27,6 +39,7 @@
 | `SECRET_KEY_BASE` | none | Required in production |
 | `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated. The first is the default |
 | `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml` |
+| `AUDIOOS_API` | `http://localhost:3000` | API used by the studio's development server |
 | `SOLID_QUEUE_IN_PUMA` | set by `bin/dev` | Run the worker inside the web server |
 
 ## Conventions

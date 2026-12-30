@@ -1,0 +1,76 @@
+export type GenerationStatus = "queued" | "processing" | "succeeded" | "failed";
+
+export interface Workspace {
+  id: string;
+  name: string;
+}
+
+export interface Voice {
+  provider: string;
+  voice_id: string;
+}
+
+export interface Speaker {
+  id: string;
+  name: string;
+  voices: Voice[];
+}
+
+export interface Provider {
+  name: string;
+  voices: { id: string; name: string }[];
+}
+
+export interface Segment {
+  id: string;
+  track_id: string;
+  position: number;
+  text: string;
+  speaker_id: string | null;
+  audio_status: "missing" | "current" | "stale";
+  asset_id: string | null;
+  latest_generation: {
+    id: string;
+    status: GenerationStatus;
+    error: { code: string; message: string } | null;
+  } | null;
+}
+
+export interface Track {
+  id: string;
+  name: string;
+  segments: Segment[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  workspace_id: string;
+  name: string;
+  revision: number;
+  updated_at: string;
+}
+
+export interface Project extends ProjectSummary {
+  tracks: Track[];
+}
+
+export interface Revision {
+  number: number;
+  operation: string;
+  details: { restored_from?: number };
+  created_at: string;
+}
+
+type Fields = Record<string, { from: unknown; to: unknown }>;
+
+interface Changes<T> {
+  added: (T & { id: string })[];
+  removed: (T & { id: string })[];
+  changed: { id: string; fields: Fields }[];
+}
+
+export interface Comparison {
+  project: Fields;
+  tracks: Changes<{ name: string }>;
+  segments: Changes<{ text: string }>;
+}
