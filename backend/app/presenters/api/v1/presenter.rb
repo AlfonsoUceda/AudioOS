@@ -88,6 +88,27 @@ module Api
         record.slice(:id, :workspace_id, :name, :description, :steps, :version, :created_by_id, :created_at, :updated_at)
       end
 
+      # failed_steps counts failures, including those the workflow was told to continue after.
+      def workflow_run(record)
+        steps = record.steps.to_a
+        pending = record.approvals.find(&:pending?) if record.awaiting_approval?
+        record.slice(:id, :project_id, :workflow_id, :workflow_version, :status, :requested_by_id, :cancelled_by_id,
+                     :created_at, :finished_at)
+              .merge(workflow_name: record.workflow.name, failed_steps: steps.count(&:failed?),
+                     approval: pending && approval(pending), steps: steps.map { workflow_step_run(_1) })
+      end
+
+      def workflow_step_run(record)
+        record.slice(:position, :operation, :params, :condition, :on_failure, :retries, :status, :attempts, :output,
+                     :started_at, :finished_at).merge(error: error(record))
+      end
+
+      def approval(record)
+        record.slice(:id, :project_id, :kind, :message, :estimate, :revision_number, :status, :decided_by_id, :decided_at,
+                     :note, :created_at)
+              .merge(workflow_run_id: record.workflow_step_run.workflow_run_id, segment_ids: record.scope.keys)
+      end
+
       def workflow_operation(operation)
         { name: operation.name, description: operation.description, needs_approval: operation.needs_approval?,
           repeatable: operation.repeatable? }

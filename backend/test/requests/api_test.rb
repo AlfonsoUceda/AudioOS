@@ -178,16 +178,21 @@ class ApiTest < ActionDispatch::IntegrationTest
     asset = generate.asset
     render = Renders::Request.call(project: @project.reload, requester: @user).render
     agent = "/agent_sessions/#{Agents::Request.call(project: @project, requester: @user, instruction: 'Hi').id}"
-    workflow = "/workflows/#{create_workflow([ export_step ]).id}"
+    run = start_workflow([ approval_step ])
+    Workflows::Advance.call(run.id)
+    workflow, approval = "/workflows/#{run.workflow_id}", "/approvals/#{run.approvals.sole.id}"
+    run = "/workflow_runs/#{run.id}"
     paths = {
-      get: [ workflow, "/workspaces/#{@workspace.id}/workflows",
+      get: [ workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
+             "/workspaces/#{@workspace.id}/workflows",
              "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
-      post: [ "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
+      post: [ "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
+              "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
@@ -232,6 +237,13 @@ class ApiTest < ActionDispatch::IntegrationTest
     agent = Agents::Request.call(project: @project, requester: @user, instruction: "Hi")
     call(:post, "/agent_sessions/#{agent.id}/approve", {}, 403)
     workflow = create_workflow([ export_step ])
+    run = start_workflow([ approval_step ])
+    Workflows::Advance.call(run.id)
+    call(:post, "/projects/#{@project.id}/workflow_runs", { workflow_run: { workflow_id: workflow.id } }, 403)
+    call(:post, "/workflow_runs/#{run.id}/cancel", {}, 403)
+    call(:post, "/workflow_runs/#{run.id}/retry", {}, 403)
+    call(:post, "/approvals/#{run.approvals.sole.id}/approve", {}, 403)
+    call(:post, "/approvals/#{run.approvals.sole.id}/reject", {}, 403)
     call(:post, "/workspaces/#{@workspace.id}/workflows", { workflow: { name: "No", steps: [ export_step ] } }, 403)
     call(:patch, "/workflows/#{workflow.id}", { workflow: { name: "No" } }, 403)
     call(:delete, "/workflows/#{workflow.id}", {}, 403)
@@ -324,6 +336,38 @@ class ApiTest < ActionDispatch::IntegrationTest
     catalogue = call(:get, "/workflow_operations")
     assert_equal %w[apply_effects generate_speech request_approval export], catalogue["operations"].pluck("name")
     assert_includes catalogue["facts"].pluck("name"), "characters_to_generate"
+  end
+
+  test "a workflow runs, asks for approval and delivers a file" do
+    build_project
+    @headers = auth(@user)
+    workflow = create_workflow([ { "operation" => "generate_speech" }, export_step(format: "mp3") ])
+    path = "/projects/#{@project.id}/workflow_runs"
+    run = call(:post, path, { workflow_run: { workflow_id: workflow.id } }, 202)
+    assert_equal [ "running", "Deliver", %w[pending pending] ],
+                 [ run["status"], run["workflow_name"], run["steps"].pluck("status") ]
+    call(:post, path, { workflow_run: { workflow_id: workflow.id } }, 409)
+    assert_equal "workflow_active", error_code
+    call(:post, path, { workflow_run: { workflow_id: SecureRandom.uuid } }, 422)
+    assert_equal "workflow_not_found", error_code
+
+    perform_enqueued_jobs
+    run = call(:get, "/workflow_runs/#{run['id']}")
+    approval = run["approval"]
+    assert_equal [ "awaiting_approval", "cost", { "generations" => 1, "characters" => 21 }, [ @segment.id ] ],
+                 [ run["status"], *approval.values_at("kind", "estimate", "segment_ids") ]
+    assert_equal [ approval ], call(:get, "/workspaces/#{@workspace.id}/approvals?status=pending")
+
+    run = call(:post, "/approvals/#{approval['id']}/approve", { approval: { note: "Go" } })
+    assert_equal [ "running", nil ], run.values_at("status", "approval")
+    call(:post, "/approvals/#{approval['id']}/reject", {}, 409)
+    work_through
+    run = call(:get, path).sole
+    assert_equal [ "succeeded", 0 ], run.values_at("status", "failed_steps")
+    assert_equal "audio/mpeg", call(:get, "/assets/#{run['steps'][1]['output']['asset_id']}")["mime_type"]
+    call(:post, "/workflow_runs/#{run['id']}/cancel", {}, 409)
+    call(:post, "/workflow_runs/#{run['id']}/retry", {}, 409)
+    assert_equal "Go", call(:get, "/workspaces/#{@workspace.id}/approvals").sole["note"]
   end
 
   private

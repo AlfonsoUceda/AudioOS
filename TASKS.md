@@ -2,8 +2,7 @@
 
 ## Next
 
-- [ ] Run workflows, with approval steps and retries (in progress)
-- [ ] Workflows in the studio
+- [ ] Workflows in the studio (in progress)
 - [ ] Remove unused processed audio and old exports
 
 ## Needs a decision from the product owner
@@ -24,6 +23,7 @@
 
 ## Done
 
+- [x] Workflow runs with approvals, conditions, retries and recovery, in the API
 - [x] Workflow definitions with conditions and failure rules, in the API
 - [x] Google Chirp 3 HD adapter, tried with real speech
 - [x] Usage records and cost reports, in the API and studio

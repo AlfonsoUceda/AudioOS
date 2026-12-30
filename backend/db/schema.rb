@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_140001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -83,6 +83,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
     t.datetime "updated_at", null: false
     t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
     t.index ["user_id"], name: "index_api_tokens_on_user_id"
+  end
+
+  create_table "approvals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "project_id", null: false
+    t.uuid "workflow_step_run_id", null: false
+    t.string "kind", null: false
+    t.text "message", null: false
+    t.jsonb "estimate", default: {}, null: false
+    t.jsonb "scope", default: {}, null: false
+    t.integer "revision_number", null: false
+    t.string "status", default: "pending", null: false
+    t.uuid "decided_by_id"
+    t.datetime "decided_at"
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_approvals_on_decided_by_id"
+    t.index ["project_id"], name: "index_approvals_on_project_id"
+    t.index ["workflow_step_run_id"], name: "index_approvals_on_workflow_step_run_id"
+    t.index ["workflow_step_run_id"], name: "index_approvals_one_pending_per_step", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["workspace_id", "status", "created_at"], name: "index_approvals_on_workspace_id_and_status_and_created_at"
+    t.check_constraint "(status::text = ANY (ARRAY['approved'::character varying, 'rejected'::character varying]::text[])) = (decided_by_id IS NOT NULL)", name: "approvals_decided_by_someone"
+    t.check_constraint "kind::text = ANY (ARRAY['review'::character varying, 'cost'::character varying]::text[])", name: "approvals_kind_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'outdated'::character varying, 'cancelled'::character varying]::text[])", name: "approvals_status_check"
   end
 
   create_table "assets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -441,6 +466,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
   end
 
+  create_table "workflow_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "project_id", null: false
+    t.uuid "workflow_id", null: false
+    t.integer "workflow_version", null: false
+    t.uuid "requested_by_id", null: false
+    t.uuid "cancelled_by_id"
+    t.string "status", default: "running", null: false
+    t.string "correlation_id"
+    t.datetime "wake_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cancelled_by_id"], name: "index_workflow_runs_on_cancelled_by_id"
+    t.index ["project_id", "created_at"], name: "index_workflow_runs_on_project_id_and_created_at"
+    t.index ["project_id"], name: "index_workflow_runs_one_active_per_project", unique: true, where: "((status)::text = ANY ((ARRAY['running'::character varying, 'awaiting_approval'::character varying])::text[]))"
+    t.index ["requested_by_id"], name: "index_workflow_runs_on_requested_by_id"
+    t.index ["status", "wake_at"], name: "index_workflow_runs_on_status_and_wake_at"
+    t.index ["workflow_id"], name: "index_workflow_runs_on_workflow_id"
+    t.index ["workspace_id"], name: "index_workflow_runs_on_workspace_id"
+    t.check_constraint "status::text <> 'running'::text OR wake_at IS NOT NULL", name: "workflow_runs_wake_while_running"
+    t.check_constraint "status::text = ANY (ARRAY['running'::character varying, 'awaiting_approval'::character varying, 'succeeded'::character varying, 'failed'::character varying, 'rejected'::character varying, 'cancelled'::character varying]::text[])", name: "workflow_runs_status_check"
+  end
+
+  create_table "workflow_step_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workflow_run_id", null: false
+    t.integer "position", null: false
+    t.string "operation", null: false
+    t.jsonb "params", null: false
+    t.jsonb "condition"
+    t.string "on_failure", null: false
+    t.integer "retries", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.jsonb "output", default: {}, null: false
+    t.string "error_code"
+    t.text "error_message"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["workflow_run_id", "position"], name: "index_workflow_step_runs_on_workflow_run_id_and_position", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'running'::character varying, 'awaiting_approval'::character varying, 'succeeded'::character varying, 'skipped'::character varying, 'failed'::character varying, 'rejected'::character varying, 'cancelled'::character varying]::text[])", name: "workflow_step_runs_status_check"
+  end
+
   create_table "workflows", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "workspace_id", null: false
     t.uuid "created_by_id", null: false
@@ -468,6 +538,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
   add_foreign_key "agent_sessions", "users", column: "decided_by_id"
   add_foreign_key "agent_sessions", "users", column: "requested_by_id"
   add_foreign_key "api_tokens", "users"
+  add_foreign_key "approvals", "projects"
+  add_foreign_key "approvals", "users", column: "decided_by_id"
+  add_foreign_key "approvals", "workflow_step_runs"
+  add_foreign_key "approvals", "workspaces"
   add_foreign_key "assets", "active_storage_blobs", column: "blob_id"
   add_foreign_key "assets", "workspaces"
   add_foreign_key "generations", "assets"
@@ -505,6 +579,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_140000) do
   add_foreign_key "usage_records", "generations"
   add_foreign_key "usage_records", "projects"
   add_foreign_key "usage_records", "workspaces"
+  add_foreign_key "workflow_runs", "projects"
+  add_foreign_key "workflow_runs", "users", column: "cancelled_by_id"
+  add_foreign_key "workflow_runs", "users", column: "requested_by_id"
+  add_foreign_key "workflow_runs", "workflows"
+  add_foreign_key "workflow_runs", "workspaces"
+  add_foreign_key "workflow_step_runs", "workflow_runs"
   add_foreign_key "workflows", "users", column: "created_by_id"
   add_foreign_key "workflows", "workspaces"
 end

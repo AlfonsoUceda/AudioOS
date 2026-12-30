@@ -14,6 +14,17 @@ module WorkflowOperations
     # Returns complete params with string keys, or raises DomainError.
     def normalize(params, workspace:) = raise(NotImplementedError)
 
+    # Performs the step on the run's project and returns an Outcome. Runs in a transaction that
+    # holds the project's lock, so it must only touch the database and queue jobs. A DomainError
+    # fails the step for good. `approval` is set only right after a person approved this step.
+    def start(step, approval: nil) = raise(NotImplementedError)
+
+    # Looks at the background work of a step that is waiting.
+    def check(step) = raise(NotImplementedError)
+
+    # Whether what the person approved is still what the step would do.
+    def covered?(step, approval) = raise(NotImplementedError)
+
     private
 
     def allow!(params, *names)

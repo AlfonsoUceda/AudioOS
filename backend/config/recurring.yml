@@ -8,6 +8,9 @@ default: &default
   fail_stalled_agent_sessions:
     class: Agents::FailStalledJob
     schedule: every minute
+  wake_workflow_runs:
+    class: Workflows::WakeOverdueJob
+    schedule: every minute
 
 development:
   <<: *default

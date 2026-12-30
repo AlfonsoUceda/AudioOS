@@ -29,6 +29,10 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `GET /projects/:id/renders`, `GET /renders/:id` | Exports and their status |
 | `GET /workflow_operations` | What a workflow step can do, and the facts a condition can use |
 | `GET, POST /workspaces/:id/workflows`, `GET, PATCH, DELETE /workflows/:id` | Workflows |
+| `GET, POST /projects/:id/workflow_runs`, `GET /workflow_runs/:id` | Runs of a workflow on a project. `POST` returns 202 |
+| `POST /workflow_runs/:id/cancel`, `POST /workflow_runs/:id/retry` | Stop a run, or continue a failed one from the step that failed |
+| `GET /workspaces/:id/approvals?status=pending` | What is waiting for a person, or was decided |
+| `POST /approvals/:id/approve`, `POST /approvals/:id/reject` | Decide. Returns the workflow run |
 | `GET /assets/:id` | Audio metadata and provenance |
 | `GET /assets/:id/download` | Redirects to a signed URL valid for 5 minutes |
 | `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
@@ -117,7 +121,7 @@ An agent session is one instruction and what came of it. `focus_segment_id` is t
 
 ## Workflows
 
-A workflow is a reusable list of steps for any project of its workspace. It holds operations only, never project content. Running workflows is not available yet.
+A workflow is a reusable list of steps for any project of its workspace. It holds operations only, never project content.
 
 ```json
 { "workflow": { "name": "Deliver radio spot", "description": null, "steps": [
@@ -143,7 +147,29 @@ A workflow is a reusable list of steps for any project of its workspace. It hold
 | `on_failure` | `stop` | `stop` or `continue` with the next step |
 | `retries` | 0 | Automatic retries, up to 3. Only for `export`, because speech can cost money on every attempt |
 
-A workflow has 1 to 30 steps. The response shows every step with its defaults filled in. `version` increases when the steps change. `PATCH` replaces the whole list of steps.
+A workflow has 1 to 30 steps. The response shows every step with its defaults filled in. `version` increases when the steps change. `PATCH` replaces the whole list of steps and does not affect runs in progress.
+
+### Runs
+
+```json
+{ "workflow_run": { "workflow_id": "..." } }
+{ "approval": { "note": "Approved by the client" } }
+```
+
+Poll `GET /workflow_runs/:id` while `status` is `running`.
+
+| Status | Meaning |
+| --- | --- |
+| `running` | Working, or waiting for audio or a file |
+| `awaiting_approval` | `approval` says what a person must decide |
+| `succeeded` | Every step ended. `failed_steps` counts those that failed with `on_failure` set to `continue` |
+| `failed` | A step failed. See its `error`. Can be continued with `retry` |
+| `rejected` | A person turned an approval down |
+| `cancelled` | A person stopped it. Audio already requested still arrives |
+
+Each entry in `steps` has its own `status`, `attempts`, `error` and `output`: `segments` for effects, `generation_ids` for speech, and `render_id`, `revision` and `asset_id` for an export.
+
+An approval has a `kind`. `cost` comes before any speech is generated, with an `estimate` of `generations` and `characters`. `review` comes from `request_approval`. If the project changed since the approval was requested, approving returns 409 `approval_outdated` and the run holds a new approval. A project has one active run at a time.
 
 ## Errors
 
@@ -157,6 +183,6 @@ A workflow has 1 to 30 steps. The response shows every step with its defaults fi
 | 401 | `unauthorized` |
 | 403 | `forbidden` |
 | 404 | `not_found`, also for records in workspaces you cannot access |
-| 409 | `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow` |
-| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests) |
+| 409 | `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found` |
+| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs) |

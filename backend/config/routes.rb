@@ -14,6 +14,7 @@ Rails.application.routes.draw do
         resources :speakers, only: %i[index create]
         resources :projects, only: %i[index create]
         resources :workflows, only: %i[index create]
+        resources :approvals, only: :index
         resource :usage, only: :show, controller: "usage"
       end
 
@@ -25,6 +26,7 @@ Rails.application.routes.draw do
         resources :tracks, only: :create
         resources :renders, only: %i[index create]
         resources :agent_sessions, only: %i[index create]
+        resources :workflow_runs, only: %i[index create]
         resources :revisions, only: %i[index show], param: :number do
           member { post :restore }
           collection { get :compare }
@@ -32,6 +34,18 @@ Rails.application.routes.draw do
       end
 
       resources :workflows, only: %i[show update destroy]
+      resources :workflow_runs, only: :show do
+        member do
+          post :retry
+          post :cancel
+        end
+      end
+      resources :approvals, only: [] do
+        member do
+          post :approve
+          post :reject
+        end
+      end
 
       resources :tracks, only: %i[update destroy] do
         member { post :move }
