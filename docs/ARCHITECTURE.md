@@ -1,6 +1,6 @@
 # Architecture
 
-A Rails 8.1 modular monolith (API only) on PostgreSQL. The studio in `frontend/` is a separate React application that uses only the public API. [ADR-001](decisions/ADR-001-architecture.md) explains the choices.
+A Rails 8.1 modular monolith (API only) on PostgreSQL. The studio in `frontend/` is a separate React application that uses only the public API. `sdk/` is a TypeScript client for other applications ([ADR-014](decisions/ADR-014-sdk.md)). [ADR-001](decisions/ADR-001-architecture.md) explains the choices.
 
 ```
 HTTP -> controllers -> operations -> models -> PostgreSQL

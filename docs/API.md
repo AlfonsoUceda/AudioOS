@@ -6,6 +6,8 @@ Lists accept `page` and `per_page` (default 25, at most 100), and add `meta` nex
 
 There are two kinds of token. A personal token is what a person signs in with, and reaches all their workspaces. An [API key](#api-keys) is for another application.
 
+Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
+
 ## Endpoints
 
 | Method and path | Purpose |

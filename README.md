@@ -2,7 +2,7 @@
 
 An AI-native audio production platform. Projects hold text, speakers, generated audio and revisions as one coherent, editable structure, so one line can change without redoing the whole recording.
 
-The first version of the studio works: write a project line by line, generate and play each segment, change one line without redoing the rest, and go back to any earlier revision. Everything is also available through the API. Speech comes from Google's Chirp 3 HD voices. Without an API key, an offline mock makes tones instead. See [docs/STATUS.md](docs/STATUS.md).
+The first version of the studio works: write a project line by line, generate and play each segment, change one line without redoing the rest, and go back to any earlier revision. Everything is also available through the API, so other applications can use it with a key, a TypeScript SDK and webhooks. Speech comes from Google's Chirp 3 HD voices. Without an API key, an offline mock makes tones instead. See [docs/STATUS.md](docs/STATUS.md).
 
 ## Start
 
@@ -32,6 +32,6 @@ Open http://localhost:5173 and sign in with the token that was printed.
 - [Product](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions)
 - [Domain model](docs/DOMAIN_MODEL.md)
-- [API](docs/API.md)
+- [API](docs/API.md) and [TypeScript SDK](sdk/README.md)
 - [Development](docs/DEVELOPMENT.md) and [deployment](docs/DEPLOYMENT.md)
 - [Roadmap](docs/ROADMAP.md), [status](docs/STATUS.md) and [tasks](TASKS.md)

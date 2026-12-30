@@ -13,3 +13,5 @@ backend/.bundle
 backend/vendor/bundle
 frontend/dist
 frontend/test-results
+frontend/e2e
+frontend/playwright.config.ts
