@@ -4,7 +4,7 @@ module Api
       def show = render_data(Presenter.segment(find_segment(params[:id])))
 
       def create
-        track = Track.kept.joins(:project).where(projects: { workspace_id: workspace_ids }).find(params[:track_id])
+        track = find_track(params[:track_id])
         authorize_edit!(track.project.workspace_id)
         attributes = segment_params
         segment = Segments::Create.call(track:, author: current_user, text: attributes[:text],
@@ -15,6 +15,14 @@ module Api
       def update
         segment = editable_segment
         render_data(Presenter.segment(Segments::Update.call(segment:, author: current_user, attributes: segment_params)))
+      end
+
+      def move
+        segment = editable_segment
+        attributes = params.expect(move: [ :position, :track_id ])
+        moved = Segments::Move.call(segment:, author: current_user, position: position_from(attributes),
+                                    track_id: attributes[:track_id])
+        render_data(Presenter.segment(moved))
       end
 
       def destroy
