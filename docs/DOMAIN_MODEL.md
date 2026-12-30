@@ -6,7 +6,7 @@ Workspace -+- Membership - User - ApiToken
            +- Asset
            +- Workflow
            +- Project -+- ProjectRevision (immutable snapshots) - Render - Asset
-                       +- AgentSession
+                       +- AgentSession - UsageRecord
                        +- WorkflowRun - WorkflowStepRun - Approval
                        +- Track - Segment - Generation - Asset - ProcessedTake - Asset
                                                      +- UsageRecord
@@ -14,7 +14,7 @@ Workspace -+- Membership - User - ApiToken
 
 | Entity | Meaning |
 | --- | --- |
-| Workspace | Tenant boundary. Owns projects, speakers and assets |
+| Workspace | Tenant boundary. Owns projects, speakers and assets, and may have a monthly spending limit |
 | Membership | A user's role in a workspace: `owner`, `editor` or `viewer` |
 | Invitation | A link that lets one email address join a workspace once, as `editor` or `viewer` |
 | Project | The central object. `head_revision_number` points to its latest revision |
@@ -24,7 +24,7 @@ Workspace -+- Membership - User - ApiToken
 | Speaker | A logical voice identity, independent of providers and shared across projects |
 | SpeakerVoice | The provider voice that represents a speaker |
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
-| UsageRecord | One provider call that returned audio, with its characters and cost. Never changed |
+| UsageRecord | One paid call that returned: speech for a generation, or a plan for an agent session. Holds its cost. Never changed |
 | Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state. So does a track, whose list applies to each of its segments after their own |
 | ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
 | Render | A revision exported as one file, with its settings. One per revision and settings |

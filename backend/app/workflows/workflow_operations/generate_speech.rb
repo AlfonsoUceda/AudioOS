@@ -23,7 +23,8 @@ module WorkflowOperations
       end
 
       requests = wanted.map { |segment| request(step, segment, approval) }
-      requests.each { Generations::Request.check(**_1) }
+      Usage::Limit.check!(workspace_id: step.workflow_run.workspace_id,
+                          costs: requests.map { Generations::Request.check(**_1) })
       return ask(wanted) if wanted.any? && approval.nil?
 
       ids = waiting_for.map(&:id) + requests.map { Generations::Request.call(**_1).generation.id }

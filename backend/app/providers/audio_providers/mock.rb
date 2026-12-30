@@ -12,6 +12,8 @@ module AudioProviders
 
     def voices = PITCHES.keys.map { |id| Voice.new(id:, name: id.delete_prefix("mock-").capitalize) }
 
+    def max_cost_micros(text:, model:) = 0
+
     def generate_speech(text:, voice_id:, model:, options:)
       samples = text.split.flat_map { |word| word_samples(word, PITCHES.fetch(voice_id), options.fetch("speed")) }
       Speech.new(audio: wav(samples), mime_type: "audio/wav", extension: "wav", request_id: "mock-#{SecureRandom.uuid}",

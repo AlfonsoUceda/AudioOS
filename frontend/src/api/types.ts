@@ -4,7 +4,7 @@ export interface Workspace {
   id: string;
   name: string;
   can_edit: boolean;
-  /** Whether the user may invite and remove people. */
+  /** Whether the user may invite and remove people, and set the spending limit. */
   can_manage: boolean;
 }
 
@@ -131,14 +131,14 @@ export interface Project extends ProjectSummary {
   tracks: Track[];
 }
 
-/** Speech generated for one project with one model. The cost is null when the provider did not report it. */
+/** Paid calls for one project with one model. The cost is null when it is unknown, and the characters for an assistant. */
 export interface UsageRow {
   project_id: string;
   project_name: string;
   provider: string;
   model: string;
   calls: number;
-  characters: number;
+  characters: number | null;
   cost_micros: number | null;
   cost_currency: string | null;
 }
@@ -147,6 +147,14 @@ export interface Usage {
   from: string;
   to: string;
   rows: UsageRow[];
+  this_month: Spending;
+}
+
+/** In millionths of a US dollar. Reserved is the most that work in progress can still cost. */
+export interface Spending {
+  limit_micros: number | null;
+  spent_micros: number;
+  reserved_micros: number;
 }
 
 export interface Revision {

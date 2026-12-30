@@ -54,6 +54,8 @@ module AudioProviders
       end
     end
 
+    def max_cost_micros(text:, model:) = text.length * COST_MICROS_PER_CHARACTER
+
     def generate_speech(text:, voice_id:, model:, options:)
       language = voices.find { _1.id == voice_id }&.language ||
         raise(Error.new("Voice '#{voice_id}' is no longer available.", code: "unknown_voice"))
@@ -62,7 +64,7 @@ module AudioProviders
         audioConfig: { audioEncoding: "LINEAR16", speakingRate: options.fetch("speed") }
       )
       Speech.new(audio: audio_from(response), mime_type: "audio/wav", extension: "wav", request_id: nil,
-                 model_version: nil, cost_micros: text.length * COST_MICROS_PER_CHARACTER, cost_currency: "USD",
+                 model_version: nil, cost_micros: max_cost_micros(text:, model:), cost_currency: "USD",
                  licensing: { "terms" => "Google Cloud Terms of Service", "url" => "https://cloud.google.com/terms" })
     end
 

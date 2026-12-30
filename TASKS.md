@@ -2,18 +2,18 @@
 
 ## Next
 
-- [ ] Usage limits per workspace
+Nothing is planned. The items below wait for a decision or for a need.
 
 ## Needs a decision from the product owner
 
 - [ ] Switch on the nightly cleanup with `AUDIO_CLEANUP=on`, after reading its preview
 - [ ] First deployment to Google Cloud, with `deploy/google-cloud`. On hold since 2026-12-30: Alfonso does not want it online for now. Ask again before creating anything
-- [ ] Anthropic API key and spending limit for the agent's `claude` planner
+- [ ] Anthropic API key, with a spending limit in the Anthropic account, for the agent's `claude` planner
 
 ## Later
 
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
-- [ ] Include the agent's language model in usage records
+- [ ] Show the expected price, not only the characters, when someone approves speech
 - [ ] Open sign-up, verified email addresses and sign-in without a token. Needs a service that sends email
 - [ ] Pass a workspace on to another owner
 - [ ] Shared cache for rate limits
@@ -22,6 +22,7 @@
 
 ## Done
 
+- [x] Monthly spending limit per workspace, which also covers the assistant's language model
 - [x] Invitations by link and member management, in the API and studio
 - [x] Cleanup of unused processed audio and old exports, off by default, with a preview
 - [x] Effects on a whole track

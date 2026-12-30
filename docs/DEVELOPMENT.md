@@ -86,7 +86,7 @@ Subclass `AudioProviders::Base`, declare models and voices, return a `Speech`, e
 
 ## Adding a workflow operation
 
-Subclass `WorkflowOperations::Base` and add it to `WorkflowOperations.all`. `normalize` checks the params. `start` calls domain operations and returns an `Outcome`, without calling anything outside the database. If it can cost money, return `needs_approval` with the exact scope, implement `covered?`, and leave `repeatable?` false.
+Subclass `WorkflowOperations::Base` and add it to `WorkflowOperations.all`. `normalize` checks the params. `start` calls domain operations and returns an `Outcome`, without calling anything outside the database. If it can cost money, return `needs_approval` with the exact scope, implement `covered?`, and leave `repeatable?` false. Check the total with `Usage::Limit.check!`.
 
 ## Cleaning up unused audio
 

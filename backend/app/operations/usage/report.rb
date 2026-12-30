@@ -1,6 +1,7 @@
 module Usage
   # Totals a workspace's usage per project, provider, model and currency. Dates are inclusive, in UTC.
-  # Calls without a known cost form their own rows, so a total never hides them.
+  # Characters are nil for the agent's language model. Calls without a known cost form their own rows,
+  # so a total never hides them.
   class Report
     KEYS = %i[project_id provider model cost_currency].freeze
     Row = Data.define(:project_id, :project_name, :provider, :model, :calls, :characters, :cost_micros, :cost_currency)

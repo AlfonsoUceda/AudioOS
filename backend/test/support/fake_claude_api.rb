@@ -12,10 +12,10 @@ class FakeClaudeApi
     api&.close
   end
 
-  def initialize(content: [], stop_reason: "end_turn", status: 200)
+  def initialize(content: [], stop_reason: "end_turn", status: 200, model: "test-model", usage: { input_tokens: 1, output_tokens: 1 })
     @status = status
-    @body = { id: "msg_1", type: "message", role: "assistant", model: "test-model", content:, stop_reason:,
-              stop_sequence: nil, usage: { input_tokens: 1, output_tokens: 1 } }.to_json
+    @body = { id: "msg_1", type: "message", role: "assistant", model:, content:, stop_reason:,
+              stop_sequence: nil, usage: }.to_json
     @requests = []
     @server = TCPServer.new("127.0.0.1", 0)
     @url = "http://127.0.0.1:#{@server.addr[1]}"

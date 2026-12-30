@@ -10,7 +10,7 @@ Rails.application.routes.draw do
       resources :effects, only: :index
       resources :workflow_operations, only: :index
 
-      resources :workspaces, only: %i[index show create] do
+      resources :workspaces, only: %i[index show create update] do
         resources :speakers, only: %i[index create]
         resources :projects, only: %i[index create]
         resources :workflows, only: %i[index create]

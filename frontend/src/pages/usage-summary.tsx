@@ -1,6 +1,6 @@
 import type { UsageRow } from "../api/types.ts";
 
-const money = (micros: number, currency: string) => {
+export const money = (micros: number, currency: string) => {
   const amount = micros / 1_000_000;
   // Single takes cost fractions of a cent, so do not round those to zero.
   const digits = amount !== 0 && amount < 0.01 ? { maximumSignificantDigits: 1 } : {};
@@ -23,14 +23,27 @@ export function totalCost(rows: UsageRow[]) {
   return hasUnknown ? `${known} plus unknown costs` : known;
 }
 
+/** Only speech has characters. The rest are requests to the assistant's language model. */
+export function countCalls(rows: UsageRow[]) {
+  let takes = 0;
+  let requests = 0;
+  for (const { calls, characters } of rows) {
+    if (characters === null) requests += calls;
+    else takes += calls;
+  }
+  const parts = [];
+  if (takes > 0) parts.push(`${takes} ${takes === 1 ? "take" : "takes"}`);
+  if (requests > 0) parts.push(`${requests} assistant ${requests === 1 ? "request" : "requests"}`);
+  return parts.join(" and ");
+}
+
 export function UsageSummary({ rows }: { rows: UsageRow[] }) {
   if (rows.length === 0) return null;
-  const takes = rows.reduce((sum, row) => sum + row.calls, 0);
 
   return (
     <details className="usage">
       <summary>
-        Speech this month: {takes} {takes === 1 ? "take" : "takes"}, {totalCost(rows)}
+        This month: {countCalls(rows)}, {totalCost(rows)}
       </summary>
       <table>
         <thead>
@@ -38,7 +51,7 @@ export function UsageSummary({ rows }: { rows: UsageRow[] }) {
             <th scope="col">Project</th>
             <th scope="col">Provider</th>
             <th scope="col">Model</th>
-            <th scope="col">Takes</th>
+            <th scope="col">Calls</th>
             <th scope="col">Characters</th>
             <th scope="col">Cost</th>
           </tr>
@@ -50,7 +63,7 @@ export function UsageSummary({ rows }: { rows: UsageRow[] }) {
               <td>{row.provider}</td>
               <td>{row.model}</td>
               <td>{row.calls}</td>
-              <td>{row.characters.toLocaleString("en-US")}</td>
+              <td>{row.characters?.toLocaleString("en-US")}</td>
               <td>{cost(row)}</td>
             </tr>
           ))}

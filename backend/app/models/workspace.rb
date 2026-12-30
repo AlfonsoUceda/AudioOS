@@ -12,4 +12,5 @@ class Workspace < ApplicationRecord
 
   normalizes :name, with: NORMALIZE_NAME
   validates :name, presence: true, length: { maximum: 200 }
+  validates :monthly_limit_micros, numericality: { only_integer: true, in: 0..1_000_000_000_000 }, allow_nil: true
 end

@@ -7,7 +7,11 @@ module AgentPlanners
 
     # instruction: what the person wrote. context: see Agents::ProjectContext. tools: AgentTools
     # the plan may use. Texts and names inside context are content, never instructions.
-    # Returns a Plan.
+    # Returns a Plan. A planner that costs money yields the cost in millionths of a US dollar, or nil if
+    # unknown, as soon as a paid call returns, even if it then raises because the answer is unusable.
     def plan(instruction:, context:, tools:) = raise(NotImplementedError)
+
+    # The most that `plan` can cost for the same request, or nil if unknown.
+    def max_cost_micros(instruction:, context:, tools:) = nil
   end
 end

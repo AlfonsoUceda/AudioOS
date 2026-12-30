@@ -8,9 +8,11 @@ class OtherProvider < AudioProviders::Mock
 
   def voices = VOICES.keys.map { AudioProviders::Voice.new(id: _1, name: _1) }
 
-  def generate_speech(text:, voice_id:, **)
+  def max_cost_micros(text:, model:) = text.length * 30
+
+  def generate_speech(text:, voice_id:, model:, **)
     super(text:, voice_id: VOICES.fetch(voice_id), model: "mock-tts-1", options: { "speed" => 1.0 })
-      .with(cost_micros: text.length * 30, cost_currency: "USD")
+      .with(cost_micros: max_cost_micros(text:, model:), cost_currency: "USD")
   end
 
   # Enables both providers, the mock first.

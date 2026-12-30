@@ -9,6 +9,23 @@ module AgentPlanners
     TIMEOUT = 120 # Seconds per attempt. With one retry it stays well below Agents::FailStalled.
     MAX_RETRIES = 1
 
+    # List prices in US dollars per million tokens, which is the same number as micros per token.
+    # Haiku is missing because its price depends on the length of the prompt. Checked on 2026-12-30:
+    # https://platform.claude.com/docs/en/about-claude/pricing
+    Price = Data.define(:input, :cache_read, :output) do
+      def cache_write = input * 1.25r # Kept for 5 minutes, the only kind used here.
+    end
+    PRICES = {
+      "claude-fable-5-2" => Price.new(8, 0.2r, 40), "claude-fable-5-1" => Price.new(10, 0.25r, 50),
+      "claude-fable-5" => Price.new(10, 1, 50),
+      "claude-opus-5-6" => Price.new(4, 0.2r, 20), "claude-opus-5-5" => Price.new(4, 0.2r, 20),
+      "claude-opus-5" => Price.new(5, 0.5r, 25), "claude-opus-4-8" => Price.new(5, 0.5r, 25),
+      "claude-opus-4-7" => Price.new(5, 0.5r, 25), "claude-opus-4-6" => Price.new(5, 0.5r, 25),
+      "claude-sonnet-5-6" => Price.new(2, 0.1r, 10), "claude-sonnet-5-5" => Price.new(2, 0.1r, 10),
+      "claude-sonnet-5" => Price.new(2, 0.2r, 10), "claude-sonnet-4-6" => Price.new(3, 0.3r, 15)
+    }.freeze
+    OVERHEAD_TOKENS = 1_000 # The API adds a few hundred of its own when a request has tools.
+
     SYSTEM = <<~TEXT.freeze
       You plan edits to an audio project. You receive the project as JSON and one request from its editor.
 
@@ -34,11 +51,21 @@ module AgentPlanners
     def plan(instruction:, context:, tools:)
       raise Error, "The assistant's language model is not configured." if @api_key.blank?
 
-      read(request(instruction, context, tools))
+      message = client.beta.messages.create(**request(instruction, context, tools))
+      yield cost_micros(message) if block_given?
+      read(message)
     rescue Anthropic::Errors::Error => error
       # The provider's message can quote the request, so only the kind of failure is recorded.
       Rails.event.notify("audioos.agent_planner.failed", planner: name, model: @model, error: error.class.name)
       raise Error, "The language model did not answer. Try again later."
+    end
+
+    # A token is at least one byte, so the size of the request limits its tokens. If a safety check
+    # stops an answer half-way, the fallback's answer comes on top. That is rare and not included.
+    def max_cost_micros(instruction:, context:, tools:)
+      price = PRICES[@model] or return
+      tokens = request(instruction, context, tools).slice(:system_, :tools, :messages).to_json.bytesize + OVERHEAD_TOKENS
+      (tokens * price.cache_write + MAX_TOKENS * price.output).ceil
     end
 
     private
@@ -49,7 +76,7 @@ module AgentPlanners
 
     # If the model's safety checks decline a request, the API retries it on the provider's fallback.
     def request(instruction, context, tools)
-      client.beta.messages.create(
+      {
         model: @model, max_tokens: MAX_TOKENS, output_config: { effort: "medium" },
         betas: [ "server-side-fallback-2026-07-01" ], fallbacks: :default,
         system_: [ { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } } ],
@@ -57,7 +84,20 @@ module AgentPlanners
         messages: [ { role: "user", content: [
           { type: "text", text: "Project:\n#{context.to_json}" }, { type: "text", text: "Request:\n#{instruction}" }
         ] } ]
-      )
+      }
+    end
+
+    # The list price of every attempt, including one that was declined before the fallback answered.
+    # Anthropic may not charge for those, so this can be slightly too high. Nil if a price is unknown.
+    def cost_micros(message)
+      attempts = message.usage.iterations.to_a.map { |attempt| [ (attempt.model if attempt.respond_to?(:model)) || @model, attempt ] }
+      attempts = [ [ message.model, message.usage ] ] if attempts.empty?
+      costs = attempts.map do |model, usage|
+        price = PRICES[model.to_s] or return
+        usage.input_tokens * price.input + usage.cache_creation_input_tokens.to_i * price.cache_write +
+          usage.cache_read_input_tokens.to_i * price.cache_read + usage.output_tokens * price.output
+      end
+      costs.sum.ceil
     end
 
     # A response that stopped early may hold half a plan, so it is never used.

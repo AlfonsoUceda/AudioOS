@@ -333,6 +333,30 @@ class ApiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "only the owner sets the monthly spending limit, which everyone sees with the usage" do
+    build_project
+    path = "/workspaces/#{@workspace.id}"
+    editor = create_user("Eve")
+    @workspace.memberships.create!(user: editor, role: "editor")
+    @headers = auth(@user)
+    assert_equal({ "limit_micros" => nil, "spent_micros" => 0, "reserved_micros" => 0 }, call(:get, "#{path}/usage")["this_month"])
+    assert_equal 5_000_000, call(:patch, path, { workspace: { monthly_limit_micros: 5_000_000 } })["monthly_limit_micros"]
+    [ -1, 1.5, "plenty", 10**15 ].each do |micros|
+      call(:patch, path, { workspace: { monthly_limit_micros: micros } }, 422)
+      assert_equal "validation_failed", error_code
+    end
+    call(:patch, path, { workspace: { name: "Other" } }, 400)
+    assert_equal "invalid_request", error_code
+
+    @headers = auth(editor)
+    assert_equal 5_000_000, call(:get, "#{path}/usage")["this_month"]["limit_micros"]
+    call(:patch, path, { workspace: { monthly_limit_micros: nil } }, 403)
+    @headers = auth(create_user("Stranger"))
+    call(:patch, path, { workspace: { monthly_limit_micros: nil } }, 404)
+    @headers = auth(@user)
+    assert_nil call(:patch, path, { workspace: { monthly_limit_micros: nil } })["monthly_limit_micros"]
+  end
+
   test "workflows are stored complete and versioned" do
     build_project
     @headers = auth(@user)

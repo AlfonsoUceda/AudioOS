@@ -32,7 +32,7 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 
 1. `Generations::Request` picks the provider if none was named, checks the provider's capabilities and the speaker's voice, copies the inputs into a `queued` generation, and enqueues a job in the same transaction.
 2. `Generations::Execute` claims the generation, so a duplicate job does nothing, and calls the provider with no transaction open.
-3. The call is recorded as a `UsageRecord` at once, because the provider charges even if the audio is then rejected.
+3. The call is recorded as a `UsageRecord` at once, because the provider charges even if the audio is then rejected. Before the call, and when the request is accepted, `Usage::Limit` checks the workspace's [spending limit](decisions/ADR-011-spending-limits.md).
 4. `ffprobe` measures the returned audio. Unreadable audio fails the generation.
 5. The file goes to storage. One transaction then writes the asset, marks the generation `succeeded`, selects it on the segment, and commits a revision.
 

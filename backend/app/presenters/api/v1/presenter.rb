@@ -6,7 +6,7 @@ module Api
 
       # membership is the current user's: what they may do here.
       def workspace(record, membership:)
-        record.slice(:id, :name, :created_at).merge(can_edit: membership.can_edit?, can_manage: membership.can_manage?)
+        record.slice(:id, :name, :monthly_limit_micros, :created_at).merge(can_edit: membership.can_edit?, can_manage: membership.can_manage?)
       end
 
       def membership(record)
