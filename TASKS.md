@@ -11,7 +11,6 @@
 
 ## Later
 
-- [ ] Agent tool for export
 - [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management

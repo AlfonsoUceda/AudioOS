@@ -10,8 +10,11 @@ module AgentTools
     # { argument name => { type:, description:, optional: } }
     def parameters = raise(NotImplementedError)
 
-    # Read-only tools answer a question. They need no approval and cannot be mixed with changes.
+    # Read-only tools answer a question and need no approval.
     def read_only? = false
+
+    # Whether the tool must be the only step of its plan.
+    def alone? = read_only?
 
     # What the step does, for the person who approves it. Written here, never by the planner.
     def summary(run, args) = raise(NotImplementedError)

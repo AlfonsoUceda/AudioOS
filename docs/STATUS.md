@@ -26,7 +26,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 ## Known issues and limits
 
 - The mock provider produces tones, not speech. No real provider has been integrated or tested.
-- The agent understands a fixed set of English sentences, not free language. No language model has been connected. It cannot export yet.
+- The agent understands a fixed set of English sentences, not free language. No language model has been connected.
 - There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
 - The studio does not hide editing controls from viewers. The API refuses their changes and the studio shows the message.

@@ -67,6 +67,7 @@ class RulesPlannerTest < ActiveSupport::TestCase
     "Make segment 1 a bit slower" =>
       [ [ "apply_effect", { segment_id: "s1", effect: "speed", params: { "factor" => 0.9 } } ] ],
     "Remove all effects from segment 2" => [ [ "remove_effect", { segment_id: "s2", effect: "gain" } ] ],
+    "Export the project as MP3" => [ [ "export_project", { format: "mp3" } ] ],
     "Go back to revision 3" => [ [ "restore_revision", { number: 3 } ] ]
   }.each do |instruction, steps|
     test("understands: #{instruction}") { assert_equal steps, plan(instruction).steps.map(&:values) }
@@ -85,7 +86,7 @@ class RulesPlannerTest < ActiveSupport::TestCase
     "Add a strong gain effect to segment 1" => "Only the radio effect",
     "Move segment 1 to position 9" => "has 4 segments",
     'Add "Hi" to the track Voice and generate it' => "Apply the new segment first",
-    'Go back to revision 3 and change segment 1 to "Hi"' => "on their own",
+    'Go back to revision 3 and change segment 1 to "Hi"' => "on its own",
     "..." => "For example"
   }.each do |instruction, message|
     test("plans nothing for: #{instruction}") do
