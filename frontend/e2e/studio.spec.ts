@@ -124,6 +124,14 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await intro.getByRole("button", { name: "Remove track" }).click();
   await expect(intro).toHaveCount(0);
 
+  // Every take made above is accounted for.
+  await page.getByRole("link", { name: "Projects" }).click();
+  await page.getByText("Speech this month: 4 takes, $0.00").click();
+  await expect(page.getByRole("row", { name: /Harbour radio spot mock mock-tts-1 4/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/usage.png" });
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Harbour radio spot" })).toBeVisible();
+
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/narrow.png" });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

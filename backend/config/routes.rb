@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       resources :workspaces, only: %i[index show create] do
         resources :speakers, only: %i[index create]
         resources :projects, only: %i[index create]
+        resource :usage, only: :show, controller: "usage"
       end
 
       resources :speakers, only: :show do

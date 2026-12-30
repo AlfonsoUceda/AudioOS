@@ -468,3 +468,27 @@ button.ruler {
     grid-row: 1;
   }
 }
+
+.usage {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+.usage summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.usage table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+.usage th,
+.usage td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.usage :is(th, td):nth-child(n + 4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

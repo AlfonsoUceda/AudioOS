@@ -13,6 +13,7 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
 | `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
 | `GET, POST /workspaces/:id/projects` | Projects |
+| `GET /workspaces/:id/usage?from=2026-12-01&to=2026-12-31` | Speech usage and cost |
 | `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
 | `POST /projects/:id/tracks` | Add a track |
 | `PATCH, DELETE /tracks/:id` | Rename a track, or remove it with its segments. Reversible by restoring a revision |
@@ -48,7 +49,7 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 { "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null } }
 ```
 
-All `generation` fields are optional. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
+All `generation` fields are optional. Without a `provider`, the first enabled one that has a voice for the speaker and accepts the request is used. A named provider is never replaced by another. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
 
 ## Effects
 
@@ -85,6 +86,12 @@ Send an `Idempotency-Key` header (at most 255 characters) so a repeated request 
 A segment reports `asset_id` for the audio in use and `latest_generation` (`id`, `status`, `error`) for the most recent attempt. They differ while a new take is running or after one fails.
 
 Costs are in millionths of `cost_currency`, and null when the provider does not report them.
+
+## Usage
+
+`GET /workspaces/:id/usage` totals `calls`, `characters` and `cost_micros` in `rows`, one per project, provider, model and currency. Calls whose cost is unknown have their own row, with a null cost. `from` and `to` are inclusive dates in UTC, and default to the current month so far.
+
+A call counts when the provider returned audio, even if that audio could not be used. Failed calls are not counted, although a provider might charge for some of them.
 
 ## Agent sessions
 

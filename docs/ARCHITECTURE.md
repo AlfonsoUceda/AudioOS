@@ -29,16 +29,18 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 
 ## Generating speech
 
-1. `Generations::Request` checks the provider's capabilities and the speaker's voice, copies the inputs into a `queued` generation, and enqueues a job in the same transaction.
+1. `Generations::Request` picks the provider if none was named, checks the provider's capabilities and the speaker's voice, copies the inputs into a `queued` generation, and enqueues a job in the same transaction.
 2. `Generations::Execute` claims the generation, so a duplicate job does nothing, and calls the provider with no transaction open.
-3. `ffprobe` measures the returned audio. Unreadable audio fails the generation.
-4. The file goes to storage. One transaction then writes the asset, marks the generation `succeeded`, selects it on the segment, and commits a revision.
+3. The call is recorded as a `UsageRecord` at once, because the provider charges even if the audio is then rejected.
+4. `ffprobe` measures the returned audio. Unreadable audio fails the generation.
+5. The file goes to storage. One transaction then writes the asset, marks the generation `succeeded`, selects it on the segment, and commits a revision.
 
 | Situation | Behaviour |
 | --- | --- |
 | Client repeats a request with the same `Idempotency-Key` | The original generation is returned |
 | Temporary provider failure | Retried after 2, 4 and 8 seconds, then failed |
 | Permanent provider failure | Failed at once, with the provider's code |
+| Provider disabled while the generation waits | Failed as `unknown_provider`. Not sent elsewhere, because the voice would change |
 | Worker dies mid-run | Failed as `stalled` after 15 minutes. Not repeated, because the provider may have charged |
 | Text or speaker changed while running | Audio kept in the history, not selected |
 | Older take finishes after a newer one | Audio kept, the newer take stays selected |

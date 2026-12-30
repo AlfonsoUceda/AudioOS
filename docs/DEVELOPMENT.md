@@ -37,7 +37,7 @@
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | `localhost`, `5432`, `audioos`, `audioos` | Development and test database |
 | `DATABASE_URL` | none | Overrides the above. Required in production |
 | `SECRET_KEY_BASE` | none | Required in production |
-| `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated. The first is the default |
+| `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated, in order of preference |
 | `AGENT_PLANNER` | `rules` | Planner that turns instructions into steps |
 | `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml` |
 | `AUDIOOS_API` | `http://localhost:3000` | API used by the studio's development server |
@@ -49,7 +49,7 @@
 - Change project content only inside `Revisions::Commit`.
 - Refuse a request with `DomainError`. Its code is part of the API, so document it in `API.md`.
 - Start every lookup in a controller from the user's workspaces, and add new routes to the isolation test in `test/requests/api_test.rb`.
-- Tests never call a paid API. Use `ScriptedProvider` to simulate provider behaviour.
+- Tests never call a paid API. Use `ScriptedProvider` to simulate provider behaviour, and `OtherProvider` when a test needs two.
 - Record decisions that are costly to reverse as an ADR.
 
 ## Adding an effect

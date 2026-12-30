@@ -71,6 +71,24 @@ export interface Project extends ProjectSummary {
   tracks: Track[];
 }
 
+/** Speech generated for one project with one model. The cost is null when the provider did not report it. */
+export interface UsageRow {
+  project_id: string;
+  project_name: string;
+  provider: string;
+  model: string;
+  calls: number;
+  characters: number;
+  cost_micros: number | null;
+  cost_currency: string | null;
+}
+
+export interface Usage {
+  from: string;
+  to: string;
+  rows: UsageRow[];
+}
+
 export interface Revision {
   number: number;
   operation: string;

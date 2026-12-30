@@ -10,7 +10,6 @@ module AudioProviders
     end
 
     def fetch(name) = registry.fetch(name)
-    def default_name = registry.default_name
 
     private
 

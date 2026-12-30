@@ -2,13 +2,15 @@
 
 _Updated 2026-12-30_
 
-**Current phase:** 2, Audio Studio. Phase 1 is complete except for a real speech provider.
+**Current phase:** 4, Provider independence. Phase 1 is complete except for a real speech provider, and phase 2 still needs effects and export controls in the studio.
 
 ## What works
 
 - Workspaces with owner, editor and viewer roles, isolated from each other.
 - Projects, tracks, segments and speakers with a voice per provider.
 - Asynchronous speech generation with idempotency, retries, failure states and stalled-job recovery.
+- Provider choice: one project can mix providers, and a request without a named provider goes to the first compatible one. Tested with two offline providers.
+- Usage and cost of every provider call, reported per project and model in the API and the studio.
 - Non-destructive effects per segment: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
@@ -50,7 +52,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 ## Next priorities
 
 1. Effects and export controls in the studio.
-2. A first real speech provider, once there is a choice and an API key.
+2. The Google Chirp 3 HD adapter. The provider is chosen, and its API key is pending.
 3. Hide editing controls from viewers.
 
 ## Commands

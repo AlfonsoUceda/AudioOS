@@ -10,6 +10,7 @@ import type {
   Speaker,
   Take,
   Track,
+  Usage,
   Voice,
   Workspace,
 } from "./types.ts";
@@ -45,6 +46,13 @@ export const useSpeakers = (workspaceId: string) =>
   useQuery({
     queryKey: ["speakers", workspaceId],
     queryFn: () => api<Speaker[]>("GET", `/workspaces/${workspaceId}/speakers?per_page=100`),
+  });
+
+/** The current month. */
+export const useUsage = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["usage", workspaceId],
+    queryFn: () => api<Usage>("GET", `/workspaces/${workspaceId}/usage`),
   });
 
 export const useProviders = () =>
