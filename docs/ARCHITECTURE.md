@@ -58,10 +58,11 @@ Unlike speech generation this costs nothing per run, so work left by a dead work
 | `pages` | Sign in, project list, project |
 | `studio` | The editor: tracks, segments, waveform, speakers, history |
 
-- Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one segment sounds at a time.
+- Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one thing sounds at a time.
 - While a generation runs, the project is polled every second.
 - Generating waits for unsaved edits first, so audio is never made from the previous text.
-- Audio is downloaded once per asset and played with wavesurfer.js. In production the storage bucket must allow the studio's origin through CORS.
+- `studio/layout.ts` places the segments: tracks play together from zero, and segments follow each other with a 250 ms gap. The timeline and the project preview share it, and it must match the export's layout.
+- Audio is downloaded once per asset. Single segments and takes play with wavesurfer.js, and the whole project is scheduled with the Web Audio API. In production the storage bucket must allow the studio's origin through CORS.
 
 ## Security
 
