@@ -2,7 +2,7 @@ module Api
   module V1
     class RendersController < BaseController
       # Rendering is the heaviest work the server does.
-      rate_limit to: 20, within: 1.minute, by: -> { current_user.id }, only: :create, with: -> {
+      rate_limit to: 20, within: 1.minute, by: :rate_limit_owner, only: :create, with: -> {
         render_error("rate_limited", "Too many exports. Try again in a minute.", :too_many_requests)
       }
 

@@ -2,7 +2,8 @@
 
 ## Next
 
-Nothing is planned. The items below wait for a decision or for a need.
+- [ ] Webhooks: tell another application when speech, an export or a workflow finishes
+- [ ] TypeScript SDK, kept in the repository
 
 ## Needs a decision from the product owner
 
@@ -24,6 +25,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 ## Done
 
 - [x] Export separate tracks and segments, and subtitles
+- [x] API keys limited to one workspace, in the API and studio
 - [x] Monthly spending limit per workspace, which also covers the assistant's language model
 - [x] Invitations by link and member management, in the API and studio
 - [x] Cleanup of unused processed audio and old exports, off by default, with a preview

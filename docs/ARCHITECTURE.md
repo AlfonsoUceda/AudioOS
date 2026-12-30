@@ -87,7 +87,7 @@ Generating speech always needs approval. See [ADR-008](decisions/ADR-008-workflo
 | Directory | Responsibility |
 | --- | --- |
 | `api` | HTTP client, resource types, and one TanStack Query hook per operation |
-| `pages` | Sign in, join, project list, project, workflows, people |
+| `pages` | Sign in, join, project list, project, workflows, people, apps |
 | `studio` | The editor: tracks, segments, waveform, assistant, workflows, speakers, history |
 
 - Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one thing sounds at a time.
@@ -99,6 +99,7 @@ Generating speech always needs approval. See [ADR-008](decisions/ADR-008-workflo
 ## Security
 
 - Bearer tokens, stored as SHA-256 digests, can expire or be revoked.
+- An API key is a token limited to one workspace and role. It cannot manage the workspace or approve anything. See [ADR-012](decisions/ADR-012-api-keys.md).
 - Lookups start from the user's memberships. Another workspace's record returns 404, like a missing one.
 - Owners and editors can write. Viewers can only read. Only the owner sees and manages people.
 - An invitation's token is stored as a digest and works once. It travels after `#` in the link and in request bodies, so it stays out of logs. See [ADR-010](decisions/ADR-010-invitations.md).

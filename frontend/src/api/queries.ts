@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { api, downloadAsset, saveAsset, saveSubtitles } from "./client.ts";
 import type {
   AgentSession,
+  ApiKey,
   Approval,
   AssignableRole,
   Comparison,
@@ -422,6 +423,28 @@ export const useChangeRole = (workspaceId: string) =>
 
 export const useRemoveMember = (workspaceId: string) =>
   usePeopleChange(workspaceId, (id: string) => api<void>("DELETE", `/memberships/${id}`));
+
+export const useApiKeys = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["api-keys", workspaceId],
+    queryFn: () => api<ApiKey[]>("GET", `/workspaces/${workspaceId}/api_keys?per_page=100`),
+  });
+
+function useKeyChange<Input, Output>(workspaceId: string, change: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSettled: () => client.invalidateQueries({ queryKey: ["api-keys", workspaceId] }),
+  });
+}
+
+export const useCreateApiKey = (workspaceId: string) =>
+  useKeyChange(workspaceId, (key: { name: string; role: AssignableRole; expires_on: string | null }) =>
+    api<ApiKey & { token: string }>("POST", `/workspaces/${workspaceId}/api_keys`, { api_key: key }),
+  );
+
+export const useRevokeApiKey = (workspaceId: string) =>
+  useKeyChange(workspaceId, (id: string) => api<void>("DELETE", `/api_keys/${id}`));
 
 // The token goes in the body, never in an address, because addresses end up in logs.
 export const useInvitationOffer = (token: string) =>

@@ -218,8 +218,9 @@ class ApiTest < ActionDispatch::IntegrationTest
     run = "/workflow_runs/#{run.id}"
     membership = "/memberships/#{@workspace.memberships.sole.id}"
     invitation = "/invitations/#{Invitations::Create.call(workspace: @workspace, author: @user, email: 'x@example.com', role: 'viewer').first.id}"
+    key = "/api_keys/#{ApiKeys::Create.call(workspace: @workspace, author: @user, name: 'App', role: 'viewer').first.id}"
     paths = {
-      get: [ workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
+      get: [ "/workspaces/#{@workspace.id}/api_keys", workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
              "/workspaces/#{@workspace.id}/workflows",
              "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/workspaces/#{@workspace.id}/memberships", "/workspaces/#{@workspace.id}/invitations", "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
@@ -227,7 +228,7 @@ class ApiTest < ActionDispatch::IntegrationTest
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/renders/#{render.id}/subtitles.srt", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
-      post: [ "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
+      post: [ "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
               "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
@@ -236,7 +237,7 @@ class ApiTest < ActionDispatch::IntegrationTest
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
       patch: [ workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects", "/tracks/#{@track.id}/effects" ],
-      delete: [ workflow, membership, invitation, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
+      delete: [ workflow, membership, invitation, key, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
     paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }

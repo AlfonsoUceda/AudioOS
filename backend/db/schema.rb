@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,8 +82,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "workspace_id"
+    t.string "role"
+    t.datetime "last_used_at"
     t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
     t.index ["user_id"], name: "index_api_tokens_on_user_id"
+    t.index ["workspace_id"], name: "index_api_tokens_on_workspace_id"
+    t.check_constraint "(workspace_id IS NULL) = (role IS NULL)", name: "api_tokens_key_has_role"
+    t.check_constraint "role::text = ANY (ARRAY['editor'::character varying, 'viewer'::character varying]::text[])", name: "api_tokens_role_check"
   end
 
   create_table "approvals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -564,6 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
   add_foreign_key "agent_sessions", "users", column: "decided_by_id"
   add_foreign_key "agent_sessions", "users", column: "requested_by_id"
   add_foreign_key "api_tokens", "users"
+  add_foreign_key "api_tokens", "workspaces"
   add_foreign_key "approvals", "projects"
   add_foreign_key "approvals", "users", column: "decided_by_id"
   add_foreign_key "approvals", "workflow_step_runs"

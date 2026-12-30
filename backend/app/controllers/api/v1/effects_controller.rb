@@ -2,7 +2,7 @@ module Api
   module V1
     class EffectsController < BaseController
       # Every new combination of effects is processed and stored.
-      rate_limit to: 120, within: 1.minute, by: -> { current_user.id }, only: %i[update update_track], with: -> {
+      rate_limit to: 120, within: 1.minute, by: :rate_limit_owner, only: %i[update update_track], with: -> {
         render_error("rate_limited", "Too many effect changes. Try again in a minute.", :too_many_requests)
       }
 

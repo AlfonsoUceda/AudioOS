@@ -26,6 +26,15 @@ export interface Invitation {
   token?: string;
 }
 
+/** Lets another application use one workspace. */
+export interface ApiKey {
+  id: string;
+  name: string;
+  role: AssignableRole;
+  expires_at: string | null;
+  last_used_at: string | null;
+}
+
 /** What someone with an invitation link sees before joining. */
 export interface InvitationOffer {
   workspace_name: string;
