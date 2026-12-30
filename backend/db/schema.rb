@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -496,6 +496,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
   end
 
+  create_table "webhook_deliveries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "webhook_endpoint_id", null: false
+    t.string "event", null: false
+    t.jsonb "payload", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_attempt_at"
+    t.integer "response_status"
+    t.string "error"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status", "next_attempt_at"], name: "index_webhook_deliveries_on_status_and_next_attempt_at"
+    t.index ["webhook_endpoint_id", "created_at"], name: "index_webhook_deliveries_on_webhook_endpoint_id_and_created_at"
+    t.check_constraint "(status::text = 'pending'::text) = (next_attempt_at IS NOT NULL)", name: "webhook_deliveries_next_attempt_while_pending"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "webhook_deliveries_status_check"
+  end
+
+  create_table "webhook_endpoints", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "created_by_id", null: false
+    t.string "url", null: false
+    t.string "events", null: false, array: true
+    t.datetime "disabled_at"
+    t.string "disabled_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_webhook_endpoints_on_created_by_id"
+    t.index ["workspace_id"], name: "index_webhook_endpoints_on_workspace_id"
+    t.check_constraint "(disabled_at IS NULL) = (disabled_reason IS NULL)", name: "webhook_endpoints_reason_when_disabled"
+  end
+
   create_table "workflow_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "workspace_id", null: false
     t.uuid "project_id", null: false
@@ -615,6 +647,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_190000) do
   add_foreign_key "usage_records", "generations"
   add_foreign_key "usage_records", "projects"
   add_foreign_key "usage_records", "workspaces"
+  add_foreign_key "webhook_deliveries", "webhook_endpoints", on_delete: :cascade
+  add_foreign_key "webhook_endpoints", "users", column: "created_by_id"
+  add_foreign_key "webhook_endpoints", "workspaces"
   add_foreign_key "workflow_runs", "projects"
   add_foreign_key "workflow_runs", "users", column: "cancelled_by_id"
   add_foreign_key "workflow_runs", "users", column: "requested_by_id"

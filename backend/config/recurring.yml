@@ -11,6 +11,12 @@ default: &default
   wake_workflow_runs:
     class: Workflows::WakeOverdueJob
     schedule: every minute
+  wake_webhook_deliveries:
+    class: Webhooks::WakeOverdueJob
+    schedule: every minute
+  forget_old_webhook_deliveries:
+    class: Webhooks::ForgetOldJob
+    schedule: every day at 4am
   # Does nothing unless AUDIO_CLEANUP is "on".
   clean_up_unused_audio:
     class: Assets::CleanupJob

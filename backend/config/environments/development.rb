@@ -4,6 +4,9 @@ Rails.application.configure do
   # Same queue as production, so asynchronous behaviour is real in development.
   config.active_job.queue_adapter = :solid_queue
 
+  # Webhooks may go to a server on this computer.
+  config.x.webhooks.allow_private = true
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.

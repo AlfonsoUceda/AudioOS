@@ -17,6 +17,15 @@ module Api
 
       def api_key(record) = record.slice(:id, :workspace_id, :name, :role, :expires_at, :last_used_at, :created_at)
 
+      def webhook(record)
+        record.slice(:id, :workspace_id, :url, :events, :disabled_reason, :created_at).merge(enabled: record.enabled?)
+      end
+
+      def webhook_delivery(record)
+        record.slice(:id, :event, :payload, :status, :attempts, :next_attempt_at, :response_status, :error, :created_at, :finished_at)
+              .merge(webhook_id: record.webhook_endpoint_id)
+      end
+
       # What someone with the link sees before joining.
       def invitation_offer(record)
         record.slice(:email, :role, :expires_at)

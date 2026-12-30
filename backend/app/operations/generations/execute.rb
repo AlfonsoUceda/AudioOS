@@ -66,6 +66,7 @@ module Generations
                              cost_micros: speech.cost_micros, cost_currency: speech.cost_currency,
                              error_code: nil, error_message: nil)
           select_for_segment
+          Webhooks::Publish.generation(generation)
         end
       end
       notify("succeeded", latency_ms:, byte_size: blob.byte_size, cost_micros: speech.cost_micros) if recorded
@@ -111,6 +112,7 @@ module Generations
     def fail_with(code, message)
       failed = while_owned do
         generation.update!(status: "failed", error_code: code, error_message: message, finished_at: Time.current)
+        Webhooks::Publish.generation(generation)
       end
       notify("failed", error_code: code) if failed
     end

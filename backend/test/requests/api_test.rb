@@ -219,8 +219,9 @@ class ApiTest < ActionDispatch::IntegrationTest
     membership = "/memberships/#{@workspace.memberships.sole.id}"
     invitation = "/invitations/#{Invitations::Create.call(workspace: @workspace, author: @user, email: 'x@example.com', role: 'viewer').first.id}"
     key = "/api_keys/#{ApiKeys::Create.call(workspace: @workspace, author: @user, name: 'App', role: 'viewer').first.id}"
+    webhook = "/webhooks/#{Webhooks::Create.call(workspace: @workspace, author: @user, url: 'http://localhost:1', events: %w[render.failed]).id}"
     paths = {
-      get: [ "/workspaces/#{@workspace.id}/api_keys", workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
+      get: [ webhook, "#{webhook}/deliveries", "/workspaces/#{@workspace.id}/webhooks", "/workspaces/#{@workspace.id}/api_keys", workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
              "/workspaces/#{@workspace.id}/workflows",
              "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/workspaces/#{@workspace.id}/memberships", "/workspaces/#{@workspace.id}/invitations", "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
@@ -228,16 +229,16 @@ class ApiTest < ActionDispatch::IntegrationTest
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/renders/#{render.id}/subtitles.srt", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
-      post: [ "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
+      post: [ "/workspaces/#{@workspace.id}/webhooks", "#{webhook}/test", "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
               "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
-      patch: [ workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+      patch: [ webhook, workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects", "/tracks/#{@track.id}/effects" ],
-      delete: [ workflow, membership, invitation, key, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
+      delete: [ webhook, workflow, membership, invitation, key, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
     paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }

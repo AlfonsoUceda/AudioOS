@@ -101,3 +101,37 @@ export function CopyField({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+interface ConfirmButtonProps {
+  action: string;
+  subject: string;
+  disabled: boolean;
+  onConfirm: () => void;
+}
+
+/** Asks once more before something that cannot be undone. */
+export function ConfirmButton({ action, subject, disabled, onConfirm }: ConfirmButtonProps) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        className="quiet"
+        aria-label={`${action} ${subject}`}
+        onClick={() => setAsking(true)}
+      >
+        {action}
+      </button>
+    );
+  }
+  return (
+    <>
+      <button type="button" disabled={disabled} onClick={onConfirm}>
+        {action} {subject}
+      </button>
+      <button type="button" className="quiet" onClick={() => setAsking(false)}>
+        Keep it
+      </button>
+    </>
+  );
+}

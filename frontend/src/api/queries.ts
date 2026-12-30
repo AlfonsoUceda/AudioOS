@@ -25,6 +25,9 @@ import type {
   Track,
   Usage,
   Voice,
+  Webhook,
+  WebhookDelivery,
+  WebhookEvent,
   Workflow,
   WorkflowRun,
   Workspace,
@@ -445,6 +448,54 @@ export const useCreateApiKey = (workspaceId: string) =>
 
 export const useRevokeApiKey = (workspaceId: string) =>
   useKeyChange(workspaceId, (id: string) => api<void>("DELETE", `/api_keys/${id}`));
+
+export const useWebhooks = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["webhooks", workspaceId],
+    queryFn: () => api<Webhook[]>("GET", `/workspaces/${workspaceId}/webhooks?per_page=100`),
+  });
+
+/** The latest messages, reloaded while one is still on its way. */
+export const useWebhookDeliveries = (webhookId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["webhook-deliveries", webhookId],
+    queryFn: () => api<WebhookDelivery[]>("GET", `/webhooks/${webhookId}/deliveries?per_page=10`),
+    enabled,
+    refetchInterval: ({ state }) => (state.data?.some(({ status }) => status === "pending") ? 2000 : false),
+  });
+
+function useWebhookChange<Input, Output>(workspaceId: string, change: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["webhooks", workspaceId] }),
+        client.invalidateQueries({ queryKey: ["webhook-deliveries"] }),
+      ]),
+  });
+}
+
+export const useCreateWebhook = (workspaceId: string) =>
+  useWebhookChange(workspaceId, (webhook: { url: string; events: WebhookEvent[] }) =>
+    api<Webhook & { secret: string }>("POST", `/workspaces/${workspaceId}/webhooks`, { webhook }),
+  );
+
+export const useToggleWebhook = (workspaceId: string) =>
+  useWebhookChange(workspaceId, ({ id, enabled }: { id: string; enabled: boolean }) =>
+    api<Webhook>("PATCH", `/webhooks/${id}`, { webhook: { enabled } }),
+  );
+
+export const useRemoveWebhook = (workspaceId: string) =>
+  useWebhookChange(workspaceId, (id: string) => api<void>("DELETE", `/webhooks/${id}`));
+
+export const useTestWebhook = (workspaceId: string) =>
+  useWebhookChange(workspaceId, (id: string) => api<WebhookDelivery>("POST", `/webhooks/${id}/test`));
+
+export const useSendAgain = (workspaceId: string) =>
+  useWebhookChange(workspaceId, (id: string) =>
+    api<WebhookDelivery>("POST", `/webhook_deliveries/${id}/retry`),
+  );
 
 // The token goes in the body, never in an address, because addresses end up in logs.
 export const useInvitationOffer = (token: string) =>

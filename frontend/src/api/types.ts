@@ -35,6 +35,36 @@ export interface ApiKey {
   last_used_at: string | null;
 }
 
+export type WebhookEvent =
+  | "generation.succeeded"
+  | "generation.failed"
+  | "render.succeeded"
+  | "render.failed"
+  | "workflow_run.awaiting_approval"
+  | "workflow_run.succeeded"
+  | "workflow_run.failed"
+  | "workflow_run.rejected"
+  | "workflow_run.cancelled";
+
+/** An address of another application that is told when something happens in a workspace. */
+export interface Webhook {
+  id: string;
+  url: string;
+  events: WebhookEvent[];
+  enabled: boolean;
+  disabled_reason: "owner" | "failing" | "gone" | null;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  event: WebhookEvent | "webhook.test";
+  status: "pending" | "succeeded" | "failed";
+  attempts: number;
+  next_attempt_at: string | null;
+  error: string | null;
+  created_at: string;
+}
+
 /** What someone with an invitation link sees before joining. */
 export interface InvitationOffer {
   workspace_name: string;

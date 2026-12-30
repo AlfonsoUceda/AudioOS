@@ -16,6 +16,9 @@ There are two kinds of token. A personal token is what a person signs in with, a
 | `GET /workspaces/:id/memberships`, `PATCH, DELETE /memberships/:id` | Who is in a workspace. Owner only |
 | `GET, POST /workspaces/:id/invitations`, `DELETE /invitations/:id` | Open invitations. Owner only. `POST` returns the `token`, once |
 | `GET, POST /workspaces/:id/api_keys`, `DELETE /api_keys/:id` | API keys that work. Owner only. `POST` returns the `token`, once. `DELETE` revokes |
+| `GET, POST /workspaces/:id/webhooks`, `GET, PATCH, DELETE /webhooks/:id` | [Webhooks](#webhooks). Owner only. `POST` returns the `secret`, once |
+| `POST /webhooks/:id/test` | Send a harmless `webhook.test` message. Returns 202 |
+| `GET /webhooks/:id/deliveries`, `POST /webhook_deliveries/:id/retry` | What was sent in the last 30 days, and send it again |
 | `POST /invitations/lookup`, `POST /invitations/accept` | See and use an invitation. The only endpoints that work without signing in |
 | `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
 | `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
@@ -58,6 +61,7 @@ There are two kinds of token. A personal token is what a person signs in with, a
 { "membership": { "role": "viewer" } }
 { "invitation": { "email": "vera@example.com", "role": "editor" } }
 { "api_key": { "name": "Client portal", "role": "editor", "expires_on": "2027-06-30" } }
+{ "webhook": { "url": "https://example.com/hooks", "events": ["render.succeeded"], "enabled": true } }
 { "speaker": { "name": "Ana", "description": null, "voices": [{ "provider": "mock", "voice_id": "mock-alto" }] } }
 { "voice": { "voice_id": "mock-bass" } }
 { "project": { "name": "Radio spot", "description": null } }
@@ -77,6 +81,31 @@ A key works like a personal token, but only in the workspace it was made for, as
 A key acts for the owner who made it, but cannot do what only the owner may: manage people, keys and the spending limit (`forbidden`). It also cannot create or join workspaces, or approve or reject anything (`person_required`), because those steps wait for a person on purpose.
 
 Keep keys on a server. The API does not answer web pages from other addresses.
+
+## Webhooks
+
+AudioOS sends a `POST` to the webhook's `url` when one of its `events` happens. The address must be on the public internet and use https. A workspace can have 10 webhooks.
+
+| Event | `data`, besides `id`, `workspace_id` and `status` |
+| --- | --- |
+| `generation.succeeded`, `generation.failed` | `segment_id`, `project_id`, `asset_id`, `error` |
+| `render.succeeded`, `render.failed` | `project_id`, `revision`, `asset_id`, `error` |
+| `workflow_run.awaiting_approval`, `.succeeded`, `.failed`, `.rejected`, `.cancelled` | `workflow_id`, `project_id`, `approval_id` while it waits |
+
+```json
+{ "type": "render.succeeded", "timestamp": "2026-12-30T13:40:00.000Z",
+  "data": { "id": "...", "workspace_id": "...", "status": "succeeded", "project_id": "...", "revision": 12, "asset_id": "...", "error": null } }
+```
+
+Messages follow [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks). Check every one before trusting it:
+
+- `webhook-signature` is `v1,` and the Base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`. The key is the `secret` without `whsec_`, decoded from Base64.
+- Refuse a `webhook-timestamp` (Unix seconds) that is more than 5 minutes away from now.
+- `webhook-id` is the same when a message is sent again. Messages can arrive twice and in any order.
+
+Answer with a 2xx status within 10 seconds, and do slow work afterwards. Otherwise the message is sent again after 10 seconds, 1, 5 and 30 minutes, and 2, 6 and 16 hours. Redirects count as failures. If the address accepts nothing in that time, or answers 410, `enabled` becomes false and `disabled_reason` is `failing` or `gone`. Set `enabled` to true to start again.
+
+A delivery's `status` is `pending`, `succeeded` or `failed`, with `attempts`, `response_status`, `error` and `next_attempt_at`.
 
 ## Invitations
 
@@ -230,6 +259,6 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | 401 | `unauthorized` |
 | 403 | `forbidden`, `person_required`, `invitation_for_someone_else` |
 | 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
-| 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `subtitles_unavailable`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown`, `too_many_api_keys`, `invalid_expiry` |
-| 429 | `rate_limited`, with a `Retry-After` header (per user or API key, and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations, 20 new keys; per API key and minute: 600 requests in total; per address and minute: 20 invitation lookups and uses) |
+| 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed`, `webhook_disabled` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `subtitles_unavailable`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown`, `too_many_api_keys`, `invalid_expiry`, `too_many_webhooks` |
+| 429 | `rate_limited`, with a `Retry-After` header (per user or API key, and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations, 20 new keys, 20 new or tested webhooks, 20 messages sent again; per API key and minute: 600 requests in total; per address and minute: 20 invitation lookups and uses) |
