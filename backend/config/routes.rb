@@ -20,6 +20,7 @@ Rails.application.routes.draw do
 
       resources :projects, only: %i[show update] do
         resources :tracks, only: :create
+        resources :renders, only: %i[index create]
         resources :revisions, only: %i[index show], param: :number do
           member { post :restore }
           collection { get :compare }
@@ -40,6 +41,7 @@ Rails.application.routes.draw do
       resources :generations, only: :show do
         member { post :select }
       end
+      resources :renders, only: :show
 
       resources :assets, only: :show do
         member { get :download }

@@ -2,7 +2,7 @@
 
 ## Next
 
-- [ ] Render a project to one file with FFmpeg, and export it from the studio
+- [ ] Export from the studio
 - [ ] Effect controls in the studio
 
 ## Needs a decision from the product owner
@@ -22,6 +22,7 @@
 
 ## Done
 
+- [x] Export a revision to WAV, FLAC or MP3, in the backend and API
 - [x] Non-destructive effects on segments, in the backend and API
 - [x] Timeline with whole-project preview
 - [x] Move segments and tracks, rename and remove tracks, choose earlier takes, change a speaker's voice

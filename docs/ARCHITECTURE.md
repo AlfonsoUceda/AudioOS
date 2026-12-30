@@ -50,6 +50,14 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 
 Unlike speech generation this costs nothing per run, so work left by a dead worker is repeated, up to 3 attempts. See [ADR-006](decisions/ADR-006-effects-and-rendering.md).
 
+## Exporting a project
+
+1. `Renders::Request` reads a revision, refuses it if audio is missing or outdated, and queues a `Render`.
+2. `Renders::Arrangement` decides which audio plays, with which effects, on which track and in which order.
+3. `AudioProcessing::Mixdown` applies the effects to the original takes, places them, mixes the tracks, sets the loudness, limits peaks and encodes the file. It knows nothing about the domain.
+
+A render depends only on its revision and settings, so it can be repeated after a crash and never changes under a client.
+
 ## Studio (`frontend/src`)
 
 | Directory | Responsibility |
@@ -76,7 +84,7 @@ Unlike speech generation this costs nothing per run, so work left by a dead work
 
 ## Observability
 
-Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` events carry processing time, attempt and file size. OpenTelemetry export and error tracking are not set up yet.
+Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` and `audioos.render.*` events carry processing time, attempt and file size. OpenTelemetry export and error tracking are not set up yet.
 
 ## Intended production shape
 

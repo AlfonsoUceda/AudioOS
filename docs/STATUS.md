@@ -10,6 +10,7 @@ _Updated 2026-12-30_
 - Projects, tracks, segments and speakers with a voice per provider.
 - Asynchronous speech generation with idempotency, retries, failure states and stalled-job recovery.
 - Non-destructive effects per segment: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
+- Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
@@ -24,13 +25,14 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 - The mock provider produces tones, not speech. No real provider has been integrated or tested.
 - There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
-- The studio has no effects controls or export yet. Its project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
+- The studio has no effects controls or export button yet. Its project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
 - The studio does not hide editing controls from viewers. The API refuses their changes and the studio shows the message.
 - The studio runs from its development server. Hosting its production build is not set up.
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
 - Every distinct list of effects stores another audio file. Nothing removes unused ones yet.
+- Exporting needs temporary disk: up to about 1.4 GB per hour and track.
 - There is no container image, cloud storage configuration, error tracking or deployment.
 
 ## Decisions
@@ -40,13 +42,13 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-003 Provider abstraction](decisions/ADR-003-provider-abstraction.md)
 - [ADR-004 Revisions](decisions/ADR-004-revisions.md)
 - [ADR-005 Studio](decisions/ADR-005-studio.md)
-- [ADR-006 Effects](decisions/ADR-006-effects-and-rendering.md)
+- [ADR-006 Effects and rendering](decisions/ADR-006-effects-and-rendering.md)
 
 ## Next priorities
 
-1. Render a project to one file and export it from the studio.
+1. Effects and export controls in the studio.
 2. A first real speech provider, once there is a choice and an API key.
-3. Effect controls in the studio.
+3. Hide editing controls from viewers.
 
 ## Commands
 

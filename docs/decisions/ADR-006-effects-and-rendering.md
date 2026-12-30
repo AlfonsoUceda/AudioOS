@@ -1,4 +1,4 @@
-# ADR-006: Effects are data on the segment, performed by FFmpeg on the server
+# ADR-006: Effects are data, and FFmpeg performs them and mixes the project
 
 **Status:** accepted, 2026-12-30
 
@@ -8,6 +8,10 @@
 - Effects come from a fixed catalogue with ranges in an editor's terms (decibels, semitones). FFmpeg filters are never exposed.
 - The server applies them to a copy of the take and stores the result as a new asset. One result exists per source asset and list.
 - FFmpeg runs as a separate program, with no shell and only validated numbers in its filters. Speed and pitch use its Rubber Band filter with formants preserved, so a lower voice still sounds like a person.
+
+- A render exports a revision, not the live project. It works from the original takes, in floating point, so quality is lost only once, in the final encoding.
+- Loudness is set with one change of volume for the whole mix, plus a peak limiter. FFmpeg's `loudnorm` can switch to changing the volume over time, which alters a performance.
+- Export refuses missing audio always, and outdated audio unless the client accepts it, so a wrong line cannot reach a customer unnoticed.
 
 ## Alternatives
 
