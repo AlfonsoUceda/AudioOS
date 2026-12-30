@@ -184,6 +184,28 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal({ "default" => 3, "min" => -30, "max" => 20, "step" => 0.5, "unit" => "dB" }, gain["params"]["db"])
   end
 
+  test "pronunciations and voice previews" do
+    build_project(text: "Uceda")
+    @headers = auth(@user)
+    path = "/workspaces/#{@workspace.id}"
+    entry = call(:post, "#{path}/pronunciations", { pronunciation: { written: "Uceda", spoken: "oo-SAY-dah" } }, 201)
+    call(:post, "#{path}/pronunciations", { pronunciation: { written: "Uceda", spoken: "x" } }, 422)
+    call(:patch, "/pronunciations/#{entry['id']}", { pronunciation: { spoken: "oo-THEH-dah" } })
+    assert_equal [ [ "Uceda", "oo-THEH-dah" ] ], call(:get, "#{path}/pronunciations").map { _1.values_at("written", "spoken") }
+    take = call(:post, "/segments/#{@segment.id}/generations", {}, 202)
+    assert_equal [ "Uceda", "oo-THEH-dah" ], take.values_at("text", "spoken_text")
+    call(:delete, "/pronunciations/#{entry['id']}", nil, 204)
+    assert_empty call(:get, "#{path}/pronunciations")
+
+    body = { voice_preview: { provider: "mock", voice_id: "mock-alto", text: "oo-THEH-dah" } }
+    preview = call(:post, "#{path}/voice_previews", body, 202)
+    perform_enqueued_jobs
+    done = call(:get, "/voice_previews/#{preview['id']}")
+    assert_equal [ "succeeded", nil ], done.values_at("status", "error")
+    assert_equal done, call(:post, "#{path}/voice_previews", body)
+    assert_equal "voice_preview", call(:get, "/assets/#{done['asset_id']}")["kind"]
+  end
+
   test "a script and a line can go anywhere in a track" do
     build_project(text: "One")
     @headers = auth(@user)
@@ -264,8 +286,10 @@ class ApiTest < ActionDispatch::IntegrationTest
     invitation = "/invitations/#{Invitations::Create.call(workspace: @workspace, author: @user, email: 'x@example.com', role: 'viewer').first.id}"
     key = "/api_keys/#{ApiKeys::Create.call(workspace: @workspace, author: @user, name: 'App', role: 'viewer').first.id}"
     webhook = "/webhooks/#{Webhooks::Create.call(workspace: @workspace, author: @user, url: 'http://localhost:1', events: %w[render.failed]).id}"
+    pronunciation = "/pronunciations/#{Pronunciations::Save.call(workspace: @workspace, attributes: { written: 'A', spoken: 'B' }).id}"
+    preview = VoicePreviews::Request.call(workspace: @workspace, requester: @user, provider: "mock", voice_id: "mock-alto").first
     paths = {
-      get: [ webhook, "#{webhook}/deliveries", "/workspaces/#{@workspace.id}/webhooks", "/workspaces/#{@workspace.id}/api_keys", workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
+      get: [ "/workspaces/#{@workspace.id}/pronunciations", "/voice_previews/#{preview.id}", webhook, "#{webhook}/deliveries", "/workspaces/#{@workspace.id}/webhooks", "/workspaces/#{@workspace.id}/api_keys", workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
              "/workspaces/#{@workspace.id}/workflows",
              "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/workspaces/#{@workspace.id}/memberships", "/workspaces/#{@workspace.id}/invitations", "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
@@ -273,16 +297,16 @@ class ApiTest < ActionDispatch::IntegrationTest
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/renders/#{render.id}/subtitles.srt", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
-      post: [ "/workspaces/#{@workspace.id}/webhooks", "#{webhook}/test", "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
+      post: [ "/workspaces/#{@workspace.id}/pronunciations", "/workspaces/#{@workspace.id}/voice_previews", "/workspaces/#{@workspace.id}/webhooks", "#{webhook}/test", "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
               "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers", "/workspaces/#{@workspace.id}/assets",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/script", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
-      patch: [ webhook, workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+      patch: [ pronunciation, webhook, workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects", "/tracks/#{@track.id}/effects" ],
-      delete: [ webhook, workflow, membership, invitation, key, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
+      delete: [ pronunciation, webhook, workflow, membership, invitation, key, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
     paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }
@@ -307,6 +331,8 @@ class ApiTest < ActionDispatch::IntegrationTest
     [ "/workspaces", "/workspaces/#{@workspace.id}/projects" ].each { |path| assert_equal [ false ], call(:get, path).pluck("can_edit") }
     call(:patch, "/segments/#{@segment.id}", { segment: { text: "No" } }, 403)
     call(:post, "/segments/#{@segment.id}/generations", {}, 403)
+    call(:post, "/workspaces/#{@workspace.id}/voice_previews", { voice_preview: { provider: "mock", voice_id: "mock-alto" } }, 403)
+    call(:post, "/workspaces/#{@workspace.id}/pronunciations", { pronunciation: { written: "A", spoken: "B" } }, 403)
     call(:put, "/segments/#{@segment.id}/effects", { effects: [] }, 403)
     call(:put, "/tracks/#{@track.id}/effects", { effects: [] }, 403)
     call(:post, "/projects/#{@project.id}/renders", {}, 403)

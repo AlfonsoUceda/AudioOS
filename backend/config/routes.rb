@@ -15,6 +15,8 @@ Rails.application.routes.draw do
         resources :speakers, only: %i[index create]
         resources :projects, only: %i[index create]
         resources :assets, only: :create
+        resources :pronunciations, only: %i[index create]
+        resources :voice_previews, only: :create
         resources :workflows, only: %i[index create]
         resources :approvals, only: :index
         resources :memberships, only: :index
@@ -39,6 +41,9 @@ Rails.application.routes.draw do
           post :accept
         end
       end
+
+      resources :pronunciations, only: %i[update destroy]
+      resources :voice_previews, only: :show
 
       resources :speakers, only: :show do
         resources :voices, only: :update, controller: "speaker_voices", param: :provider

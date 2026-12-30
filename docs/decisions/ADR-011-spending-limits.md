@@ -7,7 +7,7 @@
 - A workspace's owner can set the most it may spend per calendar month, in UTC and US dollars. There is no limit by default.
 - Paid work is accepted only if the month's recorded cost, plus the most that work in progress can cost, plus the most the new work can cost, stays within the limit. Requests for the same workspace are checked one at a time.
 - Providers and planners say the most a request can cost before it is sent. If they cannot, the request is refused while there is a limit.
-- One limit covers speech and the assistant's language model. Both are written to `UsageRecord`.
+- One limit covers speech, previews of voices and the assistant's language model. All are written to `UsageRecord`.
 - Queued speech is checked again just before it is sent, so lowering the limit stops it.
 
 ## Why

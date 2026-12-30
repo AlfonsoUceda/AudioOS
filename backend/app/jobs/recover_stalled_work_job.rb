@@ -1,3 +1,3 @@
 class RecoverStalledWorkJob < ApplicationJob
-  def perform = [ ProcessedTake, Render ].each(&:recover_stalled)
+  def perform = [ ProcessedTake, Render, VoicePreview ].each(&:recover_stalled)
 end

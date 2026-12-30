@@ -7,6 +7,7 @@ import { ErrorNote } from "../components.tsx";
 import { AgentPanel } from "./agent-panel.tsx";
 import { ExportPanel } from "./export-panel.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
+import { PronunciationsPanel } from "./pronunciations-panel.tsx";
 import { SpeakersPanel } from "./speakers-panel.tsx";
 import { WorkflowPanel } from "./workflow-panel.tsx";
 
@@ -54,7 +55,12 @@ export function Inspector({ project }: { project: Project }) {
 
   const panels: Record<Tool, ReactNode> = {
     assistant: <AgentPanel project={project} speakers={speakers.data ?? []} />,
-    speakers: <SpeakersPanel workspaceId={project.workspace_id} speakers={speakers.data ?? []} />,
+    speakers: (
+      <>
+        <SpeakersPanel workspaceId={project.workspace_id} speakers={speakers.data ?? []} />
+        <PronunciationsPanel project={project} speakers={speakers.data ?? []} />
+      </>
+    ),
     workflows: <WorkflowPanel project={project} />,
     export: <ExportPanel project={project} />,
     history: <HistoryPanel project={project} />,

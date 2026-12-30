@@ -18,8 +18,9 @@ export interface Workspace {
 
 /** In millionths of `cost_currency`. The cost is null when it is unknown, and the characters for the assistant. */
 export interface UsageRow {
-  project_id: string;
-  project_name: string;
+  /** Null for previews of voices, which have no project. */
+  project_id: string | null;
+  project_name: string | null;
   provider: string;
   model: string;
   calls: number;
@@ -65,6 +66,29 @@ export interface Speaker {
   name: string;
   description: string | null;
   voices: Voice[];
+  created_at: string;
+}
+
+/** Voices say `spoken` wherever a text has the word `written`. Used by speech generated from then on. */
+export interface Pronunciation {
+  id: string;
+  workspace_id: string;
+  written: string;
+  spoken: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A short text said by a voice, to hear it before choosing. */
+export interface VoicePreview {
+  id: string;
+  workspace_id: string;
+  status: WorkStatus;
+  provider: string;
+  voice_id: string;
+  text: string;
+  asset_id: string | null;
+  error: Failure | null;
   created_at: string;
 }
 
@@ -152,6 +176,8 @@ export interface Generation {
   speaker_id: string;
   status: WorkStatus;
   text: string;
+  /** What the provider was asked to say, where pronunciations made it differ from `text`. */
+  spoken_text: string | null;
   provider: string;
   model: string;
   model_version: string | null;

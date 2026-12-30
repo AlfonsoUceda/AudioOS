@@ -17,6 +17,7 @@ import type {
   Member,
   Project,
   ProjectSummary,
+  Pronunciation,
   Provider,
   Render,
   Revision,
@@ -26,6 +27,7 @@ import type {
   Track,
   Usage,
   Voice,
+  VoicePreview,
   Webhook,
   WebhookDelivery,
   WebhookEvent,
@@ -65,6 +67,12 @@ export const useSpeakers = (workspaceId: string) =>
   useQuery({
     queryKey: ["speakers", workspaceId],
     queryFn: () => api<Speaker[]>("GET", `/workspaces/${workspaceId}/speakers?per_page=100`),
+  });
+
+export const usePronunciations = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["pronunciations", workspaceId],
+    queryFn: () => api<Pronunciation[]>("GET", `/workspaces/${workspaceId}/pronunciations?per_page=100`),
   });
 
 /** The current month. */
@@ -132,6 +140,29 @@ export const assetAudio = (assetId: string) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+const PREVIEW_TIMEOUT_MS = 150_000;
+
+/** A voice saying a text, or a sample in its language. The server makes and charges each one only once. */
+export const voicePreview = (workspaceId: string, voice_preview: Voice & { text?: string | undefined }) =>
+  queryOptions({
+    queryKey: ["voice-preview", workspaceId, voice_preview],
+    queryFn: async () => {
+      const giveUpAt = Date.now() + PREVIEW_TIMEOUT_MS;
+      let preview = await api<VoicePreview>("POST", `/workspaces/${workspaceId}/voice_previews`, {
+        voice_preview,
+      });
+      while (preview.status === "queued" || preview.status === "processing") {
+        if (Date.now() > giveUpAt) throw new Error("The voice takes too long to answer. Try again later.");
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        preview = await api<VoicePreview>("GET", `/voice_previews/${preview.id}`);
+      }
+      if (!preview.asset_id) throw new Error(preview.error?.message ?? "The voice could not be heard.");
+      return downloadAsset(preview.asset_id);
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+
 /** The default model comes first. Empty when there is nothing to choose. */
 export const useAgentModels = () =>
   useQuery({
@@ -190,6 +221,28 @@ export function useMapVoice(workspaceId: string) {
     mutationFn: ({ speakerId, provider, voice_id }: Voice & { speakerId: string }) =>
       api<Speaker>("PUT", `/speakers/${speakerId}/voices/${provider}`, { voice: { voice_id } }),
     onSettled: () => client.invalidateQueries({ queryKey: ["speakers", workspaceId] }),
+  });
+}
+
+/** Changes an entry when it has an id, and otherwise adds one. */
+export function useSavePronunciation(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...pronunciation }: { id?: string; written?: string; spoken: string }) =>
+      track(
+        id
+          ? api<Pronunciation>("PATCH", `/pronunciations/${id}`, { pronunciation })
+          : api<Pronunciation>("POST", `/workspaces/${workspaceId}/pronunciations`, { pronunciation }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["pronunciations", workspaceId] }),
+  });
+}
+
+export function useDiscardPronunciation(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => track(api<void>("DELETE", `/pronunciations/${id}`)),
+    onSettled: () => client.invalidateQueries({ queryKey: ["pronunciations", workspaceId] }),
   });
 }
 
@@ -304,16 +357,19 @@ const requestGeneration = (segmentId: string) =>
   api("POST", `/segments/${segmentId}/generations`, undefined, { "Idempotency-Key": crypto.randomUUID() });
 
 /**
- * Generates one segment, or every segment that needs audio when no id is given.
+ * Generates one segment or a list, or every segment that needs audio when no id is given.
  * Clicking a button also saves the text field that loses focus, so wait for that save first;
  * otherwise the audio would be made from the old text.
  */
 export function useGenerate(projectId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (segmentId?: string) => {
+    mutationFn: async (segments?: string | string[]) => {
       await Promise.all(pendingChanges);
-      if (segmentId) return requestGeneration(segmentId);
+      if (segments) {
+        for (const id of [segments].flat()) await requestGeneration(id);
+        return;
+      }
 
       const project = await api<Project>("GET", `/projects/${projectId}`);
       for (const segment of segmentsOf(project).filter(needsAudio)) await requestGeneration(segment.id);

@@ -86,6 +86,21 @@ export interface Speaker {
   voices: Voice[];
 }
 
+/** How voices say a word, in every project of a workspace. */
+export interface Pronunciation {
+  id: string;
+  written: string;
+  /** Written the way it sounds. */
+  spoken: string;
+}
+
+export interface VoicePreview {
+  id: string;
+  status: GenerationStatus;
+  asset_id: string | null;
+  error: { code: string; message: string } | null;
+}
+
 export interface Provider {
   name: string;
   voices: { id: string; name: string; language: string | null }[];
@@ -190,10 +205,10 @@ export interface Project extends ProjectSummary {
   tracks: Track[];
 }
 
-/** Paid calls for one project with one model. The cost is null when it is unknown, and the characters for an assistant. */
+/** Paid calls for one project with one model. Previews of voices have no project. The cost is null when it is unknown, and the characters for an assistant. */
 export interface UsageRow {
-  project_id: string;
-  project_name: string;
+  project_id: string | null;
+  project_name: string | null;
   provider: string;
   model: string;
   calls: number;

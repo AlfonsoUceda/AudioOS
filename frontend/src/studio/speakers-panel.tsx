@@ -3,6 +3,7 @@ import { useCreateSpeaker, useMapVoice, useProviders } from "../api/queries.ts";
 import type { Provider, Speaker } from "../api/types.ts";
 import { ErrorNote, NameForm } from "../components.tsx";
 import { useCanEdit } from "./permissions.ts";
+import { PreviewButton } from "./preview-button.tsx";
 import { SpeakerName } from "./speaker-select.tsx";
 
 export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; speakers: Speaker[] }) {
@@ -25,25 +26,37 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
           <li key={speaker.id}>
             <SpeakerName speakers={speakers} id={speaker.id} />
             {canEdit &&
-              providers.data?.map((provider) => (
-                <select
-                  key={provider.name}
-                  aria-label={`Voice of ${speaker.name} (${provider.name})`}
-                  value={speaker.voices.find((item) => item.provider === provider.name)?.voice_id ?? ""}
-                  onChange={(event) =>
-                    mapVoice.mutate({
-                      speakerId: speaker.id,
-                      provider: provider.name,
-                      voice_id: event.target.value,
-                    })
-                  }
-                >
-                  <option value="" disabled>
-                    No voice
-                  </option>
-                  <VoiceOptions provider={provider} toValue={(id) => id} />
-                </select>
-              ))}
+              providers.data?.map((provider) => {
+                const voiceId = speaker.voices.find((item) => item.provider === provider.name)?.voice_id;
+                return (
+                  <div key={provider.name} className="with-preview">
+                    <select
+                      aria-label={`Voice of ${speaker.name} (${provider.name})`}
+                      value={voiceId ?? ""}
+                      onChange={(event) =>
+                        mapVoice.mutate({
+                          speakerId: speaker.id,
+                          provider: provider.name,
+                          voice_id: event.target.value,
+                        })
+                      }
+                    >
+                      <option value="" disabled>
+                        No voice
+                      </option>
+                      <VoiceOptions provider={provider} toValue={(id) => id} />
+                    </select>
+                    {voiceId && (
+                      <PreviewButton
+                        workspaceId={workspaceId}
+                        label={`Hear the voice of ${speaker.name}`}
+                        provider={provider.name}
+                        voiceId={voiceId}
+                      />
+                    )}
+                  </div>
+                );
+              })}
           </li>
         ))}
       </ul>
@@ -65,22 +78,32 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
             })
           }
         >
-          <label>
-            <span>Voice</span>
-            <select
-              aria-label="Voice"
-              value={selected?.key ?? ""}
-              onChange={(event) => setVoice(event.target.value)}
-            >
-              {providers.data?.map((provider) => (
-                <VoiceOptions
-                  key={provider.name}
-                  provider={provider}
-                  toValue={(id) => `${provider.name}/${id}`}
-                />
-              ))}
-            </select>
-          </label>
+          <div className="with-preview">
+            <label>
+              <span>Voice</span>
+              <select
+                aria-label="Voice"
+                value={selected?.key ?? ""}
+                onChange={(event) => setVoice(event.target.value)}
+              >
+                {providers.data?.map((provider) => (
+                  <VoiceOptions
+                    key={provider.name}
+                    provider={provider}
+                    toValue={(id) => `${provider.name}/${id}`}
+                  />
+                ))}
+              </select>
+            </label>
+            {selected && (
+              <PreviewButton
+                workspaceId={workspaceId}
+                label="Hear this voice"
+                provider={selected.provider}
+                voiceId={selected.voice_id}
+              />
+            )}
+          </div>
         </NameForm>
       )}
     </section>

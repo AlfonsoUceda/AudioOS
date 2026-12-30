@@ -67,6 +67,44 @@ export class AudioOS {
       }),
   };
 
+  /** How names and words are said, in every project of a workspace. */
+  readonly pronunciations = {
+    list: (workspaceId: string): List<T.Pronunciation> =>
+      this.#http.list(`/workspaces/${id(workspaceId)}/pronunciations`),
+
+    create: (
+      workspaceId: string,
+      pronunciation: { written: string; spoken: string },
+    ): Promise<T.Pronunciation> =>
+      this.#http.data("POST", `/workspaces/${id(workspaceId)}/pronunciations`, { body: { pronunciation } }),
+
+    update: (
+      pronunciationId: string,
+      pronunciation: { written?: string; spoken?: string },
+    ): Promise<T.Pronunciation> =>
+      this.#http.data("PATCH", `/pronunciations/${id(pronunciationId)}`, { body: { pronunciation } }),
+
+    remove: (pronunciationId: string): Promise<void> =>
+      this.#http.nothing("DELETE", `/pronunciations/${id(pronunciationId)}`),
+  };
+
+  /** Lets a person hear a voice before choosing it. Costs money the first time, like any speech. */
+  readonly voicePreviews = {
+    /** Without a `text`, the voice says a sample in its language. The same request is paid for only once. */
+    create: (workspaceId: string, voice_preview: T.Voice & { text?: string }): Promise<T.VoicePreview> =>
+      this.#http.data("POST", `/workspaces/${id(workspaceId)}/voice_previews`, {
+        body: { voice_preview },
+        repeatable: true,
+      }),
+
+    get: (previewId: string): Promise<T.VoicePreview> =>
+      this.#http.data("GET", `/voice_previews/${id(previewId)}`),
+
+    /** Waits up to 10 minutes for the audio. Throws if it fails. */
+    wait: (previewId: string, { timeoutMs = 10 * MINUTE }: WaitOptions = {}) =>
+      finished(() => this.voicePreviews.get(previewId), timeoutMs),
+  };
+
   readonly projects = {
     list: (workspaceId: string): List<T.Project> =>
       this.#http.list(`/workspaces/${id(workspaceId)}/projects`),

@@ -15,7 +15,7 @@ module Generations
       Usage::Limit.check_start!(generation)
 
       speech = provider.generate_speech(
-        text: generation.text, voice_id: generation.voice_id, model: generation.model, options: generation.options
+        text: generation.said, voice_id: generation.voice_id, model: generation.model, options: generation.options
       )
       latency_ms = ((Time.current - generation.started_at) * 1000).round
       Usage::Record.speech(generation:, speech:)
