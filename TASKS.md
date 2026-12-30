@@ -11,7 +11,6 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 ## Later
 
-- [ ] Compare the recorded cost of the `claude` planner with the Claude Console
 - [ ] Publish the SDK, which needs a free package name and AudioOS online
 - [ ] OpenAPI description, when an integration needs another language
 - [ ] Export the arrangement itself, as AAF or Final Cut Pro XML, if an agency names its editor
@@ -25,7 +24,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 ## Done
 
-- [x] Claude planner, tried with the real API
+- [x] Claude planner, tried with the real API. Its recorded cost matched the Claude Console to the cent
 - [x] TypeScript SDK, kept in the repository, tried against the real backend
 - [x] Webhooks for speech, exports and workflows, in the API and studio
 - [x] Export separate tracks and segments, and subtitles
