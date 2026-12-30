@@ -2,9 +2,9 @@
 
 ## Requirements
 
-- Ruby 3.4.13 (`backend/.ruby-version`). Ruby 3.3 also runs the app, but use 3.3.14 or later: older releases have a critical vulnerability, CVE-2026-132825.
-- Node.js 24, or 22.22.2 and later.
-- PostgreSQL 16. `docker compose up -d` starts one with the right credentials.
+- Ruby 4.1.0 (`backend/.ruby-version`).
+- Node.js 26, the current LTS line (`frontend/.node-version`).
+- PostgreSQL 19. `docker compose up -d` starts one with the right credentials. A database volume created with version 16 will not open in 19: recreate it with `docker compose down -v`, which erases local data.
 - FFmpeg, for `ffprobe`.
 
 ## Commands (in `backend/`)

@@ -6,7 +6,7 @@ The first version of the studio works: write a project line by line, generate an
 
 ## Start
 
-You need Ruby 3.4.13, Node.js 24, FFmpeg (for `ffprobe`) and PostgreSQL 16, or Docker for the database.
+You need Ruby 4.1, Node.js 26 (LTS), FFmpeg (for `ffprobe`) and PostgreSQL 19, or Docker for the database.
 
 ```sh
 docker compose up -d

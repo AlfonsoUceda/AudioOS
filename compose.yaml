@@ -1,12 +1,12 @@
 # Local development only: the password is public.
 services:
   postgres:
-    image: postgres:16
+    image: postgres:19
     environment:
       POSTGRES_USER: audioos
       POSTGRES_PASSWORD: audioos
     ports: ["127.0.0.1:5432:5432"]
-    volumes: ["postgres:/var/lib/postgresql/data"]
+    volumes: ["postgres:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U audioos"]
       interval: 5s
