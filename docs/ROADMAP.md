@@ -1,0 +1,13 @@
+# Roadmap
+
+| Phase | Deliverable | State |
+| --- | --- | --- |
+| 0. Foundation | Repository, docs, tests, CI, schema | Done |
+| 1. Audio Project Engine | Create a project, add text, generate speech, retrieve audio | Works with the mock provider. A real provider is pending |
+| 2. Audio Studio | Edit a project visually without regenerating everything | Next |
+| 3. Agent editing | Request changes in natural language, with a plan and approval | Not started |
+| 4. Provider independence | Use different providers in the same project, with usage and cost tracking | Adapter and capability registry exist |
+| 5. Workflow engine | Automate repeatable production | Not started |
+| 6. Platform beta | Public API, SDK, webhooks, permissions, limits, billing | Not started |
+
+Customer interviews should run alongside Phase 2, before Phase 3 is scoped in detail. See [PRODUCT.md](PRODUCT.md).

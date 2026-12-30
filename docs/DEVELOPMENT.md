@@ -1,0 +1,43 @@
+# Development
+
+## Requirements
+
+- Ruby 3.4.13 (`backend/.ruby-version`). Ruby 3.3 also runs the app, but use 3.3.14 or later: older releases have a critical vulnerability, CVE-2026-132825.
+- PostgreSQL 16. `docker compose up -d` starts one with the right credentials.
+- FFmpeg, for `ffprobe`.
+
+## Commands (in `backend/`)
+
+| Command | Purpose |
+| --- | --- |
+| `bin/setup --skip-server` | Install gems and prepare the databases |
+| `bin/dev` | Run the API and the job worker on port 3000 |
+| `EMAIL=... NAME=... bin/rails audioos:issue_token` | Create a user if needed and print a new token |
+| `AUDIOOS_TOKEN=... script/demo` | Run the whole flow against the server and save a WAV file |
+| `bin/rails test` | Tests |
+| `bin/rubocop -a` | Lint and format |
+| `bin/ci` | Everything CI runs |
+
+## Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | `localhost`, `5432`, `audioos`, `audioos` | Development and test database |
+| `DATABASE_URL` | none | Overrides the above. Required in production |
+| `SECRET_KEY_BASE` | none | Required in production |
+| `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated. The first is the default |
+| `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml` |
+| `SOLID_QUEUE_IN_PUMA` | set by `bin/dev` | Run the worker inside the web server |
+
+## Conventions
+
+- Business logic goes in an operation with a single `call`. Controllers and jobs only call operations.
+- Change project content only inside `Revisions::Commit`.
+- Refuse a request with `DomainError`. Its code is part of the API, so document it in `API.md`.
+- Start every lookup in a controller from the user's workspaces, and add new routes to the isolation test in `test/requests/api_test.rb`.
+- Tests never call a paid API. Use `ScriptedProvider` to simulate provider behaviour.
+- Record decisions that are costly to reverse as an ADR.
+
+## Adding a provider
+
+Subclass `AudioProviders::Base`, declare models and voices, return a `Speech`, enforce network timeouts, and raise `TransientError` only for failures that are safe to repeat. Then add it to `AudioProviders::ADAPTERS`.

@@ -1,0 +1,23 @@
+# DATABASE_URL, when set, overrides these values for the current environment.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("DB_POOL", 10) %>
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USER", "audioos") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "audioos") %>
+
+development:
+  <<: *default
+  database: audioos_development
+
+test:
+  <<: *default
+  database: audioos_test
+
+production:
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("DB_POOL", 10) %>
+  url: <%= ENV["DATABASE_URL"] %>

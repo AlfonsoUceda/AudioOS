@@ -1,0 +1,78 @@
+module Api
+  module V1
+    class BaseController < ActionController::API
+      include ActionController::HttpAuthentication::Token::ControllerMethods
+
+      # Bodies must name their resource explicitly.
+      wrap_parameters false
+
+      MAX_PER_PAGE = 100
+
+      before_action :authenticate
+      before_action :set_event_context
+
+      # Declared from general to specific: Rails checks the last one first.
+      rescue_from ActiveRecord::RecordNotFound do
+        render_error("not_found", "The resource does not exist.", :not_found)
+      end
+      rescue_from ActiveRecord::RecordInvalid do |error|
+        render_error("validation_failed", error.record.errors.full_messages.to_sentence, :unprocessable_content,
+                     details: error.record.errors.to_hash)
+      end
+      rescue_from ActionController::ParameterMissing do |error|
+        render_error("invalid_request", error.message.lines.first.strip, :bad_request)
+      end
+      rescue_from ActionDispatch::Http::Parameters::ParseError do
+        render_error("invalid_request", "The request body is not valid JSON.", :bad_request)
+      end
+      rescue_from DomainError do |error|
+        render_error(error.code, error.message, error.status)
+      end
+
+      private
+
+      attr_reader :current_user
+
+      def authenticate
+        token = authenticate_with_http_token { |plaintext, _| ApiToken.authenticate(plaintext) }
+        return @current_user = token.user if token
+
+        response.set_header("WWW-Authenticate", "Bearer")
+        render_error("unauthorized", "Provide a valid API token.", :unauthorized)
+      end
+
+      def set_event_context
+        Rails.event.set_context(correlation_id: request.request_id, user_id: current_user.id)
+      end
+
+      # Every lookup starts here. Records in other workspaces look the same as missing ones.
+      def workspace_ids = current_user.memberships.select(:workspace_id)
+      def find_workspace(id) = Workspace.where(id: workspace_ids).find(id)
+      def find_project(id) = Project.where(workspace_id: workspace_ids).find(id)
+      def find_speaker(id) = Speaker.where(workspace_id: workspace_ids).find(id)
+
+      def find_segment(id)
+        Segment.kept.joins(track: :project).merge(Track.kept)
+               .where(projects: { workspace_id: workspace_ids }).find(id)
+      end
+
+      def authorize_edit!(workspace_id)
+        return if current_user.memberships.find_by!(workspace_id:).can_edit?
+
+        raise DomainError.new("forbidden", "Your role in this workspace is read-only.", status: :forbidden)
+      end
+
+      def paginate(scope)
+        page = [ params.fetch(:page, 1).to_i, 1 ].max.clamp(1, 100_000)
+        per_page = params.fetch(:per_page, 25).to_i.clamp(1, MAX_PER_PAGE)
+        scope.limit(per_page).offset((page - 1) * per_page)
+      end
+
+      def render_data(data, status: :ok) = render(json: { data: }, status:)
+
+      def render_error(code, message, status, details: nil)
+        render json: { error: { code:, message:, details:, request_id: request.request_id }.compact }, status:
+      end
+    end
+  end
+end

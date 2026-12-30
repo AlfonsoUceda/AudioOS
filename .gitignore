@@ -1,0 +1,15 @@
+.DS_Store
+.env*
+!.env.example
+/backend/.bundle
+/backend/log/*
+!/backend/log/.keep
+/backend/tmp/*
+!/backend/tmp/.keep
+/backend/storage/*
+!/backend/storage/.keep
+/backend/coverage
+# Secrets come from the environment. Never commit key files.
+*.key
+credentials.yml.enc
+node_modules/

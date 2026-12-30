@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# Walks the whole flow against a running server and saves the audio.
+# Usage: AUDIOOS_TOKEN=aos_... script/demo [output.wav]
+require "json"
+require "net/http"
+
+BASE = URI(ENV.fetch("AUDIOOS_URL", "http://localhost:3000"))
+TOKEN = ENV.fetch("AUDIOOS_TOKEN")
+OUTPUT = ARGV.fetch(0, "demo.wav")
+
+def request(verb, path, body = nil, headers = {})
+  message = Net::HTTP.const_get(verb.capitalize).new(path, { "Authorization" => "Bearer #{TOKEN}", **headers })
+  if body
+    message["Content-Type"] = "application/json"
+    message.body = body.to_json
+  end
+  response = Net::HTTP.start(BASE.host, BASE.port, use_ssl: BASE.scheme == "https") { _1.request(message) }
+  abort "#{verb} #{path} failed: #{response.code} #{response.body}" if response.code.to_i >= 400
+  response
+end
+
+def api(verb, path, body = nil, headers = {}) = JSON.parse(request(verb, "/api/v1#{path}", body, headers).body)["data"]
+
+workspace = api("post", "/workspaces", { workspace: { name: "Demo studio" } })
+speaker = api("post", "/workspaces/#{workspace['id']}/speakers",
+              { speaker: { name: "Narrator", voices: [ { provider: "mock", voice_id: "mock-alto" } ] } })
+project = api("post", "/workspaces/#{workspace['id']}/projects", { project: { name: "Demo spot" } })
+track = api("post", "/projects/#{project['id']}/tracks", { track: { name: "Voice" } })
+segment = api("post", "/tracks/#{track['id']}/segments",
+              { segment: { text: "Welcome to AudioOS, where audio is programmable.", speaker_id: speaker["id"] } })
+puts "Project #{project['id']} has segment #{segment['id']} (audio: #{segment['audio_status']})"
+
+generation = api("post", "/segments/#{segment['id']}/generations", {}, { "Idempotency-Key" => "demo-#{segment['id']}" })
+puts "Generation #{generation['id']} is #{generation['status']}"
+60.times do
+  break unless %w[queued processing].include?(generation["status"])
+
+  sleep 0.5
+  generation = api("get", "/generations/#{generation['id']}")
+end
+abort "Generation ended as #{generation['status']}: #{generation['error']}" unless generation["status"] == "succeeded"
+
+asset = api("get", "/assets/#{generation['asset_id']}")
+signed_url = URI(request("get", asset["download_path"])["Location"])
+File.binwrite(OUTPUT, Net::HTTP.get(signed_url))
+puts JSON.pretty_generate(asset.slice("mime_type", "duration_ms", "sample_rate", "channels", "byte_size", "sha256"))
+puts "Saved #{OUTPUT}"

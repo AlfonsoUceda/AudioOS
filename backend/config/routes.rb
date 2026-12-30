@@ -1,0 +1,43 @@
+Rails.application.routes.draw do
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  # Serves files from the Disk service in development and test. The key is signed and expires.
+  get "/rails/active_storage/disk/:encoded_key/*filename" => "active_storage/disk#show", as: :rails_disk_service
+
+  namespace :api do
+    namespace :v1 do
+      resources :providers, only: :index
+
+      resources :workspaces, only: %i[index show create] do
+        resources :speakers, only: %i[index create]
+        resources :projects, only: %i[index create]
+      end
+
+      resources :speakers, only: :show do
+        resources :voices, only: :update, controller: "speaker_voices", param: :provider
+      end
+
+      resources :projects, only: %i[show update] do
+        resources :tracks, only: :create
+        resources :revisions, only: %i[index show], param: :number do
+          member { post :restore }
+          collection { get :compare }
+        end
+      end
+
+      resources :tracks, only: [] do
+        resources :segments, only: :create
+      end
+
+      resources :segments, only: %i[show update destroy] do
+        resources :generations, only: %i[index create]
+      end
+
+      resources :generations, only: :show
+
+      resources :assets, only: :show do
+        member { get :download }
+      end
+    end
+  end
+end
