@@ -7,6 +7,7 @@ class AudioProcessingEffectsTest < ActiveSupport::TestCase
         chain = [ { "type" => effect.type, "params" => effect.parameters.transform_values { choose.(_1).to_f } } ]
         graph = AudioProcessing::Effects.filter_graph(chain)
         AudioProcessing::Ffmpeg.run("-f", "lavfi", "-i", "sine=d=0.3:r=24000", "-af", graph, "-f", "null", "-")
+        pass
       rescue AudioProcessing::ProcessingFailed
         flunk "FFmpeg refused #{effect.type}: #{graph}"
       end

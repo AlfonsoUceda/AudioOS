@@ -60,6 +60,17 @@ class EffectsTest < ActiveSupport::TestCase
     assert_equal @segment.reload.current_generation.asset, ProcessedTake.sole.source_asset
   end
 
+  test "an earlier take put back in use gets the segment's present effects" do
+    earlier = generate
+    generate
+    apply("type" => "gain")
+    Generations::Select.call(generation: earlier, author: @user)
+    perform_enqueued_jobs
+
+    take = ProcessedTake.by_segment([ @segment.reload ])[@segment.id]
+    assert_equal [ earlier.asset, "succeeded" ], [ take.source_asset, take.status ]
+  end
+
   test "effects are part of revisions" do
     generate
     apply("type" => "gain")

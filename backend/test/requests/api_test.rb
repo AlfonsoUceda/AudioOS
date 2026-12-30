@@ -103,6 +103,37 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal({ "default" => 3, "min" => -30, "max" => 20, "step" => 0.5, "unit" => "dB" }, gain["params"]["db"])
   end
 
+  test "tracks and segments can be moved, and tracks renamed and removed" do
+    build_project(text: "One")
+    @headers = auth(@user)
+    second = call(:post, "/tracks/#{@track.id}/segments", { segment: { text: "Two" } }, 201)
+    music = call(:post, "/projects/#{@project.id}/tracks", { track: { name: "Music" } }, 201)
+
+    call(:post, "/segments/#{second['id']}/move", { move: { position: 1 } })
+    assert_equal [ [ "Voice", %w[Two One] ], [ "Music", [] ] ], outline
+    call(:post, "/segments/#{second['id']}/move", { move: { position: 1, track_id: music["id"] } })
+    call(:post, "/tracks/#{music['id']}/move", { move: { position: 1 } })
+    call(:patch, "/tracks/#{music['id']}", { track: { name: "Intro" } })
+    assert_equal [ [ "Intro", %w[Two] ], [ "Voice", %w[One] ] ], outline
+
+    call(:post, "/segments/#{second['id']}/move", { move: { position: "x" } }, 400)
+    call(:delete, "/tracks/#{music['id']}", nil, 204)
+    assert_equal [ [ "Voice", %w[One] ] ], outline
+    call(:get, "/segments/#{second['id']}", nil, 404)
+  end
+
+  test "an earlier take can be put back in use" do
+    build_project
+    @headers = auth(@user)
+    first = generate
+    generate
+
+    assert_equal first.asset_id, call(:post, "/generations/#{first.id}/select")["asset_id"]
+    queued = request_generation
+    call(:post, "/generations/#{queued.id}/select", nil, 422)
+    assert_equal "generation_not_succeeded", error_code
+  end
+
   test "requests without a valid token are refused" do
     get "/api/v1/workspaces"
     assert_response :unauthorized
@@ -127,10 +158,11 @@ class ApiTest < ActionDispatch::IntegrationTest
              "/generations/#{Generation.last.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download" ],
       post: [ "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
-              "/tracks/#{@track.id}/segments", "/segments/#{@segment.id}/generations" ],
-      patch: [ "/projects/#{@project.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+              "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
+              "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations" ],
+      patch: [ "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects" ],
-      delete: [ "/segments/#{@segment.id}" ]
+      delete: [ "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
     paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }
@@ -156,6 +188,11 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:post, "/segments/#{@segment.id}/generations", {}, 403)
     call(:put, "/segments/#{@segment.id}/effects", { effects: [] }, 403)
     call(:delete, "/segments/#{@segment.id}", {}, 403)
+    call(:post, "/segments/#{@segment.id}/move", { move: { position: 1 } }, 403)
+    call(:patch, "/tracks/#{@track.id}", { track: { name: "No" } }, 403)
+    call(:post, "/tracks/#{@track.id}/move", { move: { position: 1 } }, 403)
+    call(:delete, "/tracks/#{@track.id}", {}, 403)
+    call(:post, "/generations/#{request_generation.id}/select", {}, 403)
     call(:post, "/projects/#{@project.id}/revisions/1/restore", {}, 403)
   end
 
@@ -178,6 +215,10 @@ class ApiTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def outline
+    call(:get, "/projects/#{@project.id}")["tracks"].map { |track| [ track["name"], track["segments"].pluck("text") ] }
+  end
 
   def auth(user) = { "Authorization" => "Bearer #{ApiToken.issue!(user:, name: 'test').last}" }
 
