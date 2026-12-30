@@ -25,7 +25,7 @@ _Updated 2026-12-30_
 
 ## In progress
 
-Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
+- Phase 5, workflow engine: workflows can be defined through the API, but not run yet.
 
 ## Known issues and limits
 

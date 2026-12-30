@@ -51,6 +51,8 @@ module Api
       def find_project(id) = Project.where(workspace_id: workspace_ids).find(id)
       def find_speaker(id) = Speaker.where(workspace_id: workspace_ids).find(id)
 
+      def find_workflow(id) = Workflow.kept.where(workspace_id: workspace_ids).find(id)
+
       def find_segment(id)
         Segment.kept.joins(track: :project).merge(Track.kept)
                .where(projects: { workspace_id: workspace_ids }).find(id)

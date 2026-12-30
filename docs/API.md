@@ -27,6 +27,8 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `POST /generations/:id/select` | Put an earlier take back in use. Returns the segment |
 | `POST /projects/:id/renders` | Export the project as one file. Returns 202, or 200 with the existing render if nothing changed |
 | `GET /projects/:id/renders`, `GET /renders/:id` | Exports and their status |
+| `GET /workflow_operations` | What a workflow step can do, and the facts a condition can use |
+| `GET, POST /workspaces/:id/workflows`, `GET, PATCH, DELETE /workflows/:id` | Workflows |
 | `GET /assets/:id` | Audio metadata and provenance |
 | `GET /assets/:id/download` | Redirects to a signed URL valid for 5 minutes |
 | `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
@@ -117,6 +119,36 @@ An agent session is one instruction and what came of it. `focus_segment_id` is t
 
 `changes` has the same shape as a revision comparison. In a preview, the IDs of added segments are provisional. Each step has a `summary` and, when a consequence is easy to miss, a `warning`. `estimate` counts generations and characters; providers do not publish prices to AudioOS yet.
 
+## Workflows
+
+A workflow is a reusable list of steps for any project of its workspace. It holds operations only, never project content. Running workflows is not available yet.
+
+```json
+{ "workflow": { "name": "Deliver radio spot", "description": null, "steps": [
+  { "operation": "apply_effects", "params": { "effects": [{ "type": "compressor" }], "only": { "track": "Voice" } } },
+  { "operation": "generate_speech", "condition": { "fact": "segments_to_generate", "is": "more_than", "value": 0 } },
+  { "operation": "request_approval", "params": { "message": "Listen to the new takes" } },
+  { "operation": "export", "params": { "format": "mp3", "loudness_lufs": -16 }, "retries": 2, "on_failure": "stop" }
+] } }
+```
+
+| Operation | Params |
+| --- | --- |
+| `apply_effects` | `effects`, as in [Effects](#effects). Replaces effects of the same type and keeps the others. `only` |
+| `generate_speech` | `provider`, `model` and `options`, as in a generation. `only`. Covers segments without up-to-date audio |
+| `request_approval` | `message`, required |
+| `export` | `format`, `gap_ms` and `loudness_lufs`, as in [Renders](#renders) |
+
+`only` limits a step to a `track`, by name, a `speaker_id`, or both.
+
+| Step field | Default | Meaning |
+| --- | --- | --- |
+| `condition` | null | Skip the step unless the `fact` is `more_than` or `at_most` the `value` |
+| `on_failure` | `stop` | `stop` or `continue` with the next step |
+| `retries` | 0 | Automatic retries, up to 3. Only for `export`, because speech can cost money on every attempt |
+
+A workflow has 1 to 30 steps. The response shows every step with its defaults filled in. `version` increases when the steps change. `PATCH` replaces the whole list of steps.
+
 ## Errors
 
 ```json
@@ -130,5 +162,5 @@ An agent session is one instruction and what came of it. `focus_segment_id` is t
 | 403 | `forbidden` |
 | 404 | `not_found`, also for records in workspaces you cannot access |
 | 409 | `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow` |
 | 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests) |
