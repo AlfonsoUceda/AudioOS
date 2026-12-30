@@ -269,10 +269,10 @@ export function useDecideOnPlan(projectId: string, sessionId: string) {
       await Promise.all(pendingChanges);
       return track(api<AgentSession>("POST", `/agent_sessions/${sessionId}/${decision}`));
     },
-    // Voices are included because a plan can change them.
+    // A plan can also export, or change a voice.
     onSettled: () =>
       Promise.all(
-        ["agent-sessions", "project", "speakers"].map((key) =>
+        ["agent-sessions", "project", "renders", "speakers"].map((key) =>
           client.invalidateQueries({ queryKey: key === "speakers" ? [key] : [key, projectId] }),
         ),
       ),

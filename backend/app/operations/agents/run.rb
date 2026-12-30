@@ -63,13 +63,18 @@ module Agents
       @generation_ids << Generations::Request.call(**request).generation.id
     end
 
+    # Costs nothing and belongs to the same database transaction, so a preview can really run it.
+    def export(format)
+      Renders::Request.call(project:, requester: author, settings: { format: }, correlation_id: @session.correlation_id)
+    end
+
     private
 
     def perform(step)
       tool = AgentTools.fetch(step[:tool])
       args = tool.validate!(step[:arguments])
-      if tool.read_only? && @steps.many?
-        raise DomainError.new("invalid_plan", "A comparison cannot be combined with other steps.")
+      if tool.alone? && @steps.many?
+        raise DomainError.new("invalid_plan", "Comparing or exporting cannot be combined with other steps.")
       end
 
       described = step.merge(summary: tool.summary(self, args), warning: tool.warning(self, args))

@@ -56,4 +56,18 @@ test("ask for a change, review the plan, apply it and compare versions", async (
   await ask("Make segment 1 sound happier");
   await expect(assistant.getByText(/I did not understand/)).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: "test-results/agent-reply.png", fullPage: true });
+
+  await ask("Generate the changed segments");
+  await expect(assistant.getByText(/Generates 2 takes/)).toBeVisible({ timeout: 15_000 });
+  await assistant.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("Up to date")).toHaveCount(3, { timeout: 20_000 });
+
+  await ask("Export as MP3");
+  await expect(assistant.getByText("Export the project as MP3")).toBeVisible({ timeout: 15_000 });
+  await assistant.getByRole("button", { name: "Apply" }).click();
+  await expect(
+    page.getByRole("list", { name: "Exports" }).getByRole("button", { name: "Download" }),
+  ).toBeVisible({
+    timeout: 20_000,
+  });
 });

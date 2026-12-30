@@ -21,10 +21,11 @@ module AgentPlanners
         - Regenerate segment 2 at speed 1.2
         - Compare revisions 3 and 5
         - Go back to revision 3
+        - Export as MP3
       TEXT
 
       QUOTE = /"([^"]+)"|“([^”]+)”|«([^»]+)»/
-      VERB = /(?:please )?(?:add|assign|change|compare|delete|generate|give|go|make|move|regenerate|remove|rename|replace|restore|set|use)\b/i
+      VERB = /(?:please )?(?:add|assign|change|compare|delete|export|generate|give|go|make|move|regenerate|remove|rename|replace|restore|set|use)\b/i
       SEPARATOR = /\s*(?:[;\n]+|[.!?]+(?=\s|\z)|,?\s+(?:and\s+)?then\s+|,?\s+and\s+(?=#{VERB})|,\s*(?=#{VERB}))\s*/i
 
       Q = "⟦(?<%s>\\d+)⟧".freeze
@@ -60,8 +61,8 @@ module AgentPlanners
           raise Unclear, "I did not understand “#{unquote(clause)}”, so I planned nothing.\n\n#{EXAMPLES}"
         end
         raise Unclear, EXAMPLES if clauses.empty?
-        if clauses.many? && @steps.any? { _1[:tool].in?(%w[restore_revision compare_revisions]) }
-          raise Unclear, "Restore or compare revisions on their own, then ask for the rest."
+        if clauses.many? && @steps.any? { _1[:tool].in?(%w[restore_revision compare_revisions export_project]) }
+          raise Unclear, "Ask for restoring, comparing or exporting on its own, without other changes."
         end
 
         Plan.new(steps: @steps)
@@ -84,7 +85,7 @@ module AgentPlanners
 
       def read_clause
         change_text || replace_text || change_speaker || change_voice || add || remove || move || rename_track ||
-          remove_track || nudge || add_effect || remove_effect || generate || restore || compare
+          remove_track || nudge || add_effect || remove_effect || generate || restore || compare || export
       end
 
       def change_text
@@ -278,6 +279,11 @@ module AgentPlanners
           on('compare\s+(?:with|to)\s+(?:revision|version)\s+(?<from>\d+)') || return
         to = match.names.include?("to") ? revision(match[:to]) : @context[:project][:revision]
         step("compare_revisions", from: revision(match[:from]), to:)
+      end
+
+      def export
+        match = on('export(?:\s+(?:the\s+project|it|everything))?\s+(?:as|to)\s+(?:an?\s+)?(?<format>wav|flac|mp3)(?:\s+file)?') || return
+        step("export_project", format: match[:format].downcase)
       end
 
       def on(pattern) = @clause.match(/\A#{pattern}\z/i)

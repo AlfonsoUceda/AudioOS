@@ -104,6 +104,18 @@ class AgentsTest < ActiveSupport::TestCase
     assert_equal 1, @project.revisions.where(operation: "agent.applied").count
   end
 
+  test "an export is queued only after approval, and never with outdated audio" do
+    assert_equal "audio_missing", ask("Export as MP3").error_code
+
+    generate
+    session = nil
+    assert_no_difference(-> { Render.count }) { session = ask("Export as MP3") }
+    assert_equal "awaiting_approval", session.status
+    approve(session)
+    assert_equal [ "mp3", @project.reload.head_revision_number ],
+                 Render.sole.then { [ _1.settings["format"], _1.project_revision.number ] }
+  end
+
   test "changing a voice warns about its reach" do
     session = ask("Use the bass voice for Narrator")
 
