@@ -11,7 +11,7 @@ class WorkflowRunsTest < ActiveSupport::TestCase
 
     assert_equal "awaiting_approval", run.status
     assert_equal %w[succeeded awaiting_approval pending pending], statuses(run)
-    assert_equal({ "generations" => 2, "characters" => 32 }, approval(run).estimate)
+    assert_equal({ "generations" => 2, "characters" => 32, "cost_micros" => 0 }, approval(run).estimate)
     assert_equal 0, Generation.count
     assert_equal [ %w[gain], %w[gain] ], [ @segment, second ].map { _1.reload.effects.pluck("type") }
     assert_equal 1, @project.revisions.where(operation: "workflow.effects_applied").count

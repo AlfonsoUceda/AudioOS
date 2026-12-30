@@ -38,6 +38,7 @@ const waiting: WorkflowRun = {
     workflow_run_id: "r1",
     kind: "cost",
     message: "Generate audio for 2 segments (40 characters).",
+    estimate: { cost_micros: 1_200 },
     revision_number: 3,
     created_at: "",
   },
@@ -88,7 +89,7 @@ test("the chosen workflow runs on the project", async () => {
 test("a cost waits for a person, and no second run can start", async () => {
   show([waiting]);
 
-  expect(await screen.findByText(/2 segments \(40 characters\)\. The provider may charge/)).toBeTruthy();
+  expect(await screen.findByText(/2 segments \(40 characters\)\. Expected price: \$0\.001\./)).toBeTruthy();
   expect(await screen.findByRole("button", { name: "Run on this project" })).toHaveProperty("disabled", true);
   expect(posts()).toEqual([]);
 

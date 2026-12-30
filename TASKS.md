@@ -15,7 +15,6 @@ Nothing is planned. The items below wait for a decision or for a need.
 - [ ] OpenAPI description, when an integration needs another language
 - [ ] Export the arrangement itself, as AAF or Final Cut Pro XML, if an agency names its editor
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
-- [ ] Show the expected price, not only the characters, when someone approves speech
 - [ ] Open sign-up, verified email addresses and sign-in without a token. Needs a service that sends email
 - [ ] Pass a workspace on to another owner
 - [ ] Shared cache for rate limits
@@ -24,6 +23,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 ## Done
 
+- [x] Expected price when someone approves speech
 - [x] Choice of language model for each request to the assistant
 - [x] Claude planner, tried with the real API. Its recorded cost matched the Claude Console to the cent
 - [x] TypeScript SDK, kept in the repository, tried against the real backend

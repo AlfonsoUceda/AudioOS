@@ -38,9 +38,11 @@ module Agents
       described = results = nil
       Revisions::Commit.call(project:, author:, operation: "agent.applied", details: { agent_session_id: @session.id }) do
         described, results = @steps.map { perform(_1) }.transpose
-        Usage::Limit.check!(workspace_id: project.workspace_id, costs: @costs) # Only a preview has any.
+        # Applying checks each generation as it is requested.
+        Usage::Limit.check!(workspace_id: project.workspace_id, costs: @costs) if @preview
       end
-      Outcome.new(steps: described, changes: comparison(results) || compare(before), estimate: @estimate,
+      Outcome.new(steps: described, changes: comparison(results) || compare(before),
+                  estimate: @estimate.merge(cost_micros: Usage::Price.total(@costs)),
                   revision_number: (project.head_revision_number unless project.head_revision_number == before),
                   generation_ids: @generation_ids)
     end
@@ -62,7 +64,9 @@ module Agents
       request = { segment:, requester: author, options:, correlation_id: @session.correlation_id }
       return @costs << Generations::Request.check(**request) if @preview
 
-      @generation_ids << Generations::Request.call(**request).generation.id
+      generation = Generations::Request.call(**request).generation
+      @costs << generation.max_cost_micros
+      @generation_ids << generation.id
     end
 
     # Costs nothing and belongs to the same database transaction, so a preview can really run it.

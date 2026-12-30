@@ -426,7 +426,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
     run = call(:get, "/workflow_runs/#{run['id']}")
     approval = run["approval"]
-    assert_equal [ "awaiting_approval", "cost", { "generations" => 1, "characters" => 21 }, [ @segment.id ] ],
+    assert_equal [ "awaiting_approval", "cost", { "generations" => 1, "characters" => 21, "cost_micros" => 0 }, [ @segment.id ] ],
                  [ run["status"], *approval.values_at("kind", "estimate", "segment_ids") ]
     assert_equal [ approval ], call(:get, "/workspaces/#{@workspace.id}/approvals?status=pending")
 

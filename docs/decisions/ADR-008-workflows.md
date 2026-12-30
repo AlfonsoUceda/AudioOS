@@ -28,7 +28,7 @@
 ## Consequences
 
 - The Approval record serves workflows only. The agent keeps its decision on its session. Merge them if a third kind of approval appears.
-- The estimate counts characters, not money, because providers do not publish prices to AudioOS yet.
+- The estimate shows the expected list price, or says that it is unknown. A person who approved a price is asked again if it rises.
 - If one of several segments fails, the others keep their new audio.
 - Each check of a waiting run briefly takes the project's lock.
 - Workflows start only when a person or an API client asks. There are no schedules or triggers.

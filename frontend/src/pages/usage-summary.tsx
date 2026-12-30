@@ -1,11 +1,5 @@
 import type { UsageRow } from "../api/types.ts";
-
-export const money = (micros: number, currency: string) => {
-  const amount = micros / 1_000_000;
-  // Single takes cost fractions of a cent, so do not round those to zero.
-  const digits = amount !== 0 && amount < 0.01 ? { maximumSignificantDigits: 1 } : {};
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, ...digits }).format(amount);
-};
+import { money } from "../money.ts";
 
 const cost = ({ cost_micros, cost_currency }: UsageRow) =>
   cost_micros !== null && cost_currency !== null ? money(cost_micros, cost_currency) : "Unknown";

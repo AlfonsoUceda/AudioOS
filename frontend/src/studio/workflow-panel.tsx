@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useSaveAsset, useWorkflowAction, useWorkflowRuns, useWorkflows } from "../api/queries.ts";
 import type { Project, WorkflowRun, WorkflowStepRun } from "../api/types.ts";
 import { ErrorNote } from "../components.tsx";
+import { priceNote } from "../money.ts";
 import { useCanEdit } from "./permissions.ts";
 import { OPERATIONS } from "./workflow-steps.ts";
 
@@ -139,7 +140,7 @@ function LatestRun({ run, act }: LatestProps) {
       {approval && (
         <p>
           {approval.message}
-          {approval.kind === "cost" && " The provider may charge for this."}
+          {approval.kind === "cost" && ` ${priceNote(approval.estimate)}`}
         </p>
       )}
       {canEdit && (

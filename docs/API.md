@@ -196,7 +196,7 @@ An agent session is one instruction and what came of it. `focus_segment_id` is t
 | `outdated` | The project's content changed after the plan was made. Send the instruction again |
 | `failed` | See `error` |
 
-`changes` has the same shape as a revision comparison. In a preview, the IDs of added segments are provisional. Each step has a `summary` and, when a consequence is easy to miss, a `warning`. `estimate` counts generations and characters; providers do not publish prices to AudioOS yet.
+`changes` has the same shape as a revision comparison. In a preview, the IDs of added segments are provisional. Each step has a `summary` and, when a consequence is easy to miss, a `warning`. `estimate` has `generations`, `characters` and `cost_micros`, the expected price of the speech in millionths of a US dollar. It is null when the price is unknown. If the speech has become more expensive, approving returns 409 `price_increased` and applies nothing.
 
 ## Workflows
 
@@ -248,7 +248,7 @@ Poll `GET /workflow_runs/:id` while `status` is `running`.
 
 Each entry in `steps` has its own `status`, `attempts`, `error` and `output`: `segments` for effects, `generation_ids` for speech, and `render_id`, `revision` and `asset_id` for an export.
 
-An approval has a `kind`. `cost` comes before any speech is generated, with an `estimate` of `generations` and `characters`. `review` comes from `request_approval`. If the project changed since the approval was requested, approving returns 409 `approval_outdated` and the run holds a new approval. A project has one active run at a time.
+An approval has a `kind`. `cost` comes before any speech is generated, with an `estimate` of `generations`, `characters` and `cost_micros`, which is null when the price is unknown. If the price has risen when someone approves, nothing is generated and the run holds a new approval. `review` comes from `request_approval`. If the project changed since the approval was requested, approving returns 409 `approval_outdated` and the run holds a new approval. A project has one active run at a time.
 
 ## Errors
 
@@ -262,6 +262,6 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | 401 | `unauthorized` |
 | 403 | `forbidden`, `person_required`, `invitation_for_someone_else` |
 | 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
-| 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed`, `webhook_disabled` |
+| 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `price_increased`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed`, `webhook_disabled` |
 | 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `subtitles_unavailable`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown`, `too_many_api_keys`, `invalid_expiry`, `too_many_webhooks` |
 | 429 | `rate_limited`, with a `Retry-After` header (per user or API key, and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations, 20 new keys, 20 new or tested webhooks, 20 messages sent again; per API key and minute: 600 requests in total; per address and minute: 20 invitation lookups and uses) |
