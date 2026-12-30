@@ -9,6 +9,7 @@ import {
 } from "../api/queries.ts";
 import type { Project } from "../api/types.ts";
 import { ErrorNote, NameForm } from "../components.tsx";
+import { AgentPanel } from "../studio/agent-panel.tsx";
 import { HistoryPanel } from "../studio/history-panel.tsx";
 import { usePlayer } from "../studio/player.ts";
 import { SpeakersPanel } from "../studio/speakers-panel.tsx";
@@ -71,6 +72,7 @@ function Studio({ project }: { project: Project }) {
       </main>
       <aside className="side">
         <ErrorNote error={speakers.error} />
+        <AgentPanel project={project} speakers={speakers.data ?? []} />
         <SpeakersPanel workspaceId={project.workspace_id} speakers={speakers.data ?? []} />
         <HistoryPanel project={project} />
       </aside>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useComparison, useRestoreRevision, useRevisions } from "../api/queries.ts";
 import type { Comparison, Project, Revision } from "../api/types.ts";
-import { ErrorNote } from "../components.tsx";
+import { ErrorNote, excerpt } from "../components.tsx";
 
 const LABELS: Record<string, string> = {
   "project.created": "Project created",
@@ -13,6 +13,7 @@ const LABELS: Record<string, string> = {
   "segment.effects_changed": "Effects changed",
   "segment.discarded": "Segment removed",
   "generation.completed": "Audio generated",
+  "agent.applied": "Edited by the assistant",
 };
 
 const describe = (revision: Revision) =>
@@ -99,8 +100,6 @@ function RevisionDetail({ project, number, onRestored }: DetailProps) {
     </div>
   );
 }
-
-const excerpt = (text: string) => `“${text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text}”`;
 
 export function describeRestore({ project, tracks, segments }: Comparison) {
   const effects: { key: string; text: string }[] = [];

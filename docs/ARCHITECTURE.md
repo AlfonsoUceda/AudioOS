@@ -74,7 +74,7 @@ A planner has no access to the database and a tool can only reach records of its
 | --- | --- |
 | `api` | HTTP client, resource types, and one TanStack Query hook per operation |
 | `pages` | Sign in, project list, project |
-| `studio` | The editor: tracks, segments, waveform, speakers, history |
+| `studio` | The editor: tracks, segments, waveform, assistant, speakers, history |
 
 - Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one segment sounds at a time.
 - While a generation runs, the project is polled every second.

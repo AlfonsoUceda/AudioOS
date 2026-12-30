@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, downloadAsset } from "./client.ts";
 import type {
+  AgentSession,
   Comparison,
   Project,
   ProjectSummary,
@@ -71,6 +72,14 @@ export const useAssetAudio = (assetId: string) =>
     queryKey: ["asset-audio", assetId],
     queryFn: () => downloadAsset(assetId),
     staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const useAgentSessions = (projectId: string) =>
+  useQuery({
+    queryKey: ["agent-sessions", projectId],
+    queryFn: () => api<AgentSession[]>("GET", `/projects/${projectId}/agent_sessions`),
+    refetchInterval: ({ state }) =>
+      state.data?.some((session) => session.status === "planning") ? 1000 : false,
   });
 
 export function useCreateWorkspace() {
@@ -160,5 +169,34 @@ export function useGenerate(projectId: string) {
       for (const segment of segmentsOf(project).filter(needsAudio)) await requestGeneration(segment.id);
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["project", projectId] }),
+  });
+}
+
+/** Asks the agent for a plan. Waits for unsaved edits first, so the plan is made for the text on screen. */
+export function useAskAgent(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (agent_session: { instruction: string; focus_segment_id: string | null }) => {
+      await Promise.all(pendingChanges);
+      return api<AgentSession>("POST", `/projects/${projectId}/agent_sessions`, { agent_session });
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["agent-sessions", projectId] }),
+  });
+}
+
+export function useDecideOnPlan(projectId: string, sessionId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (decision: "approve" | "reject") => {
+      await Promise.all(pendingChanges);
+      return track(api<AgentSession>("POST", `/agent_sessions/${sessionId}/${decision}`));
+    },
+    // Voices are included because a plan can change them.
+    onSettled: () =>
+      Promise.all(
+        ["agent-sessions", "project", "speakers"].map((key) =>
+          client.invalidateQueries({ queryKey: key === "speakers" ? [key] : [key, projectId] }),
+        ),
+      ),
   });
 }

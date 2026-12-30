@@ -14,7 +14,7 @@ _Updated 2026-12-30_
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, play one or all, and preview and restore revisions.
-- Agent editing through the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it.
+- Agent editing, in the studio and the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it. The assistant can also compare two revisions.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
 ## In progress
