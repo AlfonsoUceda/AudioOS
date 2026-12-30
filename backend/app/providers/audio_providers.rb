@@ -1,6 +1,6 @@
 # Entry point to speech providers. The domain knows providers only by name and capability.
 module AudioProviders
-  ADAPTERS = { "mock" => "AudioProviders::Mock" }.freeze
+  ADAPTERS = { "mock" => "AudioProviders::Mock", "google" => "AudioProviders::Google" }.freeze
 
   class << self
     attr_writer :registry
@@ -10,7 +10,6 @@ module AudioProviders
     end
 
     def fetch(name) = registry.fetch(name)
-    def default_name = registry.default_name
 
     private
 

@@ -9,6 +9,7 @@ module AudioProviders
     def generate_speech(text:, voice_id:, model:, options:) = raise(NotImplementedError)
 
     def default_model = models.first.id
+    def model?(id) = models.any? { _1.id == id }
     def voice?(id) = voices.any? { _1.id == id }
 
     # Checks a request against the model's declared capabilities before anything is queued or
@@ -21,6 +22,9 @@ module AudioProviders
       refuse("unknown_voice", "Voice '#{voice_id}' is no longer available.") unless voice?(voice_id)
       if text.length > spec.max_characters
         refuse("text_too_long", "Model '#{model}' accepts at most #{spec.max_characters} characters.")
+      end
+      if spec.max_bytes && text.bytesize > spec.max_bytes
+        refuse("text_too_long", "Model '#{model}' accepts at most #{spec.max_bytes} bytes, and accented or non-Latin characters take more than one.")
       end
       normalize_options(spec, options.to_h.stringify_keys)
     end

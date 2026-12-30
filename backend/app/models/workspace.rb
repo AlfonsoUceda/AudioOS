@@ -5,6 +5,7 @@ class Workspace < ApplicationRecord
   has_many :speakers
   has_many :assets
   has_many :generations
+  has_many :usage_records
 
   normalizes :name, with: NORMALIZE_NAME
   validates :name, presence: true, length: { maximum: 200 }

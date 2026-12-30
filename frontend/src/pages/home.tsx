@@ -1,8 +1,15 @@
 import { Link, useNavigate } from "react-router";
-import { useCreateProject, useCreateWorkspace, useProjects, useWorkspaces } from "../api/queries.ts";
+import {
+  useCreateProject,
+  useCreateWorkspace,
+  useProjects,
+  useUsage,
+  useWorkspaces,
+} from "../api/queries.ts";
 import type { Workspace } from "../api/types.ts";
 import { ErrorNote, NameForm } from "../components.tsx";
 import { useSession } from "../session.ts";
+import { UsageSummary } from "./usage-summary.tsx";
 
 export function HomePage() {
   const workspaces = useWorkspaces();
@@ -42,6 +49,7 @@ export function HomePage() {
 function WorkspaceSection({ workspace }: { workspace: Workspace }) {
   const projects = useProjects(workspace.id);
   const createProject = useCreateProject(workspace.id);
+  const usage = useUsage(workspace.id);
   const navigate = useNavigate();
 
   return (
@@ -60,6 +68,8 @@ function WorkspaceSection({ workspace }: { workspace: Workspace }) {
           </li>
         ))}
       </ul>
+      <ErrorNote error={usage.error} />
+      {usage.data && <UsageSummary rows={usage.data.rows} />}
       <NameForm
         label="New project"
         action="Create project"

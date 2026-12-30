@@ -37,7 +37,9 @@
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | `localhost`, `5432`, `audioos`, `audioos` | Development and test database |
 | `DATABASE_URL` | none | Overrides the above. Required in production |
 | `SECRET_KEY_BASE` | none | Required in production |
-| `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated. The first is the default |
+| `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated, in order of preference |
+| `GOOGLE_TTS_API_KEY` | none | Required when `google` is enabled. Keep it out of the repository |
+| `GOOGLE_TTS_LANGUAGES` | `en-US,en-GB,es-ES,es-US` | Languages whose Google voices are offered, comma separated |
 | `AGENT_PLANNER` | `rules` | Planner that turns instructions into steps: `rules` or `claude`. `claude` costs money and sends the project's script to Anthropic |
 | `ANTHROPIC_API_KEY` | none | Required by the `claude` planner. Never commit it |
 | `ANTHROPIC_MODEL` | `claude-opus-5-6` | Model used by the `claude` planner |
@@ -51,12 +53,16 @@
 - Change project content only inside `Revisions::Commit`.
 - Refuse a request with `DomainError`. Its code is part of the API, so document it in `API.md`.
 - Start every lookup in a controller from the user's workspaces, and add new routes to the isolation test in `test/requests/api_test.rb`.
-- Tests never call a paid API. Use `ScriptedProvider` to simulate provider behaviour.
+- Tests never call a paid API. Test an adapter against `StubServer`. Use `ScriptedProvider` to simulate provider behaviour, and `OtherProvider` when a test needs two.
 - Record decisions that are costly to reverse as an ADR.
 
 ## Adding an effect
 
 Add it to `AudioProcessing::Effects::ALL` with its parameters and FFmpeg filters. The API and the studio read the catalogue from there. If you change how an existing effect sounds, increase `VERSION`.
+
+## Using Google voices
+
+Enable the Text-to-Speech API in a Google Cloud project, create an API key restricted to it, and start the server with `AUDIO_PROVIDERS=google` and `GOOGLE_TTS_API_KEY`. `script/demo` then uses the first voice it offers. This costs $30 per million characters after Google's monthly free allowance.
 
 ## Adding a provider
 

@@ -2,26 +2,31 @@
 
 ## Next
 
+- [ ] Generate real speech with the Google adapter, once there is a key
 - [ ] Remove unused processed audio and old exports
 
 ## Needs a decision from the product owner
 
-- [ ] First real speech provider, its budget and API key
-- [ ] Language model for the agent, its budget and API key. The `claude` planner is ready to try once there is a key
+- [ ] API key and budget for Google Cloud Text-to-Speech
+- [ ] Anthropic API key and spending limit for the agent's `claude` planner
 
 ## Later
 
+- [ ] Include the agent's language model in usage records
 - [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
 - [ ] Effects on a whole track
-- [ ] Usage records and cost reports
+- [ ] Usage limits per workspace
 - [ ] Shared cache for rate limits
 - [ ] Container image, Cloud Storage service, error tracking, OpenTelemetry
 - [ ] Remove uploaded files that were never recorded as assets
 
 ## Done
 
+- [x] Google Chirp 3 HD adapter, tested offline
+- [x] Usage records and cost reports, in the API and studio
+- [x] Automatic choice of a compatible provider
 - [x] Assistant panel in the studio
 - [x] Effects and export in the studio
 - [x] Agent tools for order, tracks and effects
