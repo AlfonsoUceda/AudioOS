@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { issueToken } from "./backend.ts";
+import { openTool } from "./tools.ts";
 
 test("write a project, generate it, change one line and go back", async ({ page }) => {
   const token = issueToken(`e2e-${Date.now()}@example.com`);
@@ -19,6 +20,7 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("heading", { name: "Harbour radio spot" })).toBeVisible();
 
+  await openTool(page, "Speakers");
   for (const [name, voice] of [
     ["Ana", "Mock-alto"],
     ["Tomás", "Mock-bass"],
@@ -58,10 +60,23 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await page.getByRole("button", { name: "Play project" }).click();
   await expect(timeline.locator(".playhead")).toBeVisible();
   expect(await playheadAt()).toBeLessThan(0);
+  await expect(segments.nth(0)).toHaveAttribute("data-sounding");
   await timeline.getByRole("button", { name: "Play from “Tickets are free on Sunday.”" }).click();
   await expect.poll(playheadAt).toBeGreaterThan(5);
+  await expect(segments.nth(2)).toHaveAttribute("data-sounding");
+  await expect(segments.nth(0)).not.toHaveAttribute("data-sounding");
   await page.screenshot({ path: "test-results/playing.png" });
   await expect(page.getByRole("button", { name: "Play project" })).toBeVisible({ timeout: 10_000 });
+
+  // The space bar does the same, but not while someone writes.
+  await page.getByLabel("New segment text").press("Space");
+  await expect(page.getByRole("button", { name: "Play project" })).toBeVisible();
+  await page.getByLabel("New segment text").fill("");
+  await page.getByRole("heading", { name: "Harbour radio spot" }).click();
+  await page.keyboard.press("Space");
+  await expect(timeline.locator(".playhead")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(timeline.locator(".playhead")).toHaveCount(0);
 
   // One segment plays on its own, and starting another stops it.
   await segments.nth(0).getByRole("button", { name: "Play" }).click();
@@ -84,6 +99,7 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await expect(segments.nth(0).getByText("Audio out of date")).toBeVisible();
 
   // Restore the point where the three original lines had just been generated.
+  await openTool(page, "History");
   const history = page.getByRole("region", { name: "History" });
   await history
     .getByRole("button", { name: /Audio generated/ })
@@ -118,6 +134,7 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await segments.nth(0).getByRole("button", { name: "Move up" }).click();
   await expect(intro.getByLabel("Segment text", { exact: true })).toHaveValue(lines[1] as string);
   await expect(segments).toHaveCount(2);
+  await openTool(page, "Speakers");
   await page.getByLabel("Voice of Ana (mock)").selectOption("mock-tenor");
   await expect(page.getByText("The new voice applies to audio you generate from now on.")).toBeVisible();
   await page.screenshot({ path: "test-results/studio.png", fullPage: true });

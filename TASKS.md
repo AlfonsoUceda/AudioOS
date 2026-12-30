@@ -23,6 +23,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 ## Done
 
+- [x] New interface: script layout, a colour per speaker, tools in tabs, timeline with waveforms, workspace navigation
 - [x] Expected price when someone approves speech
 - [x] Choice of language model for each request to the assistant
 - [x] Claude planner, tried with the real API. Its recorded cost matched the Claude Console to the cent

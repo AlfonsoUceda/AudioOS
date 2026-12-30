@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { useApiKeys, useCreateApiKey, useRevokeApiKey, useWorkspaces } from "../api/queries.ts";
 import type { ApiKey, AssignableRole } from "../api/types.ts";
 import { ConfirmButton, CopyField, ErrorNote } from "../components.tsx";
@@ -17,31 +17,28 @@ export function AppsPage() {
 
   return (
     <>
-      <header className="bar">
-        <Link to="/" className="muted">
-          Projects
-        </Link>
+      <title>{workspace ? `Apps for ${workspace.name}, AudioOS` : "AudioOS"}</title>
+      <header className="page-head">
         <h1>{workspace ? `Apps for ${workspace.name}` : "Apps"}</h1>
+        <p>Connect other software to this workspace, and tell it when something happens.</p>
       </header>
-      <main className="home">
-        <section className="invite" aria-label="API keys">
-          <h2>API keys</h2>
-          <p className="muted">
-            A key lets another app work in this workspace for you. It cannot manage people, limits or keys,
-            and it cannot approve anything.
-          </p>
-          <ErrorNote error={keys.error} />
-          {keys.data && keys.data.length > 0 && (
-            <ul className="people" aria-label="Keys">
-              {keys.data.map((key) => (
-                <KeyRow key={key.id} workspaceId={id} apiKey={key} />
-              ))}
-            </ul>
-          )}
-          {keys.data && <NewKey workspaceId={id} />}
-        </section>
-        <Webhooks workspaceId={id} />
-      </main>
+      <section aria-label="API keys">
+        <h2>API keys</h2>
+        <p className="muted">
+          A key lets another app work in this workspace for you. It cannot manage people, limits or keys, and
+          it cannot approve anything.
+        </p>
+        <ErrorNote error={keys.error} />
+        {keys.data && keys.data.length > 0 && (
+          <ul className="people rows" aria-label="Keys">
+            {keys.data.map((key) => (
+              <KeyRow key={key.id} workspaceId={id} apiKey={key} />
+            ))}
+          </ul>
+        )}
+        {keys.data && <NewKey workspaceId={id} />}
+      </section>
+      <Webhooks workspaceId={id} />
     </>
   );
 }
@@ -56,8 +53,8 @@ function KeyRow({ workspaceId, apiKey }: { workspaceId: string; apiKey: ApiKey }
 
   return (
     <li>
-      <span>{apiKey.name}</span>
-      <span className="muted">{facts.filter(Boolean).join(", ")}</span>
+      <strong>{apiKey.name}</strong>
+      <span className="muted facts">{facts.filter(Boolean).join(", ")}</span>
       <ConfirmButton
         action="Revoke"
         subject={apiKey.name}
@@ -81,7 +78,7 @@ function NewKey({ workspaceId }: { workspaceId: string }) {
   };
 
   return (
-    <>
+    <div className="panel">
       <form onSubmit={submit}>
         <label>
           <span>App name</span>
@@ -115,6 +112,6 @@ function NewKey({ workspaceId }: { workspaceId: string }) {
           </p>
         </>
       )}
-    </>
+    </div>
   );
 }

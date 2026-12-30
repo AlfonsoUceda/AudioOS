@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [react()],
   // The API and its signed file links are reached through the same origin in development.
   server: { proxy: { "/api": api, "/rails": api } },
+  // The page may load fonts only from its own address, so none may be written into the styles.
+  build: { assetsInlineLimit: 0 },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

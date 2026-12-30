@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { issueToken } from "./backend.ts";
+import { openTool } from "./tools.ts";
 
 test("ask for a change, review the plan, apply it and compare versions", async ({ page, request }) => {
   const token = issueToken(`agent-${Date.now()}@example.com`);
@@ -45,10 +46,12 @@ test("ask for a change, review the plan, apply it and compare versions", async (
   await expect(texts).toHaveCount(3);
   await expect(texts.first()).toHaveValue("The harbour opens on Monday.");
   await expect(page.getByText("Up to date")).toHaveCount(1, { timeout: 20_000 });
+  await openTool(page, "History");
   await expect(
     page.getByRole("region", { name: "History" }).getByText("Edited by the assistant"),
   ).toBeVisible();
 
+  await openTool(page, "Assistant");
   await ask("Compare revisions 4 and 5");
   await expect(assistant.getByText("Answered")).toBeVisible({ timeout: 15_000 });
   await expect(assistant.getByRole("list", { name: "Changes" })).toContainText("See you there.");
@@ -65,6 +68,7 @@ test("ask for a change, review the plan, apply it and compare versions", async (
   await ask("Export as MP3");
   await expect(assistant.getByText("Export the project as MP3")).toBeVisible({ timeout: 15_000 });
   await assistant.getByRole("button", { name: "Apply" }).click();
+  await openTool(page, "Export");
   await expect(
     page.getByRole("list", { name: "Exports" }).getByRole("button", { name: "Download" }),
   ).toBeVisible({

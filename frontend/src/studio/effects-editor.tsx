@@ -1,7 +1,8 @@
+import { ArrowUp, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useEffectCatalogue, useSetEffects } from "../api/queries.ts";
 import type { Effect, EffectDefinition, EffectTarget } from "../api/types.ts";
-import { ErrorNote } from "../components.tsx";
+import { ErrorNote, IconButton } from "../components.tsx";
 
 const LABELS: Record<string, string> = {
   gain: "Volume",
@@ -66,24 +67,20 @@ export function EffectList({ target, effects, onChange: change }: EffectListProp
               )}
             </div>
             <div className="actions">
-              <button
-                type="button"
-                className="quiet"
-                disabled={index === 0}
-                aria-label={`Apply ${label(effect.type)} earlier`}
+              <IconButton
+                label={`Apply ${label(effect.type)} earlier`}
                 title="Apply earlier"
+                disabled={index === 0}
                 onClick={() => change(replaced(effects, index).toSpliced(index - 1, 0, effect))}
               >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                aria-label={`Remove ${label(effect.type)}`}
+                <ArrowUp size={16} />
+              </IconButton>
+              <IconButton
+                label={`Remove ${label(effect.type)}`}
                 onClick={() => change(replaced(effects, index))}
               >
-                Remove
-              </button>
+                <X size={16} />
+              </IconButton>
             </div>
           </li>
         ))}

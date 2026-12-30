@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { ApiError } from "./api/client.ts";
 import { AppsPage } from "./pages/apps.tsx";
-import { HomePage } from "./pages/home.tsx";
+import { HomePage, WorkspacePage } from "./pages/home.tsx";
 import { JoinPage } from "./pages/join.tsx";
 import { PeoplePage } from "./pages/people.tsx";
 import { ProjectPage } from "./pages/project.tsx";
+import { Shell } from "./pages/shell.tsx";
 import { SignInPage } from "./pages/sign-in.tsx";
 import { WorkflowsPage } from "./pages/workflows.tsx";
 import { useSession } from "./session.ts";
@@ -41,9 +42,12 @@ export function App() {
           {token ? (
             <>
               <Route path="/projects/:id" element={<ProjectPage />} />
-              <Route path="/workspaces/:id/workflows" element={<WorkflowsPage />} />
-              <Route path="/workspaces/:id/apps" element={<AppsPage />} />
-              <Route path="/workspaces/:id/people" element={<PeoplePage />} />
+              <Route path="/workspaces/:id" element={<Shell />}>
+                <Route index element={<WorkspacePage />} />
+                <Route path="workflows" element={<WorkflowsPage />} />
+                <Route path="apps" element={<AppsPage />} />
+                <Route path="people" element={<PeoplePage />} />
+              </Route>
               <Route path="*" element={<HomePage />} />
             </>
           ) : (

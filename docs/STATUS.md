@@ -25,6 +25,7 @@ _Updated 2026-12-30_
 - A read-only studio for viewers: they can listen, compare versions and download exports.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
+- A studio laid out as a script with a colour per speaker, tools in tabs, and a timeline with waveforms and zoom, in light and dark. The line being spoken is highlighted during playback.
 - Effects in the studio: add, adjust, reorder and remove them, and compare with the original. Export panel with format, gap, loudness and download.
 - Agent editing, in the studio and the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it. The assistant can also compare two revisions.
 - One container image for the API, the worker and the studio, started and tried on every pull request.
@@ -67,6 +68,7 @@ Nothing.
 - [ADR-012 API keys](decisions/ADR-012-api-keys.md)
 - [ADR-013 Webhooks](decisions/ADR-013-webhooks.md)
 - [ADR-014 SDK](decisions/ADR-014-sdk.md)
+- [ADR-015 Interface](decisions/ADR-015-interface.md)
 
 ## Next priorities
 

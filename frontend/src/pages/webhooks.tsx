@@ -36,7 +36,7 @@ export function Webhooks({ workspaceId }: { workspaceId: string }) {
   const webhooks = useWebhooks(workspaceId);
 
   return (
-    <section className="invite" aria-label="Webhooks">
+    <section aria-label="Webhooks">
       <h2>Webhooks</h2>
       <p className="muted">
         AudioOS sends a message to an app's web address when something happens here, so the app need not keep
@@ -44,7 +44,7 @@ export function Webhooks({ workspaceId }: { workspaceId: string }) {
       </p>
       <ErrorNote error={webhooks.error} />
       {webhooks.data && webhooks.data.length > 0 && (
-        <ul className="people" aria-label="Addresses">
+        <ul className="people rows" aria-label="Addresses">
           {webhooks.data.map((webhook) => (
             <WebhookRow key={webhook.id} workspaceId={workspaceId} webhook={webhook} />
           ))}
@@ -64,9 +64,8 @@ function WebhookRow({ workspaceId, webhook }: { workspaceId: string; webhook: We
 
   return (
     <li>
-      <span>
-        {webhook.url}
-        <br />
+      <span className="person">
+        <strong>{webhook.url}</strong>
         <span className="muted">
           {webhook.disabled_reason
             ? SWITCHED_OFF[webhook.disabled_reason]
@@ -102,7 +101,7 @@ function WebhookRow({ workspaceId, webhook }: { workspaceId: string; webhook: We
         <summary className="muted">Latest messages</summary>
         <ErrorNote error={deliveries.error} />
         {deliveries.data?.length === 0 && <p className="muted">Nothing sent yet.</p>}
-        <ul className="people" aria-label="Messages">
+        <ul className="people rows" aria-label="Messages">
           {deliveries.data?.map((delivery) => (
             <DeliveryRow
               key={delivery.id}
@@ -168,7 +167,7 @@ function NewWebhook({ workspaceId }: { workspaceId: string }) {
   };
 
   return (
-    <>
+    <div className="panel">
       <form onSubmit={submit}>
         <label>
           <span>Web address</span>
@@ -210,6 +209,6 @@ function NewWebhook({ workspaceId }: { workspaceId: string }) {
           </p>
         </>
       )}
-    </>
+    </div>
   );
 }

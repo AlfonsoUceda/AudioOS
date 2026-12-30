@@ -3,6 +3,7 @@ import { useCreateSpeaker, useMapVoice, useProviders } from "../api/queries.ts";
 import type { Provider, Speaker } from "../api/types.ts";
 import { ErrorNote, NameForm } from "../components.tsx";
 import { useCanEdit } from "./permissions.ts";
+import { SpeakerName } from "./speaker-select.tsx";
 
 export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; speakers: Speaker[] }) {
   const providers = useProviders();
@@ -22,10 +23,13 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
   return (
     <section aria-label="Speakers">
       <h2>Speakers</h2>
+      {speakers.length === 0 && (
+        <p className="muted">A speaker is a voice you can use in every project of this workspace.</p>
+      )}
       <ul className="speakers">
         {speakers.map((speaker) => (
           <li key={speaker.id}>
-            <span>{speaker.name}</span>
+            <SpeakerName speakers={speakers} id={speaker.id} />
             {canEdit &&
               providers.data?.map((provider) => (
                 <select
@@ -57,6 +61,7 @@ export function SpeakersPanel({ workspaceId, speakers }: { workspaceId: string; 
         <NameForm
           label="New speaker"
           action="Add speaker"
+          placeholder="Such as Ana"
           pending={create.isPending || !selected}
           error={create.error}
           onSubmit={(name) =>

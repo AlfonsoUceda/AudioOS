@@ -1,9 +1,11 @@
+import { Trash2 } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { useSaveWorkflow } from "../api/queries.ts";
 import type { ExportFormat, Selection, Speaker, Workflow, WorkflowFact, WorkflowStep } from "../api/types.ts";
-import { ErrorNote, MoveButtons } from "../components.tsx";
+import { ErrorNote, IconButton, MoveButtons } from "../components.tsx";
 import { EffectList } from "./effects-editor.tsx";
 import { FilesField, LOUDNESS } from "./export-panel.tsx";
+import { StepIcon } from "./step-icon.tsx";
 import { FACTS, newStep, OPERATIONS, starterSteps } from "./workflow-steps.ts";
 
 interface EditorProps {
@@ -43,6 +45,7 @@ export function WorkflowEditor({ workspaceId, workflow, speakers, onClose }: Edi
           <li key={key} className="workflow-step" aria-label={`Step ${index + 1}`}>
             <div className="workflow-step-head">
               <strong>
+                <StepIcon operation={step.operation} />
                 {index + 1}. {OPERATIONS[step.operation]}
               </strong>
               <span>
@@ -52,13 +55,9 @@ export function WorkflowEditor({ workspaceId, workflow, speakers, onClose }: Edi
                   disabled={false}
                   onMove={(to) => move(index, to)}
                 />
-                <button
-                  type="button"
-                  className="quiet"
-                  onClick={() => setItems((list) => list.toSpliced(index, 1))}
-                >
-                  Remove
-                </button>
+                <IconButton label="Remove step" onClick={() => setItems((list) => list.toSpliced(index, 1))}>
+                  <Trash2 size={16} />
+                </IconButton>
               </span>
             </div>
             <StepFields

@@ -95,8 +95,9 @@ The `webhooks` queue has a worker process of its own, so a slow receiver cannot 
 | Directory | Responsibility |
 | --- | --- |
 | `api` | HTTP client, resource types, and one TanStack Query hook per operation |
-| `pages` | Sign in, join, project list, project, workflows, people, apps |
-| `studio` | The editor: tracks, segments, waveform, assistant, workflows, speakers, history |
+| `pages` | Sign in, join, the workspace frame, project list, project, workflows, people, apps |
+| `styles` | Design tokens and shared elements, workspace pages, studio. See [ADR-015](decisions/ADR-015-interface.md) |
+| `studio` | The editor: script, tools (assistant, speakers, workflows, export, history), playback and timeline |
 
 - Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one thing sounds at a time.
 - While a generation runs, the project is polled every second.

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useAcceptInvitation, useInvitationOffer } from "../api/queries.ts";
 import { CopyField, ErrorNote, NameForm } from "../components.tsx";
 import { useSession } from "../session.ts";
+import { EntryPage } from "./entry.tsx";
 import { ROLES } from "./people.tsx";
 import { SignInForm } from "./sign-in.tsx";
 
@@ -20,7 +21,7 @@ export function JoinPage() {
 
   if (newToken)
     return (
-      <main className="sign-in">
+      <EntryPage>
         <h1>You're in</h1>
         <p>
           This is your token to sign in with. Save it now, for example in a password manager. It works like a
@@ -37,11 +38,12 @@ export function JoinPage() {
         >
           I saved it, open the studio
         </button>
-      </main>
+      </EntryPage>
     );
 
   return (
-    <main className="sign-in">
+    <EntryPage>
+      <title>{offer.data ? `Join ${offer.data.workspace_name}, AudioOS` : "AudioOS"}</title>
       <h1>{offer.data ? `Join ${offer.data.workspace_name}` : "AudioOS"}</h1>
       <ErrorNote error={offer.error} />
       {offer.data && (
@@ -73,6 +75,7 @@ export function JoinPage() {
             <NameForm
               label="Your name"
               action="Join"
+              primary
               pending={accept.isPending}
               error={accept.error}
               onSubmit={async (name) => setNewToken((await accept.mutateAsync(name)).token)}
@@ -80,6 +83,6 @@ export function JoinPage() {
           )}
         </>
       )}
-    </main>
+    </EntryPage>
   );
 }

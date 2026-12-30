@@ -1,19 +1,24 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { verifyToken } from "../api/client.ts";
+import { Mark } from "../brand.tsx";
 import { ErrorNote } from "../components.tsx";
 import { useSession } from "../session.ts";
+import { EntryPage } from "./entry.tsx";
 
 export function SignInPage() {
   return (
-    <main className="sign-in">
+    <EntryPage>
+      <title>Sign in, AudioOS</title>
+      <Mark size={32} />
       <h1>AudioOS</h1>
+      <p>Write, voice and edit audio projects line by line.</p>
       <SignInForm />
       <p className="muted">
         Use the token you got when you joined. It is forgotten when you close this tab. Whoever runs AudioOS
         can make a new one with <code>bin/rails audioos:issue_token</code>.
       </p>
-    </main>
+    </EntryPage>
   );
 }
 

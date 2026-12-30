@@ -82,6 +82,7 @@ export interface Voice {
 export interface Speaker {
   id: string;
   name: string;
+  created_at: string;
   voices: Voice[];
 }
 

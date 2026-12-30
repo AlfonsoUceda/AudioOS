@@ -1,17 +1,70 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { ArrowDown, ArrowUp, CircleAlert, X } from "lucide-react";
+import {
+  type ButtonHTMLAttributes,
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 export const ErrorNote = ({ error }: { error: Error | null }) =>
   error && (
     <p className="error" role="alert">
+      <CircleAlert size={15} aria-hidden="true" />
       {error.message}
     </p>
   );
+
+interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** What the button does. Shown on hover, and read aloud. */
+  label: string;
+  children: ReactNode;
+}
+
+export const IconButton = ({ label, children, ...props }: IconButtonProps) => (
+  <button type="button" className="quiet icon" aria-label={label} title={label} {...props}>
+    {children}
+  </button>
+);
+
+/** Opens over the page while it is mounted. The browser keeps the focus inside, and closes it with Escape. */
+export function Dialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+
+  return (
+    <dialog ref={dialog} aria-label={title} onCancel={onClose}>
+      <div className="dialog-head">
+        <h2>{title}</h2>
+        <IconButton label="Close" onClick={onClose}>
+          <X size={18} />
+        </IconButton>
+      </div>
+      {children}
+    </dialog>
+  );
+}
 
 export const excerpt = (text: string) => `“${text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text}”`;
 
 interface NameFormProps {
   label: string;
   action: string;
+  placeholder?: string;
+  primary?: boolean;
   pending: boolean;
   error: Error | null;
   onSubmit: (name: string) => Promise<unknown>;
@@ -19,7 +72,16 @@ interface NameFormProps {
 }
 
 /** A one-field form that clears itself once the name is accepted. */
-export function NameForm({ label, action, pending, error, onSubmit, children }: NameFormProps) {
+export function NameForm({
+  label,
+  action,
+  placeholder,
+  primary = false,
+  pending,
+  error,
+  onSubmit,
+  children,
+}: NameFormProps) {
   const [name, setName] = useState("");
 
   const submit = (event: FormEvent) => {
@@ -34,10 +96,17 @@ export function NameForm({ label, action, pending, error, onSubmit, children }: 
     <form className="name-form" onSubmit={submit}>
       <label>
         <span>{label}</span>
-        <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} />
+        <input
+          value={name}
+          placeholder={placeholder}
+          onChange={(event) => setName(event.target.value)}
+          autoComplete="off"
+          required
+          maxLength={200}
+        />
       </label>
       {children}
-      <button type="submit" disabled={pending}>
+      <button type="submit" className={primary ? "primary" : undefined} disabled={pending}>
         {action}
       </button>
       <ErrorNote error={error} />
@@ -55,24 +124,20 @@ interface MoveButtonsProps<Destination> {
 export function MoveButtons<Destination>({ up, down, disabled, onMove }: MoveButtonsProps<Destination>) {
   return (
     <span className="move">
-      <button
-        type="button"
-        className="quiet"
-        aria-label="Move up"
+      <IconButton
+        label="Move up"
         disabled={disabled || up === null}
         onClick={() => up !== null && onMove(up)}
       >
-        ↑
-      </button>
-      <button
-        type="button"
-        className="quiet"
-        aria-label="Move down"
+        <ArrowUp size={16} />
+      </IconButton>
+      <IconButton
+        label="Move down"
         disabled={disabled || down === null}
         onClick={() => down !== null && onMove(down)}
       >
-        ↓
-      </button>
+        <ArrowDown size={16} />
+      </IconButton>
     </span>
   );
 }

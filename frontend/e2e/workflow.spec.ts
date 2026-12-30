@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { issueToken } from "./backend.ts";
+import { openTool } from "./tools.ts";
 
 test("build a workflow, run it, approve each stop and download the file", async ({ page, request }) => {
   const token = issueToken(`workflow-${Date.now()}@example.com`);
@@ -43,6 +44,7 @@ test("build a workflow, run it, approve each stop and download the file", async 
 
   await page.getByRole("link", { name: "Projects" }).click();
   await page.getByRole("link", { name: /Harbour spot/ }).click();
+  await openTool(page, "Workflows");
   const panel = page.getByRole("region", { name: "Workflows" });
   await panel.getByRole("button", { name: "Run on this project" }).click();
   await expect(

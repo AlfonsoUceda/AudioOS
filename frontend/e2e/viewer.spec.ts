@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addMember, issueToken } from "./backend.ts";
+import { openTool } from "./tools.ts";
 
 test("a viewer can listen and look, but sees no editing controls", async ({ page, request }) => {
   const stamp = Date.now();
@@ -35,12 +36,19 @@ test("a viewer can listen and look, but sees no editing controls", async ({ page
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
   await page.getByRole("button", { name: "Takes" }).click();
   await expect(page.getByText("In use")).toBeVisible();
+  await openTool(page, "History");
   await page
     .getByRole("region", { name: "History" })
     .getByRole("button", { name: /Segment added/ })
     .click();
   await expect(page.getByText("Restoring this revision would:")).toBeVisible();
   await page.screenshot({ path: "test-results/viewer.png", fullPage: true });
+
+  // The address remembers the open tool, and the arrow keys move between tools.
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "History" }).press("ArrowLeft");
+  await expect(page.getByRole("region", { name: "Export" })).toBeVisible();
 
   // Nothing left on the page types, chooses or changes anything.
   await expect(page.locator("input, textarea, select")).toHaveCount(0);
