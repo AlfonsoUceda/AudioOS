@@ -18,6 +18,13 @@
 
 `mock` renders one tone per word as a valid WAV file. It exercises the whole flow offline and at no cost. It is not evidence that any real provider works, and it is off by default in production.
 
+## Google provider
+
+- `google` calls the REST API directly with an API key. One request type does not justify a client library. On Google Cloud, a service account would avoid a stored key, so revisit this before deploying.
+- The catalogue is written in the adapter, because Google documents fixed voices and languages. `GOOGLE_TTS_LANGUAGES` limits it, since all combinations make over 1,500 voices.
+- Cost is the list price per character, because the API does not report it.
+- Text over 5,000 bytes is refused rather than split, because joining separately generated audio can be audible.
+
 ## Consequences
 
 - The interface has been shaped without a real provider, so expect adjustments when the first one arrives, especially for streaming and webhook-based results.

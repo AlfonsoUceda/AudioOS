@@ -18,7 +18,7 @@ export interface Speaker {
 
 export interface Provider {
   name: string;
-  voices: { id: string; name: string }[];
+  voices: { id: string; name: string; language: string | null }[];
 }
 
 export interface Effect {

@@ -22,8 +22,11 @@ end
 def api(verb, path, body = nil, headers = {}) = JSON.parse(request(verb, "/api/v1#{path}", body, headers).body)["data"]
 
 workspace = api("post", "/workspaces", { workspace: { name: "Demo studio" } })
+provider = api("get", "/providers").first || abort("No provider is enabled.")
+voice = provider["voices"].first
+puts "Using #{voice['id']} from #{provider['name']}"
 speaker = api("post", "/workspaces/#{workspace['id']}/speakers",
-              { speaker: { name: "Narrator", voices: [ { provider: "mock", voice_id: "mock-alto" } ] } })
+              { speaker: { name: "Narrator", voices: [ { provider: provider["name"], voice_id: voice["id"] } ] } })
 project = api("post", "/workspaces/#{workspace['id']}/projects", { project: { name: "Demo spot" } })
 track = api("post", "/projects/#{project['id']}/tracks", { track: { name: "Voice" } })
 segment = api("post", "/tracks/#{track['id']}/segments",

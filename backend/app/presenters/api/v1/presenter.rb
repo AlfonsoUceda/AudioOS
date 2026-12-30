@@ -95,6 +95,7 @@ module Api
           name:,
           models: adapter.models.map { |model|
             { id: model.id, operations: model.operations, max_characters: model.max_characters,
+              max_bytes: model.max_bytes,
               options: model.options.transform_values { |rule|
                 { default: rule[:default], min: rule[:range].min, max: rule[:range].max }
               } }
