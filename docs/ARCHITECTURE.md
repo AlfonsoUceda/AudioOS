@@ -71,6 +71,15 @@ A render depends only on its revision and settings, so it can be repeated after 
 
 A planner has no access to the database and a tool can only reach records of its own project and workspace. See [ADR-007](decisions/ADR-007-agent-editing.md).
 
+## Running a workflow
+
+1. `Workflows::Start` copies the workflow's steps into a `WorkflowRun` and queues a job.
+2. `Workflows::Advance` performs steps until one has to wait. An operation returns `done`, `waiting`, `failed` or `needs_approval`.
+3. While a generation or export runs, the run looks again every 2 to 30 seconds.
+4. When a person must decide, the run stops until `Workflows::Decide` records the answer, which also continues the run.
+
+Generating speech always needs approval. See [ADR-008](decisions/ADR-008-workflows.md).
+
 ## Studio (`frontend/src`)
 
 | Directory | Responsibility |
@@ -97,7 +106,7 @@ A planner has no access to the database and a tool can only reach records of its
 
 ## Observability
 
-Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` and `audioos.render.*` events carry processing time, attempt and file size. OpenTelemetry export and error tracking are not set up yet.
+Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` and `audioos.render.*` events carry processing time, attempt and file size. `audioos.workflow_run.*`, `audioos.workflow_step.*` and `audioos.approval.*` events follow workflows. OpenTelemetry export and error tracking are not set up yet.
 
 ## Intended production shape
 

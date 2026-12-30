@@ -80,3 +80,7 @@ Subclass `AudioProviders::Base`, declare models and voices, return a `Speech`, e
 
 - **A tool:** subclass `AgentTools::Base`, call one domain operation, and add it to `AgentTools.all`. Look records up only through the `Run` it receives.
 - **A planner:** subclass `AgentPlanners::Base`, return a `Plan`, enforce network timeouts, and raise `AgentPlanners::Error` for failures. Then add it to `AgentPlanners::ADAPTERS`. `AgentTools::Base#input_schema` gives the JSON Schema a language model needs. Tests use `ScriptedPlanner`.
+
+## Adding a workflow operation
+
+Subclass `WorkflowOperations::Base` and add it to `WorkflowOperations.all`. `normalize` checks the params. `start` calls domain operations and returns an `Outcome`, without calling anything outside the database. If it can cost money, return `needs_approval` with the exact scope, implement `covered?`, and leave `repeatable?` false.

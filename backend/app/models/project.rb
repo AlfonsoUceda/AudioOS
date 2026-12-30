@@ -4,6 +4,7 @@ class Project < ApplicationRecord
   has_many :tracks, -> { kept.order(:position, :id) }
   has_many :revisions, class_name: "ProjectRevision"
   has_many :agent_sessions
+  has_many :workflow_runs
 
   normalizes :name, with: NORMALIZE_NAME
   normalizes :description, with: NORMALIZE_TEXT
