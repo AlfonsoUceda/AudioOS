@@ -1,0 +1,164 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, downloadAsset } from "./client.ts";
+import type {
+  Comparison,
+  Project,
+  ProjectSummary,
+  Provider,
+  Revision,
+  Segment,
+  Speaker,
+  Track,
+  Voice,
+  Workspace,
+} from "./types.ts";
+
+export const isRunning = (segment: Segment) =>
+  segment.latest_generation?.status === "queued" || segment.latest_generation?.status === "processing";
+
+export const segmentsOf = (project: Project) => project.tracks.flatMap((track) => track.segments);
+
+export const needsAudio = (segment: Segment) =>
+  segment.audio_status !== "current" && segment.speaker_id !== null && !isRunning(segment);
+
+export const useWorkspaces = () =>
+  useQuery({ queryKey: ["workspaces"], queryFn: () => api<Workspace[]>("GET", "/workspaces?per_page=100") });
+
+export const useProjects = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["projects", workspaceId],
+    queryFn: () => api<ProjectSummary[]>("GET", `/workspaces/${workspaceId}/projects?per_page=100`),
+  });
+
+export const useProject = (id: string) =>
+  useQuery({
+    queryKey: ["project", id],
+    queryFn: () => api<Project>("GET", `/projects/${id}`),
+    refetchInterval: ({ state }) => (state.data && segmentsOf(state.data).some(isRunning) ? 1000 : false),
+  });
+
+export const useSpeakers = (workspaceId: string) =>
+  useQuery({
+    queryKey: ["speakers", workspaceId],
+    queryFn: () => api<Speaker[]>("GET", `/workspaces/${workspaceId}/speakers?per_page=100`),
+  });
+
+export const useProviders = () =>
+  useQuery({
+    queryKey: ["providers"],
+    queryFn: () => api<Provider[]>("GET", "/providers"),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+// The project's revision number is part of the key, so history refreshes after every change.
+export const useRevisions = (project: Project) =>
+  useQuery({
+    queryKey: ["revisions", project.id, project.revision],
+    queryFn: () => api<Revision[]>("GET", `/projects/${project.id}/revisions?per_page=100`),
+    placeholderData: (previous) => previous,
+  });
+
+export const useComparison = (projectId: string, from: number, to: number) =>
+  useQuery({
+    queryKey: ["comparison", projectId, from, to],
+    queryFn: () => api<Comparison>("GET", `/projects/${projectId}/revisions/compare?from=${from}&to=${to}`),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+// Assets never change, so one download is enough.
+export const useAssetAudio = (assetId: string) =>
+  useQuery({
+    queryKey: ["asset-audio", assetId],
+    queryFn: () => downloadAsset(assetId),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export function useCreateWorkspace() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api<Workspace>("POST", "/workspaces", { workspace: { name } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["workspaces"] }),
+  });
+}
+
+export function useCreateProject(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      api<ProjectSummary>("POST", `/workspaces/${workspaceId}/projects`, { project: { name } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["projects", workspaceId] }),
+  });
+}
+
+export function useCreateSpeaker(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (speaker: { name: string; voices: Voice[] }) =>
+      api<Speaker>("POST", `/workspaces/${workspaceId}/speakers`, { speaker }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["speakers", workspaceId] }),
+  });
+}
+
+// Changes still on their way to the server. See useGenerate.
+const pendingChanges = new Set<Promise<unknown>>();
+
+function track<T>(change: Promise<T>): Promise<T> {
+  pendingChanges.add(change);
+  const forget = () => pendingChanges.delete(change);
+  change.then(forget, forget);
+  return change;
+}
+
+// Every change to a project's content reloads it, because each one creates a revision.
+function useProjectChange<Input, Output>(projectId: string, change: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input) => track(change(input)),
+    onSettled: () => client.invalidateQueries({ queryKey: ["project", projectId] }),
+  });
+}
+
+export const useCreateTrack = (projectId: string) =>
+  useProjectChange(projectId, (name: string) =>
+    api<Track>("POST", `/projects/${projectId}/tracks`, { track: { name } }),
+  );
+
+export const useCreateSegment = (projectId: string, trackId: string) =>
+  useProjectChange(projectId, (segment: { text: string; speaker_id: string | null }) =>
+    api<Segment>("POST", `/tracks/${trackId}/segments`, { segment }),
+  );
+
+export const useUpdateSegment = (projectId: string, id: string) =>
+  useProjectChange(projectId, (segment: { text?: string; speaker_id?: string | null }) =>
+    api<Segment>("PATCH", `/segments/${id}`, { segment }),
+  );
+
+export const useDiscardSegment = (projectId: string, id: string) =>
+  useProjectChange(projectId, () => api<void>("DELETE", `/segments/${id}`));
+
+export const useRestoreRevision = (projectId: string) =>
+  useProjectChange(projectId, (number: number) =>
+    api<Project>("POST", `/projects/${projectId}/revisions/${number}/restore`),
+  );
+
+const requestGeneration = (segmentId: string) =>
+  api("POST", `/segments/${segmentId}/generations`, undefined, { "Idempotency-Key": crypto.randomUUID() });
+
+/**
+ * Generates one segment, or every segment that needs audio when no id is given.
+ * Clicking a button also saves the text field that loses focus, so wait for that save first;
+ * otherwise the audio would be made from the old text.
+ */
+export function useGenerate(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (segmentId?: string) => {
+      await Promise.all(pendingChanges);
+      if (segmentId) return requestGeneration(segmentId);
+
+      const project = await api<Project>("GET", `/projects/${projectId}`);
+      for (const segment of segmentsOf(project).filter(needsAudio)) await requestGeneration(segment.id);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["project", projectId] }),
+  });
+}

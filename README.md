@@ -2,11 +2,11 @@
 
 An AI-native audio production platform. Projects hold text, speakers, generated audio and revisions as one coherent, editable structure, so one line can change without redoing the whole recording.
 
-The backend's first slice works: create a project, generate audio per segment, download it, compare and restore revisions. The only speech provider so far is an offline mock that makes tones, not speech. See [docs/STATUS.md](docs/STATUS.md).
+The first version of the studio works: write a project line by line, generate and play each segment, change one line without redoing the rest, and go back to any earlier revision. Everything is also available through the API. The only speech provider so far is an offline mock that makes tones, not speech. See [docs/STATUS.md](docs/STATUS.md).
 
 ## Start
 
-You need Ruby 3.4.13, FFmpeg (for `ffprobe`) and PostgreSQL 16, or Docker for the database.
+You need Ruby 3.4.13, Node.js 24, FFmpeg (for `ffprobe`) and PostgreSQL 16, or Docker for the database.
 
 ```sh
 docker compose up -d
@@ -19,9 +19,13 @@ In a second terminal:
 
 ```sh
 cd backend
-export AUDIOOS_TOKEN=$(EMAIL=you@example.com NAME="Your name" bin/rails audioos:issue_token)
-script/demo
+EMAIL=you@example.com NAME="Your name" bin/rails audioos:issue_token
+cd ../frontend
+npm ci
+npm run dev
 ```
+
+Open http://localhost:5173 and sign in with the token that was printed.
 
 ## Documentation
 

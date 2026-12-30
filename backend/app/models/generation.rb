@@ -14,5 +14,11 @@ class Generation < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   STATUSES.each { |name| define_method(:"#{name}?") { status == name } }
 
+  # { segment_id => most recent generation }
+  def self.latest_by_segment(segment_ids)
+    where(segment_id: segment_ids).select("DISTINCT ON (segment_id) generations.*")
+      .order(:segment_id, created_at: :desc, id: :desc).index_by(&:segment_id)
+  end
+
   def made_from?(segment) = text == segment.text && speaker_id == segment.speaker_id
 end

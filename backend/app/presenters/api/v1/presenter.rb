@@ -18,21 +18,32 @@ module Api
 
       def project_with_content(record)
         tracks = record.tracks.preload(segments: :current_generation)
-        project(record).merge(tracks: tracks.map { |item| track(item).merge(segments: item.segments.map { segment(_1) }) })
+        latest = Generation.latest_by_segment(tracks.flat_map { |item| item.segments.map(&:id) })
+        project(record).merge(tracks: tracks.map { |item|
+          track(item).merge(segments: item.segments.map { segment(_1, latest_generation: latest[_1.id]) })
+        })
       end
 
       def track(record) = record.slice(:id, :project_id, :name, :position)
 
-      def segment(record)
+      # latest_generation is the most recent attempt, which may be running, failed or not in use.
+      def segment(record, latest_generation: Generation.latest_by_segment([ record.id ])[record.id])
         record.slice(:id, :track_id, :position, :text, :speaker_id, :audio_status, :current_generation_id)
-              .merge(asset_id: record.current_generation&.asset_id)
+              .merge(asset_id: record.current_generation&.asset_id,
+                     latest_generation: latest_generation && attempt(latest_generation))
       end
 
       def generation(record)
         record.slice(:id, :segment_id, :speaker_id, :status, :text, :provider, :model, :model_version, :voice_id,
                      :options, :attempts, :asset_id, :cost_micros, :cost_currency, :provider_latency_ms,
                      :created_at, :started_at, :finished_at)
-              .merge(error: record.error_code && { code: record.error_code, message: record.error_message })
+              .merge(error: generation_error(record))
+      end
+
+      def attempt(record) = record.slice(:id, :status).merge(error: generation_error(record))
+
+      def generation_error(record)
+        { code: record.error_code, message: record.error_message } if record.error_code
       end
 
       def asset(record)

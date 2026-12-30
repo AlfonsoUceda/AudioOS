@@ -1,6 +1,6 @@
 # Architecture
 
-A Rails 8.1 modular monolith (API only) on PostgreSQL. The React studio will live in `frontend/` from Phase 2. [ADR-001](decisions/ADR-001-architecture.md) explains the choices.
+A Rails 8.1 modular monolith (API only) on PostgreSQL. The studio in `frontend/` is a separate React application that uses only the public API. [ADR-001](decisions/ADR-001-architecture.md) explains the choices.
 
 ```
 HTTP -> controllers -> operations -> models -> PostgreSQL
@@ -42,6 +42,19 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 | Text or speaker changed while running | Audio kept in the history, not selected |
 | Older take finishes after a newer one | Audio kept, the newer take stays selected |
 
+## Studio (`frontend/src`)
+
+| Directory | Responsibility |
+| --- | --- |
+| `api` | HTTP client, resource types, and one TanStack Query hook per operation |
+| `pages` | Sign in, project list, project |
+| `studio` | The editor: tracks, segments, waveform, speakers, history |
+
+- Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one segment sounds at a time.
+- While a generation runs, the project is polled every second.
+- Generating waits for unsaved edits first, so audio is never made from the previous text.
+- Audio is downloaded once per asset and played with wavesurfer.js. In production the storage bucket must allow the studio's origin through CORS.
+
 ## Security
 
 - Bearer tokens, stored as SHA-256 digests, can expire or be revoked.
@@ -49,6 +62,7 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 - Owners and editors can write. Viewers can only read.
 - Audio is private. Downloads redirect to a signed URL that expires after 5 minutes. Rails' default Active Storage routes are disabled.
 - Segment text and credentials are filtered from request logs. SQL logging, which includes text, is on only in development.
+- The studio keeps the token in the browser tab's session storage. This suits development; real sign-in is still to be designed.
 - Secrets come from environment variables. The repository holds none.
 
 ## Observability
