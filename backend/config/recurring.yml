@@ -11,6 +11,10 @@ default: &default
   wake_workflow_runs:
     class: Workflows::WakeOverdueJob
     schedule: every minute
+  # Does nothing unless AUDIO_CLEANUP is "on".
+  clean_up_unused_audio:
+    class: Assets::CleanupJob
+    schedule: every day at 3am
 
 development:
   <<: *default

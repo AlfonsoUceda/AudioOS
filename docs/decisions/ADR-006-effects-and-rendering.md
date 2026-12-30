@@ -26,5 +26,5 @@
 - API clients and agents hear the same audio without a browser.
 - Changing a track's effects processes all of its segments again, which takes longer on long tracks.
 - A track's compressor and noise reduction start afresh on each line.
-- Unused results accumulate. They can be deleted safely, because they can be made again from the source.
+- Unused results accumulate. They can be deleted safely, because they can be made again from the source. `Assets::Cleanup` does so once it is switched on.
 - Rubber Band and FFmpeg builds that include it are under the GPL. Running them on our servers as separate programs is the ordinary arrangement, but distributing them to customers would need a licence review.

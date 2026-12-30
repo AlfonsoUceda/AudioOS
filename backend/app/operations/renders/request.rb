@@ -23,13 +23,11 @@ module Renders
       @settings = Settings.call(settings)
       validate_audio(Arrangement.new(revision))
       Render.transaction do
-        render = Render.create_or_find_by!(project_revision: revision, fingerprint: Render.fingerprint(settings)) do |record|
+        render, created = Render.obtain(project_revision: revision, fingerprint: Render.fingerprint(settings)) do |record|
           record.assign_attributes(workspace_id: project.workspace_id, project:, requested_by: requester, settings:,
                                    correlation_id:)
         end
-        replayed = !render.previously_new_record?
-        replayed ? render.retry_if_failed : render.enqueue
-        Result.new(render:, replayed:)
+        Result.new(render:, replayed: !created)
       end
     end
 

@@ -21,4 +21,15 @@ namespace :audioos do
     membership.update!(role: ENV.fetch("ROLE"))
     puts "#{user.email} is now #{membership.role}"
   end
+
+  desc "List the unused audio that the cleanup would delete. Deletes nothing."
+  task cleanup_preview: :environment do
+    items = Assets::Cleanup.preview
+    items.each do |item|
+      puts [ item.kind, item.last_requested_at.to_date, ActiveSupport::NumberHelper.number_to_human_size(item.byte_size), item.id,
+             item.filename.presence || "no file" ].join("  ")
+    end
+    puts "#{items.size} unused, #{ActiveSupport::NumberHelper.number_to_human_size(items.sum(&:byte_size))} in total. Nothing was deleted."
+    puts "The nightly cleanup is #{Assets::Cleanup.enabled? ? 'on' : 'off'}."
+  end
 end

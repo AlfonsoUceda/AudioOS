@@ -25,6 +25,18 @@ module BackgroundWork
       find(id) if claimed.positive?
     end
 
+    # Finds the record for this work, or makes and queues it. Call it inside a transaction.
+    # Returns [ record, created ].
+    def obtain(**key, &)
+      attempts ||= 0
+      record = create_or_find_by!(**key, &)
+      created = record.previously_new_record?
+      created ? record.enqueue : record.reuse
+      [ record, created ]
+    rescue ActiveRecord::RecordNotFound # Assets::Cleanup deleted it in between.
+      (attempts += 1) < 3 ? retry : raise
+    end
+
     # Repeats whatever was left behind by a worker that died.
     def recover_stalled
       where(status: "processing", started_at: ...STALLED_AFTER.ago).find_each do |work|
@@ -41,6 +53,12 @@ module BackgroundWork
   def enqueue
     update!(status: "queued", error_code: nil, error_message: nil, finished_at: nil)
     self.class::JOB.constantize.perform_later(id)
+  end
+
+  # Asking for work again renews its age, so Assets::Cleanup leaves it alone.
+  def reuse
+    touch
+    retry_if_failed
   end
 
   # Does nothing unless the record failed and nobody else retried it first.

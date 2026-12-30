@@ -2,10 +2,11 @@
 
 ## Next
 
-- [ ] Remove unused processed audio and old exports
+- [ ] Real sign-up, invitations and member management
 
 ## Needs a decision from the product owner
 
+- [ ] Switch on the nightly cleanup with `AUDIO_CLEANUP=on`, after reading its preview
 - [ ] First deployment to Google Cloud, with `deploy/google-cloud`. On hold since 2026-12-30: Alfonso does not want it online for now. Ask again before creating anything
 - [ ] Anthropic API key and spending limit for the agent's `claude` planner
 
@@ -13,7 +14,6 @@
 
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Include the agent's language model in usage records
-- [ ] Real sign-up, invitations and member management
 - [ ] Usage limits per workspace
 - [ ] Shared cache for rate limits
 - [ ] Error tracking, uptime alerts and OpenTelemetry
@@ -21,6 +21,7 @@
 
 ## Done
 
+- [x] Cleanup of unused processed audio and old exports, off by default, with a preview
 - [x] Effects on a whole track
 - [x] Container image, production settings, deployment guide and cost estimate
 - [x] Workflows in the studio: editor, runs and approvals
