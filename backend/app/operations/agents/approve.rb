@@ -11,6 +11,10 @@ module Agents
 
         if Revisions::Compare.same_content?(*revisions.minmax_by(&:number))
           outcome = Run.apply(session:, author: approver, steps: session.steps)
+          if Usage::Price.risen?(session.estimate, outcome.estimate[:cost_micros])
+            raise DomainError.new("price_increased", "This now costs more than the plan said. Ask again to see the new price.",
+                                  status: :conflict)
+          end
           session.update!(status: "applied", decided_by: approver, decided_at: Time.current, steps: outcome.steps,
                           changes_preview: outcome.changes, estimate: outcome.estimate,
                           result_revision_number: outcome.revision_number, generation_ids: outcome.generation_ids)

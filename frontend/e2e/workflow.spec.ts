@@ -45,7 +45,7 @@ test("build a workflow, run it, approve each stop and download the file", async 
   await page.getByRole("link", { name: /Harbour spot/ }).click();
   const panel = page.getByRole("region", { name: "Workflows" });
   await panel.getByRole("button", { name: "Run on this project" }).click();
-  await expect(panel.getByText(/Generate audio for 2 segments \(41 characters\)/)).toBeVisible({
+  await expect(panel.getByText(/Generate audio for 2 segments \(41 characters\)\. This is free\./)).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText("Effects: Radio")).toHaveCount(2);

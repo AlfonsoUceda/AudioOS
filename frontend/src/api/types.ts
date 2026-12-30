@@ -238,7 +238,7 @@ export interface AgentSession {
   status: "planning" | "answered" | "awaiting_approval" | "applied" | "rejected" | "outdated" | "failed";
   reply: string | null;
   steps: { tool: string; summary: string; warning: string | null }[];
-  estimate: { generations?: number; characters?: number };
+  estimate: { generations?: number; characters?: number; cost_micros?: number | null };
   changes: Comparison | null;
   result_revision_number: number | null;
   error: { code: string; message: string } | null;
@@ -287,6 +287,7 @@ export interface Approval {
   workflow_run_id: string;
   kind: "review" | "cost";
   message: string;
+  estimate: { cost_micros?: number | null };
   revision_number: number;
   created_at: string;
 }

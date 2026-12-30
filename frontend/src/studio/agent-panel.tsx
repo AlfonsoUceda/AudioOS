@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { segmentsOf, useAgentSessions, useAskAgent, useDecideOnPlan } from "../api/queries.ts";
 import type { AgentSession, Comparison, Project, Speaker } from "../api/types.ts";
 import { ErrorNote, excerpt } from "../components.tsx";
+import { priceNote } from "../money.ts";
 import { useCanEdit } from "./permissions.ts";
 
 const OUTCOMES: Record<AgentSession["status"], string> = {
@@ -128,8 +129,8 @@ function LatestSession({ project, session, speakers }: LatestProps) {
       )}
       {waiting && generations > 0 && (
         <p>
-          Generates {generations} {generations === 1 ? "take" : "takes"}, {characters} characters. The
-          provider may charge for this.
+          Generates {generations} {generations === 1 ? "take" : "takes"}, {characters} characters.{" "}
+          {priceNote(session.estimate)}
         </p>
       )}
       {warnings.map((warning) => (

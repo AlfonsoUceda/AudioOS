@@ -277,13 +277,20 @@ export interface Workflow {
   updated_at: string;
 }
 
+/** What approving would generate. The price is in millionths of a US dollar, and null when unknown. */
+export interface Estimate {
+  generations?: number;
+  characters?: number;
+  cost_micros?: number | null;
+}
+
 export interface Approval {
   id: string;
   project_id: string;
   workflow_run_id: string;
   kind: "review" | "cost";
   message: string;
-  estimate: { generations?: number; characters?: number };
+  estimate: Estimate;
   segment_ids: string[];
   revision_number: number;
   status: "pending" | "approved" | "rejected" | "outdated" | "cancelled";
@@ -347,7 +354,7 @@ export interface AgentSession {
   base_revision_number: number | null;
   reply: string | null;
   steps: { tool: string; summary: string; warning: string | null }[];
-  estimate: { generations?: number; characters?: number };
+  estimate: Estimate;
   changes: Comparison | null;
   result_revision_number: number | null;
   generation_ids: string[];
