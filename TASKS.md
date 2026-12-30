@@ -2,7 +2,7 @@
 
 ## Next
 
-- [ ] TypeScript SDK, kept in the repository
+Nothing is planned. The items below wait for a decision or for a need.
 
 ## Needs a decision from the product owner
 
@@ -12,6 +12,8 @@
 
 ## Later
 
+- [ ] Publish the SDK, which needs a free package name and AudioOS online
+- [ ] OpenAPI description, when an integration needs another language
 - [ ] Export the arrangement itself, as AAF or Final Cut Pro XML, if an agency names its editor
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Show the expected price, not only the characters, when someone approves speech
@@ -23,6 +25,7 @@
 
 ## Done
 
+- [x] TypeScript SDK, kept in the repository, tried against the real backend
 - [x] Webhooks for speech, exports and workflows, in the API and studio
 - [x] Export separate tracks and segments, and subtitles
 - [x] API keys limited to one workspace, in the API and studio

@@ -2,7 +2,7 @@
 
 _Updated 2026-12-30_
 
-**Current phase:** 4, Provider independence. Phases 1 to 3 work, but the agent still needs a language model.
+**Current phase:** 6, Platform beta. Phases 1 to 5 work, but the agent still needs a language model and there is only one real speech provider.
 
 ## What works
 
@@ -21,6 +21,7 @@ _Updated 2026-12-30_
 - Invitations: a workspace's owner creates a link that lets one person join as editor or viewer, once and within 7 days. The owner also changes roles and removes people.
 - API keys: a workspace's owner gives another application access to that workspace only, to edit or to read, and can revoke it.
 - Webhooks: AudioOS tells another application when speech or an export ends, or a workflow waits or ends. Messages are signed, tried again for a day, and listed in the studio.
+- A TypeScript SDK in `sdk/` for other applications: it reads lists, waits for work, repeats safely and checks webhooks. It is not published.
 - A read-only studio for viewers: they can listen, compare versions and download exports.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
@@ -32,7 +33,7 @@ _Updated 2026-12-30_
 
 ## In progress
 
-The integration part of Phase 6: a TypeScript SDK.
+Nothing.
 
 ## Known issues and limits
 
@@ -65,12 +66,15 @@ The integration part of Phase 6: a TypeScript SDK.
 - [ADR-011 Spending limits](decisions/ADR-011-spending-limits.md)
 - [ADR-012 API keys](decisions/ADR-012-api-keys.md)
 - [ADR-013 Webhooks](decisions/ADR-013-webhooks.md)
+- [ADR-014 SDK](decisions/ADR-014-sdk.md)
 
 ## Next priorities
 
 Everything left needs a decision from Alfonso, or is in the "Later" list of [TASKS.md](../TASKS.md).
 
 ## Commands
+
+From `sdk/`: `npm ci`, `npm test`.
 
 From `frontend/`: `npm ci`, `npm run dev`, `npm test`, `npm run e2e`.
 

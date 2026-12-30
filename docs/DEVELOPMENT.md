@@ -30,6 +30,10 @@
 | `npm run format` | Lint and format |
 | `npm run build` | Type check and build |
 
+## Commands (in `sdk/`)
+
+`npm ci`, `npm test`, `npm run format`, `npm run typecheck` and `npm run build`. The studio's `npm run e2e` also tries the SDK against a real backend.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -56,6 +60,7 @@
 - Change project content only inside `Revisions::Commit`.
 - A job that names its own queue needs a worker for it in `config/queue.yml`.
 - Refuse a request with `DomainError`. Its code is part of the API, so document it in `API.md`.
+- When you change what the API returns, change `sdk/src/types.ts` too.
 - Start every lookup in a controller from the user's workspaces, and add new routes to the isolation test in `test/requests/api_test.rb`.
 - Tests never call a paid API. Test an adapter against `StubServer`. Use `ScriptedProvider` to simulate provider behaviour, and `OtherProvider` when a test needs two.
 - Record decisions that are costly to reverse as an ADR.
