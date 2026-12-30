@@ -1,0 +1,145 @@
+require "test_helper"
+
+class ApiTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = create_user
+    @headers = auth(@user)
+  end
+
+  test "the complete flow, from an empty account to downloaded audio" do
+    workspace = call(:post, "/workspaces", { workspace: { name: "North Studio" } }, 201)
+    speaker = call(:post, "/workspaces/#{workspace['id']}/speakers",
+                   { speaker: { name: "Ana", voices: [ { provider: "mock", voice_id: "mock-tenor" } ] } }, 201)
+    project = call(:post, "/workspaces/#{workspace['id']}/projects", { project: { name: "Radio spot" } }, 201)
+    track = call(:post, "/projects/#{project['id']}/tracks", { track: { name: "Voice" } }, 201)
+    segment = call(:post, "/tracks/#{track['id']}/segments",
+                   { segment: { text: "Welcome to the show", speaker_id: speaker["id"] } }, 201)
+    assert_equal "missing", segment["audio_status"]
+
+    generation = call(:post, "/segments/#{segment['id']}/generations", {}, 202, "Idempotency-Key" => "take-1")
+    assert_equal "queued", generation["status"]
+    assert_equal generation["id"],
+                 call(:post, "/segments/#{segment['id']}/generations", {}, 200, "Idempotency-Key" => "take-1")["id"]
+
+    perform_enqueued_jobs
+    generation = call(:get, "/generations/#{generation['id']}")
+    assert_equal "succeeded", generation["status"]
+
+    asset = call(:get, "/assets/#{generation['asset_id']}")
+    assert_equal "mock-tenor", asset["provenance"]["voice_id"]
+
+    get asset["download_path"], headers: @headers
+    assert_response :redirect
+    signed_url = response.location
+    get signed_url
+    assert_response :ok
+    assert_equal asset["sha256"], Digest::SHA256.hexdigest(response.body)
+
+    travel 6.minutes do
+      get signed_url
+      assert_response :not_found
+    end
+
+    content = call(:get, "/projects/#{project['id']}")
+    assert_equal asset["id"], content["tracks"][0]["segments"][0]["asset_id"]
+    assert_equal 4, content["revision"]
+  end
+
+  test "revisions can be listed, compared and restored" do
+    build_project(text: "One")
+    @headers = auth(@user)
+    call(:patch, "/segments/#{@segment.id}", { segment: { text: "Two" } })
+
+    base = "/projects/#{@project.id}/revisions"
+    assert_equal [ 4, 3, 2, 1 ], call(:get, base).pluck("number")
+    assert_equal({ "from" => "One", "to" => "Two" },
+                 call(:get, "#{base}/compare?from=3&to=4")["segments"]["changed"][0]["fields"]["text"])
+    restored = call(:post, "#{base}/3/restore")
+    assert_equal "One", restored["tracks"][0]["segments"][0]["text"]
+    assert_equal 5, restored["revision"]
+  end
+
+  test "requests without a valid token are refused" do
+    get "/api/v1/workspaces"
+    assert_response :unauthorized
+
+    record, plaintext = ApiToken.issue!(user: @user, name: "old")
+    record.update!(revoked_at: Time.current)
+    get "/api/v1/workspaces", headers: { "Authorization" => "Bearer #{plaintext}" }
+    assert_response :unauthorized
+
+    _, expired = ApiToken.issue!(user: @user, name: "expired", expires_at: 1.minute.ago)
+    get "/api/v1/workspaces", headers: { "Authorization" => "Bearer #{expired}" }
+    assert_response :unauthorized
+  end
+
+  test "another workspace's records are indistinguishable from missing ones" do
+    build_project
+    asset = generate.asset
+    paths = {
+      get: [ "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
+             "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
+             "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
+             "/generations/#{Generation.last.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download" ],
+      post: [ "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
+              "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
+              "/tracks/#{@track.id}/segments", "/segments/#{@segment.id}/generations" ],
+      patch: [ "/projects/#{@project.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+      delete: [ "/segments/#{@segment.id}" ]
+    }
+
+    paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }
+  end
+
+  test "a speaker from another workspace cannot be assigned" do
+    build_project
+    @headers = auth(@user)
+    foreign = create_speaker(create_workspace(owner: @user), name: "Elsewhere")
+
+    call(:patch, "/segments/#{@segment.id}", { segment: { speaker_id: foreign.id } }, 422)
+    assert_equal "speaker_not_found", error_code
+  end
+
+  test "viewers can read but not change anything" do
+    build_project
+    viewer = create_user("Vera")
+    @workspace.memberships.create!(user: viewer, role: "viewer")
+    @headers = auth(viewer)
+
+    call(:get, "/projects/#{@project.id}")
+    call(:patch, "/segments/#{@segment.id}", { segment: { text: "No" } }, 403)
+    call(:post, "/segments/#{@segment.id}/generations", {}, 403)
+    call(:delete, "/segments/#{@segment.id}", {}, 403)
+    call(:post, "/projects/#{@project.id}/revisions/1/restore", {}, 403)
+  end
+
+  test "bad input gets a structured error" do
+    call(:post, "/workspaces", { workspace: { name: " " } }, 422)
+    assert_equal "validation_failed", error_code
+    call(:post, "/workspaces", {}, 400)
+    assert_equal "invalid_request", error_code
+    post "/api/v1/workspaces", params: "{oops", headers: @headers.merge("Content-Type" => "application/json")
+    assert_response :bad_request
+    assert_equal "invalid_request", error_code
+  end
+
+  test "providers describe their capabilities" do
+    provider = call(:get, "/providers").first
+
+    assert_equal "mock", provider["name"]
+    assert_equal [ "text_to_speech" ], provider["models"][0]["operations"]
+    assert_equal({ "default" => 1.0, "min" => 0.5, "max" => 2.0 }, provider["models"][0]["options"]["speed"])
+  end
+
+  private
+
+  def auth(user) = { "Authorization" => "Bearer #{ApiToken.issue!(user:, name: 'test').last}" }
+
+  def call(verb, path, body = nil, status = 200, extra_headers = {})
+    process(verb, "/api/v1#{path}", params: body, headers: @headers.merge(extra_headers), as: (:json unless verb == :get))
+    assert_response status, "#{verb} #{path}: #{response.body}"
+    response.parsed_body["data"] if response.body.present?
+  end
+
+  def error_code = response.parsed_body.dig("error", "code")
+end

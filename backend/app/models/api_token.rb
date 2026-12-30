@@ -1,0 +1,22 @@
+# A bearer credential for a user. Only a digest is stored; the plaintext is shown once.
+class ApiToken < ApplicationRecord
+  PREFIX = "aos_"
+
+  belongs_to :user
+  validates :name, :token_digest, presence: true
+
+  scope :active, -> { where(revoked_at: nil).and(where(expires_at: nil).or(where(expires_at: Time.current..))) }
+
+  # Returns [record, plaintext].
+  def self.issue!(user:, name:, expires_at: nil)
+    plaintext = PREFIX + SecureRandom.urlsafe_base64(32)
+    [ create!(user:, name:, expires_at:, token_digest: digest(plaintext)), plaintext ]
+  end
+
+  def self.authenticate(plaintext)
+    active.includes(:user).find_by(token_digest: digest(plaintext))
+  end
+
+  # Tokens carry 256 bits of entropy, so a fast hash is enough.
+  def self.digest(plaintext) = Digest::SHA256.hexdigest(plaintext)
+end

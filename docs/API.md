@@ -1,0 +1,64 @@
+# API v1
+
+Base path: `/api/v1`. Send `Authorization: Bearer <token>` and JSON bodies. Successful responses wrap the result in `data`.
+
+Lists accept `page` and `per_page` (default 25, at most 100).
+
+## Endpoints
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /providers` | Available providers, models, options and voices |
+| `GET, POST /workspaces`, `GET /workspaces/:id` | Workspaces. The creator becomes owner |
+| `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
+| `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
+| `GET, POST /workspaces/:id/projects` | Projects |
+| `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
+| `POST /projects/:id/tracks` | Add a track |
+| `POST /tracks/:id/segments` | Add a segment at the end of a track |
+| `GET, PATCH, DELETE /segments/:id` | A segment. Deleting is reversible by restoring a revision |
+| `POST /segments/:id/generations` | Generate speech. Returns 202 |
+| `GET /segments/:id/generations`, `GET /generations/:id` | Takes and their status |
+| `GET /assets/:id` | Audio metadata and provenance |
+| `GET /assets/:id/download` | Redirects to a signed URL valid for 5 minutes |
+| `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
+| `GET /projects/:id/revisions/compare?from=1&to=2` | Differences down to segment fields |
+| `POST /projects/:id/revisions/:number/restore` | Restore as a new revision |
+
+## Bodies
+
+```json
+{ "workspace": { "name": "North Studio" } }
+{ "speaker": { "name": "Ana", "description": null, "voices": [{ "provider": "mock", "voice_id": "mock-alto" }] } }
+{ "voice": { "voice_id": "mock-bass" } }
+{ "project": { "name": "Radio spot", "description": null } }
+{ "track": { "name": "Voice" } }
+{ "segment": { "text": "Welcome.", "speaker_id": "..." } }
+{ "generation": { "provider": "mock", "model": "mock-tts-1", "options": { "speed": 1.2 } } }
+```
+
+All `generation` fields are optional.
+
+## Generations
+
+Send an `Idempotency-Key` header (at most 255 characters) so a repeated request is never paid for twice. A repeat returns the original generation with status 200. Reusing a key for a different request returns 409.
+
+`status` moves from `queued` to `processing`, then to `succeeded` or `failed`. Poll `GET /generations/:id` until it finishes. `asset_id` is set on success and `error` on failure. During a retry, `error` holds the last temporary problem.
+
+Costs are in millionths of `cost_currency`, and null when the provider does not report them.
+
+## Errors
+
+```json
+{ "error": { "code": "voice_mapping_missing", "message": "...", "request_id": "..." } }
+```
+
+| Status | Codes |
+| --- | --- |
+| 400 | `invalid_request` |
+| 401 | `unauthorized` |
+| 403 | `forbidden` |
+| 404 | `not_found`, also for records in workspaces you cannot access |
+| 409 | `idempotency_key_reused` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `speaker_missing`, `voice_mapping_missing`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long` |
+| 429 | `rate_limited` (60 generation requests per user per minute) |

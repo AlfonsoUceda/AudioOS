@@ -1,0 +1,60 @@
+# Architecture
+
+A Rails 8.1 modular monolith (API only) on PostgreSQL. The React studio will live in `frontend/` from Phase 2. [ADR-001](decisions/ADR-001-architecture.md) explains the choices.
+
+```
+HTTP -> controllers -> operations -> models -> PostgreSQL
+                          |
+                          +-> job -> provider adapter -> ffprobe -> object storage
+```
+
+## Layers in `backend/app`
+
+| Directory | Responsibility |
+| --- | --- |
+| `controllers/api/v1` | Authenticate, find records inside the user's workspaces, check the role, call one operation |
+| `presenters/api/v1` | The public JSON shape |
+| `operations` | All business logic, grouped by domain module (`Projects`, `Segments`, `Generations`, `Revisions`...) |
+| `jobs` | Thin wrappers that run an operation in the background |
+| `providers` | Speech provider adapters and their registry |
+| `processing` | Audio tooling (FFmpeg). Knows nothing about the domain |
+| `models` | Persistence, validation and small derived facts |
+
+Controllers, jobs and future agents all call the same operations. Models have no callbacks with side effects.
+
+## Changing a project
+
+Every change to project content goes through `Revisions::Commit`. It locks the project row, applies the change, and records an immutable revision in the same transaction. See [ADR-004](decisions/ADR-004-revisions.md).
+
+## Generating speech
+
+1. `Generations::Request` checks the provider's capabilities and the speaker's voice, copies the inputs into a `queued` generation, and enqueues a job in the same transaction.
+2. `Generations::Execute` claims the generation, so a duplicate job does nothing, and calls the provider with no transaction open.
+3. `ffprobe` measures the returned audio. Unreadable audio fails the generation.
+4. The file goes to storage. One transaction then writes the asset, marks the generation `succeeded`, selects it on the segment, and commits a revision.
+
+| Situation | Behaviour |
+| --- | --- |
+| Client repeats a request with the same `Idempotency-Key` | The original generation is returned |
+| Temporary provider failure | Retried after 2, 4 and 8 seconds, then failed |
+| Permanent provider failure | Failed at once, with the provider's code |
+| Worker dies mid-run | Failed as `stalled` after 15 minutes. Not repeated, because the provider may have charged |
+| Text or speaker changed while running | Audio kept in the history, not selected |
+| Older take finishes after a newer one | Audio kept, the newer take stays selected |
+
+## Security
+
+- Bearer tokens, stored as SHA-256 digests, can expire or be revoked.
+- Lookups start from the user's memberships. Another workspace's record returns 404, like a missing one.
+- Owners and editors can write. Viewers can only read.
+- Audio is private. Downloads redirect to a signed URL that expires after 5 minutes. Rails' default Active Storage routes are disabled.
+- Segment text and credentials are filtered from request logs. SQL logging, which includes text, is on only in development.
+- Secrets come from environment variables. The repository holds none.
+
+## Observability
+
+Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. OpenTelemetry export and error tracking are not set up yet.
+
+## Intended production shape
+
+Google Cloud: Cloud Run for the API and the worker (`bin/jobs`), Cloud SQL, Cloud Storage and Secret Manager. None of it has been built or tested, and nothing is deployed.

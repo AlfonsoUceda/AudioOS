@@ -1,0 +1,34 @@
+# Domain model
+
+```
+Workspace -+- Membership - User - ApiToken
+           +- Speaker - SpeakerVoice (one per provider)
+           +- Asset
+           +- Project -+- ProjectRevision (immutable snapshots)
+                       +- Track - Segment - Generation - Asset
+```
+
+| Entity | Meaning |
+| --- | --- |
+| Workspace | Tenant boundary. Owns projects, speakers and assets |
+| Membership | A user's role in a workspace: `owner`, `editor` or `viewer` |
+| Project | The central object. `head_revision_number` points to its latest revision |
+| ProjectRevision | An immutable snapshot of the project's logical state, with author and operation |
+| Track | An ordered lane of segments |
+| Segment | The semantic unit: a text and its speaker. Points to the take in use |
+| Speaker | A logical voice identity, independent of providers and shared across projects |
+| SpeakerVoice | The provider voice that represents a speaker |
+| Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
+| Asset | A stored file with measured metadata, checksum, provenance and licensing. Never changed |
+
+## Rules
+
+- A segment has many generations but uses at most one, `current_generation`.
+- `audio_status` is derived. It is `missing` with no take, `current` if the take was made from the segment's present text and speaker, and `stale` otherwise.
+- Remapping a speaker to another provider voice does not mark existing audio as stale. The generation records the voice that was really used.
+- Tracks and segments are discarded, never deleted, so any revision can be restored.
+- A generation has an asset exactly when it `succeeded`. The database enforces this.
+
+## Not built yet
+
+Effect, Render, Workflow, WorkflowRun, AgentSession, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.
