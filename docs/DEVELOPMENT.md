@@ -35,7 +35,8 @@
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | `localhost`, `5432`, `audioos`, `audioos` | Development and test database |
-| `DATABASE_URL` | none | Overrides the above. Required in production |
+| `DB_NAME` | `audioos` | Production database. Development and test have fixed names |
+| `DATABASE_URL` | none | Overrides the above |
 | `SECRET_KEY_BASE` | none | Required in production |
 | `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated, in order of preference |
 | `GOOGLE_TTS_API_KEY` | none | Required when `google` is enabled. Keep it out of the repository |
@@ -43,7 +44,8 @@
 | `AGENT_PLANNER` | `rules` | Planner that turns instructions into steps: `rules` or `claude`. `claude` costs money and sends the project's script to Anthropic |
 | `ANTHROPIC_API_KEY` | none | Required by the `claude` planner. Never commit it |
 | `ANTHROPIC_MODEL` | `claude-opus-5-6` | Model used by the `claude` planner |
-| `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml` |
+| `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml`. `google` also needs `GOOGLE_CLOUD_PROJECT` and `GCS_BUCKET` |
+| `APP_HOSTS` | any | Host names production answers to, comma separated |
 | `AUDIOOS_API` | `http://localhost:3000` | API used by the studio's development server |
 | `SOLID_QUEUE_IN_PUMA` | set by `bin/dev` | Run the worker inside the web server |
 
