@@ -5,7 +5,7 @@
 | 0. Foundation | Repository, docs, tests, CI, schema | Done |
 | 1. Audio Project Engine | Create a project, add text, generate speech, retrieve audio | Works with the mock provider. A real provider is pending |
 | 2. Audio Studio | Edit a project visually without regenerating everything | In progress. Editing, playback and history work |
-| 3. Agent editing | Request changes in natural language, with a plan and approval | Not started |
+| 3. Agent editing | Request changes in natural language, with a plan and approval | In progress. The API works with a rule-based planner. A language model is pending |
 | 4. Provider independence | Use different providers in the same project, with usage and cost tracking | Adapter and capability registry exist |
 | 5. Workflow engine | Automate repeatable production | Not started |
 | 6. Platform beta | Public API, SDK, webhooks, permissions, limits, billing | Not started |

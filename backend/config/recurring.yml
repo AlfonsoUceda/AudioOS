@@ -2,6 +2,9 @@ default: &default
   fail_stalled_generations:
     class: Generations::FailStalledJob
     schedule: every minute
+  fail_stalled_agent_sessions:
+    class: Agents::FailStalledJob
+    schedule: every minute
 
 development:
   <<: *default

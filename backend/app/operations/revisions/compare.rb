@@ -13,6 +13,15 @@ module Revisions
       }
     end
 
+    # Whether two revisions differ in nothing but the audio in use.
+    def self.same_content?(from, to) = without_audio(from.snapshot) == without_audio(to.snapshot)
+
+    def self.without_audio(snapshot)
+      snapshot.merge("tracks" => snapshot["tracks"].map { |track|
+        track.merge("segments" => track["segments"].map { _1.except("generation_id", "asset_id") })
+      })
+    end
+
     def self.tracks(snapshot)
       snapshot["tracks"].to_h { |track| [ track["id"], track.except("id", "segments") ] }
     end
@@ -38,6 +47,6 @@ module Revisions
       (before.keys | after.keys).reject { |key| before[key] == after[key] }
                                 .to_h { |key| [ key, { from: before[key], to: after[key] } ] }
     end
-    private_class_method :tracks, :segments, :changes, :field_changes
+    private_class_method :without_audio, :tracks, :segments, :changes, :field_changes
   end
 end

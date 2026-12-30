@@ -37,12 +37,12 @@ module Api
         record.slice(:id, :segment_id, :speaker_id, :status, :text, :provider, :model, :model_version, :voice_id,
                      :options, :attempts, :asset_id, :cost_micros, :cost_currency, :provider_latency_ms,
                      :created_at, :started_at, :finished_at)
-              .merge(error: generation_error(record))
+              .merge(error: error(record))
       end
 
-      def attempt(record) = record.slice(:id, :status).merge(error: generation_error(record))
+      def attempt(record) = record.slice(:id, :status).merge(error: error(record))
 
-      def generation_error(record)
+      def error(record)
         { code: record.error_code, message: record.error_message } if record.error_code
       end
 
@@ -54,6 +54,14 @@ module Api
 
       def revision(record) = record.slice(:id, :project_id, :number, :operation, :details, :author_id, :created_at)
       def revision_with_snapshot(record) = revision(record).merge(snapshot: record.snapshot)
+
+      # changes is a preview while the plan waits, and what really changed once it is applied.
+      def agent_session(record)
+        record.slice(:id, :project_id, :requested_by_id, :instruction, :focus_segment_id, :status, :planner,
+                     :planner_version, :base_revision_number, :reply, :steps, :estimate, :decided_by_id, :decided_at,
+                     :result_revision_number, :generation_ids, :created_at)
+              .merge(changes: record.changes_preview, error: error(record))
+      end
 
       def provider(name, adapter)
         {

@@ -6,6 +6,9 @@ module Generations
 
     def self.call(...) = new(...).call
 
+    # Raises what `call` would raise for a request that cannot be accepted, and queues nothing.
+    def self.check(...) = new(...).check
+
     def initialize(segment:, requester:, provider: nil, model: nil, options: {}, idempotency_key: nil, correlation_id: nil)
       @segment = segment
       @requester = requester
@@ -26,22 +29,28 @@ module Generations
       replay(find_previous || raise)
     end
 
+    def check = validated_inputs && nil
+
     private
 
     attr_reader :segment, :requester, :provider_name, :options, :idempotency_key, :correlation_id
 
-    def create
+    def validated_inputs
       provider # Refuse an unknown provider before blaming the speaker for having no voice there.
       speaker = segment.speaker ||
         raise(DomainError.new("speaker_missing", "Assign a speaker to the segment first."))
       voice_id = speaker.voice_id_for(provider_name) ||
         raise(DomainError.new("voice_mapping_missing", "The speaker has no voice for provider '#{provider_name}'."))
-      normalized = provider.validate_speech_request!(text: segment.text, model:, voice_id:, options:)
+      options = provider.validate_speech_request!(text: segment.text, model:, voice_id:, options: self.options)
+      { speaker:, voice_id:, options: }
+    end
 
+    def create
+      inputs = validated_inputs
       generation = Generation.transaction do
         workspace.generations.create!(
-          segment:, speaker:, requested_by: requester, text: segment.text, provider: provider_name, model:,
-          voice_id:, options: normalized, idempotency_key:, request_fingerprint: fingerprint, correlation_id:
+          segment:, requested_by: requester, text: segment.text, provider: provider_name, model:, idempotency_key:,
+          request_fingerprint: fingerprint, correlation_id:, **inputs
         ).tap { ExecuteJob.perform_later(_1.id) }
       end
       Rails.event.notify("audioos.generation.queued", generation_id: generation.id, provider: provider_name, model:)

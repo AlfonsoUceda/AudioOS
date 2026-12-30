@@ -5,6 +5,7 @@ Workspace -+- Membership - User - ApiToken
            +- Speaker - SpeakerVoice (one per provider)
            +- Asset
            +- Project -+- ProjectRevision (immutable snapshots)
+                       +- AgentSession
                        +- Track - Segment - Generation - Asset
 ```
 
@@ -19,6 +20,7 @@ Workspace -+- Membership - User - ApiToken
 | Speaker | A logical voice identity, independent of providers and shared across projects |
 | SpeakerVoice | The provider voice that represents a speaker |
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
+| AgentSession | One instruction to the agent: its plan, preview, decision and outcome |
 | Asset | A stored file with measured metadata, checksum, provenance and licensing. Never changed |
 
 ## Rules
@@ -31,4 +33,4 @@ Workspace -+- Membership - User - ApiToken
 
 ## Not built yet
 
-Effect, Render, Workflow, WorkflowRun, AgentSession, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.
+Effect, Render, Workflow, WorkflowRun, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.
