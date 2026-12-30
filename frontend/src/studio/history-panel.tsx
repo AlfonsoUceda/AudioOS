@@ -10,6 +10,7 @@ const LABELS: Record<string, string> = {
   "track.created": "Track added",
   "segment.created": "Segment added",
   "segment.updated": "Segment edited",
+  "segment.effects_changed": "Effects changed",
   "segment.discarded": "Segment removed",
   "generation.completed": "Audio generated",
 };
@@ -117,6 +118,7 @@ export function describeRestore({ project, tracks, segments }: Comparison) {
     if (fields.speaker_id) add(`${id}-speaker`, "Change a segment's speaker");
     if (fields.asset_id)
       add(`${id}-audio`, fields.asset_id.to ? "Use an earlier take" : "Take the audio off a segment");
+    if (fields.effects) add(`${id}-effects`, "Change a segment's effects");
     if (fields.position || fields.track_id) add(`${id}-position`, "Move a segment");
   }
   return effects;

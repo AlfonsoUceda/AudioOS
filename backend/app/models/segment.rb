@@ -18,4 +18,7 @@ class Segment < ApplicationRecord
 
     current_generation.made_from?(self) ? "current" : "stale"
   end
+
+  # Whether what the listener hears differs from the generated audio.
+  def processed? = effects.any? && current_generation.present?
 end

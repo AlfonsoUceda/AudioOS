@@ -7,6 +7,7 @@ module ActiveSupport
   class TestCase
     include ActiveJob::TestHelper
     include DomainFactory
+    include AudioMeasures
 
     parallelize(workers: :number_of_processors)
 

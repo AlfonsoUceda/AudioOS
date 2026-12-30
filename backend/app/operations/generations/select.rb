@@ -9,7 +9,10 @@ module Generations
 
       Revisions::Commit.call(project: generation.segment.project, author:, operation: "generation.selected",
                              details: { generation_id: generation.id, segment_id: generation.segment_id }) do
-        Segment.kept.find(generation.segment_id).tap { _1.update!(current_generation: generation) }
+        Segment.kept.find(generation.segment_id).tap do |segment|
+          segment.update!(current_generation: generation)
+          Effects::Prepare.call(segment)
+        end
       end
     end
   end
