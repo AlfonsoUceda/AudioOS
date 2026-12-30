@@ -4,8 +4,22 @@ module Api
     module Presenter
       module_function
 
-      # can_edit says whether the current user may change the workspace's content.
-      def workspace(record, can_edit:) = record.slice(:id, :name, :created_at).merge(can_edit:)
+      # membership is the current user's: what they may do here.
+      def workspace(record, membership:)
+        record.slice(:id, :name, :created_at).merge(can_edit: membership.can_edit?, can_manage: membership.can_manage?)
+      end
+
+      def membership(record)
+        record.slice(:id, :workspace_id, :user_id, :role, :created_at).merge(name: record.user.name, email: record.user.email)
+      end
+
+      def invitation(record) = record.slice(:id, :workspace_id, :email, :role, :expires_at, :created_at)
+
+      # What someone with the link sees before joining.
+      def invitation_offer(record)
+        record.slice(:email, :role, :expires_at)
+              .merge(workspace_name: record.workspace.name, invited_by: record.invited_by.name, has_account: record.invitee.present?)
+      end
 
       def speaker(record)
         record.slice(:id, :workspace_id, :name, :description, :created_at)

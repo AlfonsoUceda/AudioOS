@@ -16,6 +16,7 @@ _Updated 2026-12-30_
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
+- Invitations: a workspace's owner creates a link that lets one person join as editor or viewer, once and within 7 days. The owner also changes roles and removes people.
 - A read-only studio for viewers: they can listen, compare versions and download exports.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
@@ -33,7 +34,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 - The mock provider produces tones, not speech. Real speech needs a Google API key.
 - The agent understands a fixed set of English sentences, not free language, by default. A planner that uses Claude exists but is off, and has never been run against the real API.
-- There is no sign-up or invitation flow. Users, tokens and members are created from the command line.
+- People can join only through an invitation or the command line. AudioOS sends no email, so the owner passes the link on, and email addresses are not verified. A lost sign-in token can be replaced only from the command line.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
@@ -53,10 +54,11 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-007 Agent editing](decisions/ADR-007-agent-editing.md)
 - [ADR-008 Workflows](decisions/ADR-008-workflows.md)
 - [ADR-009 Hosting](decisions/ADR-009-hosting.md)
+- [ADR-010 Invitations](decisions/ADR-010-invitations.md)
 
 ## Next priorities
 
-1. Real sign-up, invitations and member management.
+1. Usage limits per workspace.
 
 ## Commands
 

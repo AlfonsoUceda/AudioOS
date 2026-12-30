@@ -735,3 +735,32 @@ button.ruler {
 .workflow-steps [data-status="awaiting_approval"] .muted {
   color: var(--stale);
 }
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.people li > :first-child {
+  flex: 1;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+.invite {
+  display: grid;
+  gap: 0.6rem;
+}
+.invite form,
+.copy-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+}
+.invite label,
+.copy-field label {
+  flex: 1;
+  min-width: 12rem;
+}

@@ -3,6 +3,8 @@ require_relative "../config/environment"
 require "rails/test_help"
 Dir[File.join(__dir__, "support/*.rb")].each { require _1 }
 
+ActionDispatch::IntegrationTest.include(ApiRequests)
+
 module ActiveSupport
   class TestCase
     include ActiveJob::TestHelper

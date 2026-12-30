@@ -2,7 +2,7 @@
 
 ## Next
 
-- [ ] Real sign-up, invitations and member management
+- [ ] Usage limits per workspace
 
 ## Needs a decision from the product owner
 
@@ -14,13 +14,15 @@
 
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Include the agent's language model in usage records
-- [ ] Usage limits per workspace
+- [ ] Open sign-up, verified email addresses and sign-in without a token. Needs a service that sends email
+- [ ] Pass a workspace on to another owner
 - [ ] Shared cache for rate limits
 - [ ] Error tracking, uptime alerts and OpenTelemetry
 - [ ] Remove uploaded files that were never recorded as assets
 
 ## Done
 
+- [x] Invitations by link and member management, in the API and studio
 - [x] Cleanup of unused processed audio and old exports, off by default, with a preview
 - [x] Effects on a whole track
 - [x] Container image, production settings, deployment guide and cost estimate

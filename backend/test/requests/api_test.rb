@@ -203,25 +203,27 @@ class ApiTest < ActionDispatch::IntegrationTest
     Workflows::Advance.call(run.id)
     workflow, approval = "/workflows/#{run.workflow_id}", "/approvals/#{run.approvals.sole.id}"
     run = "/workflow_runs/#{run.id}"
+    membership = "/memberships/#{@workspace.memberships.sole.id}"
+    invitation = "/invitations/#{Invitations::Create.call(workspace: @workspace, author: @user, email: 'x@example.com', role: 'viewer').first.id}"
     paths = {
       get: [ workflow, run, "/projects/#{@project.id}/workflow_runs", "/workspaces/#{@workspace.id}/approvals",
              "/workspaces/#{@workspace.id}/workflows",
              "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
-             "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
+             "/workspaces/#{@workspace.id}/memberships", "/workspaces/#{@workspace.id}/invitations", "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
-      post: [ "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
+      post: [ "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
               "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
-      patch: [ workflow, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
+      patch: [ workflow, membership, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects", "/tracks/#{@track.id}/effects" ],
-      delete: [ workflow, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
+      delete: [ workflow, membership, invitation, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
     paths.each { |verb, list| list.each { |path| call(verb, path, {}, 404) } }
@@ -398,14 +400,4 @@ class ApiTest < ActionDispatch::IntegrationTest
   def outline
     call(:get, "/projects/#{@project.id}")["tracks"].map { |track| [ track["name"], track["segments"].pluck("text") ] }
   end
-
-  def auth(user) = { "Authorization" => "Bearer #{ApiToken.issue!(user:, name: 'test').last}" }
-
-  def call(verb, path, body = nil, status = 200, extra_headers = {})
-    process(verb, "/api/v1#{path}", params: body, headers: @headers.merge(extra_headers), as: (:json unless verb == :get))
-    assert_response status, "#{verb} #{path}: #{response.body}"
-    response.parsed_body["data"] if response.body.present?
-  end
-
-  def error_code = response.parsed_body.dig("error", "code")
 end

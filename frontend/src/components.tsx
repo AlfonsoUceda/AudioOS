@@ -76,3 +76,28 @@ export function MoveButtons<Destination>({ up, down, disabled, onMove }: MoveBut
     </span>
   );
 }
+
+/** A value to take elsewhere, such as a link. It can also be selected by hand. */
+export function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState<string | null>(null);
+
+  return (
+    <div className="copy-field">
+      <label>
+        <span>{label}</span>
+        <input readOnly value={value} onFocus={(event) => event.target.select()} />
+      </label>
+      <button
+        type="button"
+        onClick={() =>
+          navigator.clipboard.writeText(value).then(
+            () => setCopied(value),
+            () => {}, // Not allowed by the browser. The text can still be selected.
+          )
+        }
+      >
+        {copied === value ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}

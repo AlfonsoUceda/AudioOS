@@ -16,6 +16,7 @@ Workspace -+- Membership - User - ApiToken
 | --- | --- |
 | Workspace | Tenant boundary. Owns projects, speakers and assets |
 | Membership | A user's role in a workspace: `owner`, `editor` or `viewer` |
+| Invitation | A link that lets one email address join a workspace once, as `editor` or `viewer` |
 | Project | The central object. `head_revision_number` points to its latest revision |
 | ProjectRevision | An immutable snapshot of the project's logical state, with author and operation |
 | Track | An ordered lane of segments |
