@@ -24,6 +24,8 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `POST /segments/:id/generations` | Generate speech. Returns 202 |
 | `GET /segments/:id/generations`, `GET /generations/:id` | Takes and their status |
 | `POST /generations/:id/select` | Put an earlier take back in use. Returns the segment |
+| `POST /projects/:id/renders` | Export the project as one file. Returns 202, or 200 with the existing render if nothing changed |
+| `GET /projects/:id/renders`, `GET /renders/:id` | Exports and their status |
 | `GET /assets/:id` | Audio metadata and provenance |
 | `GET /assets/:id/download` | Redirects to a signed URL valid for 5 minutes |
 | `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
@@ -55,6 +57,22 @@ The list replaces the previous one and is applied in order. Each type can appear
 
 A segment's `playback` is what a listener should hear: `asset_id` and `duration_ms` of its audio after effects. Its `status` is `missing` (no audio yet), `processing`, `ready` or `failed` (with `error`). Poll the project or segment while it is `processing`. The segment's own `asset_id` is always the audio without effects.
 
+## Renders
+
+```json
+{ "render": { "format": "mp3", "gap_ms": 250, "loudness_lufs": -16, "revision": 12, "include_outdated": false } }
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `format` | `wav` | `wav` (24 bit), `flac` or `mp3` (192 kbit/s). Always 48 kHz stereo |
+| `gap_ms` | 250 | Silence between the segments of a track, up to 10000 |
+| `loudness_lufs` | null | Target loudness of the whole mix, from -31 to -9. Null keeps the levels. Peaks are always limited to -1 dBFS |
+| `revision` | latest | The revision to export |
+| `include_outdated` | false | Accept audio that no longer matches its text or speaker |
+
+All tracks start together, and the segments of each track follow each other. Later edits do not affect a render. Poll `GET /renders/:id` until `status` is `succeeded`, then download `asset_id`. An export is limited to 2 hours and 2000 segments.
+
 ## Generations
 
 Send an `Idempotency-Key` header (at most 255 characters) so a repeated request is never paid for twice. A repeat returns the original generation with status 200. Reusing a key for a different request returns 409.
@@ -78,5 +96,5 @@ Costs are in millionths of `cost_currency`, and null when the provider does not 
 | 403 | `forbidden` |
 | 404 | `not_found`, also for records in workspaces you cannot access |
 | 409 | `idempotency_key_reused` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects` |
-| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes) |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long` |
+| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports) |

@@ -98,6 +98,31 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:put, "#{path}/effects", {}, 400)
   end
 
+  test "a project is exported to a file" do
+    build_project
+    @headers = auth(@user)
+    path = "/projects/#{@project.id}/renders"
+    call(:post, path, {}, 422)
+    assert_equal "audio_missing", error_code
+    generate
+
+    render = call(:post, path, { render: { format: "mp3", gap_ms: 0, loudness_lufs: -16 } }, 202)
+    assert_equal [ "queued", 4, { "format" => "mp3", "gap_ms" => 0, "loudness_lufs" => -16 } ],
+                 render.values_at("status", "revision", "settings")
+    perform_enqueued_jobs
+    render = call(:get, "/renders/#{render['id']}")
+    assert_equal "succeeded", render["status"]
+    assert_equal [ render ], call(:get, path)
+
+    get "/api/v1/assets/#{render['asset_id']}/download", headers: @headers
+    get response.location
+    assert_equal "audio/mpeg", response.media_type
+    assert_includes response.headers["Content-Disposition"], "radio-spot-r4.mp3"
+
+    call(:post, path, { render: { revision: 99 } }, 404)
+    call(:post, path, { render: { format: "ogg" } }, 422)
+  end
+
   test "the catalogue describes every effect" do
     gain = call(:get, "/effects").find { _1["type"] == "gain" }
     assert_equal({ "default" => 3, "min" => -30, "max" => 20, "step" => 0.5, "unit" => "dB" }, gain["params"]["db"])
@@ -151,13 +176,16 @@ class ApiTest < ActionDispatch::IntegrationTest
   test "another workspace's records are indistinguishable from missing ones" do
     build_project
     asset = generate.asset
+    render = Renders::Request.call(project: @project.reload, requester: @user).render
     paths = {
       get: [ "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
-             "/generations/#{Generation.last.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download" ],
+             "/generations/#{Generation.last.id}",
+             "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download" ],
       post: [ "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
+              "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations" ],
       patch: [ "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
@@ -187,6 +215,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:patch, "/segments/#{@segment.id}", { segment: { text: "No" } }, 403)
     call(:post, "/segments/#{@segment.id}/generations", {}, 403)
     call(:put, "/segments/#{@segment.id}/effects", { effects: [] }, 403)
+    call(:post, "/projects/#{@project.id}/renders", {}, 403)
     call(:delete, "/segments/#{@segment.id}", {}, 403)
     call(:post, "/segments/#{@segment.id}/move", { move: { position: 1 } }, 403)
     call(:patch, "/tracks/#{@track.id}", { track: { name: "No" } }, 403)
