@@ -251,11 +251,16 @@ export class AudioOS {
       this.#http.list(`/workspaces/${id(workspaceId)}/approvals`, { status }),
   };
 
+  /** The language models the assistant can use, the default one first. Empty when there is no choice. */
+  agentModels(): Promise<T.AgentModel[]> {
+    return this.#http.data("GET", "/agent_models");
+  }
+
   /** Requests to the assistant, in plain language. A person approves its plan in the studio. */
   readonly agentSessions = {
     create: (
       projectId: string,
-      agent_session: { instruction: string; focus_segment_id?: string },
+      agent_session: { instruction: string; focus_segment_id?: string; model?: string },
     ): Promise<T.AgentSession> =>
       this.#http.data("POST", `/projects/${id(projectId)}/agent_sessions`, { body: { agent_session } }),
 

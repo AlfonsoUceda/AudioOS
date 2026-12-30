@@ -8,6 +8,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :providers, only: :index
       resources :effects, only: :index
+      resources :agent_models, only: :index
       resources :workflow_operations, only: :index
 
       resources :workspaces, only: %i[index show create update] do

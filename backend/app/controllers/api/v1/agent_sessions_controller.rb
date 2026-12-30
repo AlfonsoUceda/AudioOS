@@ -16,10 +16,11 @@ module Api
       def create
         project = find_project(params[:project_id])
         authorize_edit!(project.workspace_id)
-        attributes = params.expect(agent_session: [ :instruction, :focus_segment_id ])
+        attributes = params.expect(agent_session: [ :instruction, :focus_segment_id, :model ])
         session = Agents::Request.call(
           project:, requester: current_user, instruction: attributes[:instruction],
-          focus_segment_id: attributes[:focus_segment_id].presence, correlation_id: request.request_id
+          focus_segment_id: attributes[:focus_segment_id].presence, model: attributes[:model].presence,
+          correlation_id: request.request_id
         )
         render_data(Presenter.agent_session(session), status: :accepted)
       end
