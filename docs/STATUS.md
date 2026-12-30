@@ -14,6 +14,7 @@ _Updated 2026-12-30_
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, play one or all, and preview and restore revisions.
+- Agent editing through the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
 ## In progress
@@ -23,6 +24,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 ## Known issues and limits
 
 - The mock provider produces tones, not speech. No real provider has been integrated or tested.
+- The agent understands a fixed set of English sentences, not free language. No language model has been connected. It cannot apply effects or export yet.
 - There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
 - Segments can only be added at the end of a track. Reordering, and editing or removing tracks, are missing.
 - The studio has no timeline, effects controls or export button yet. History shows the latest 100 revisions, and lists show 100 items.
@@ -43,6 +45,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-004 Revisions](decisions/ADR-004-revisions.md)
 - [ADR-005 Studio](decisions/ADR-005-studio.md)
 - [ADR-006 Effects and rendering](decisions/ADR-006-effects-and-rendering.md)
+- [ADR-007 Agent editing](decisions/ADR-007-agent-editing.md)
 
 ## Next priorities
 

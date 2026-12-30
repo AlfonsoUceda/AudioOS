@@ -5,6 +5,9 @@ default: &default
   recover_stalled_work:
     class: RecoverStalledWorkJob
     schedule: every 5 minutes
+  fail_stalled_agent_sessions:
+    class: Agents::FailStalledJob
+    schedule: every minute
 
 development:
   <<: *default

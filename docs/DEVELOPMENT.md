@@ -38,6 +38,7 @@
 | `DATABASE_URL` | none | Overrides the above. Required in production |
 | `SECRET_KEY_BASE` | none | Required in production |
 | `AUDIO_PROVIDERS` | `mock`, or none in production | Enabled providers, comma separated. The first is the default |
+| `AGENT_PLANNER` | `rules` | Planner that turns instructions into steps |
 | `ACTIVE_STORAGE_SERVICE` | `local` | Storage service in production, from `config/storage.yml` |
 | `AUDIOOS_API` | `http://localhost:3000` | API used by the studio's development server |
 | `SOLID_QUEUE_IN_PUMA` | set by `bin/dev` | Run the worker inside the web server |
@@ -58,3 +59,8 @@ Add it to `AudioProcessing::Effects::ALL` with its parameters and FFmpeg filters
 ## Adding a provider
 
 Subclass `AudioProviders::Base`, declare models and voices, return a `Speech`, enforce network timeouts, and raise `TransientError` only for failures that are safe to repeat. Then add it to `AudioProviders::ADAPTERS`.
+
+## Extending the agent
+
+- **A tool:** subclass `AgentTools::Base`, call one domain operation, and add it to `AgentTools.all`. Look records up only through the `Run` it receives.
+- **A planner:** subclass `AgentPlanners::Base`, return a `Plan`, enforce network timeouts, and raise `AgentPlanners::Error` for failures. Then add it to `AgentPlanners::ADAPTERS`. `AgentTools::Base#input_schema` gives the JSON Schema a language model needs. Tests use `ScriptedPlanner`.

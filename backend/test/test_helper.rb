@@ -11,6 +11,9 @@ module ActiveSupport
 
     parallelize(workers: :number_of_processors)
 
-    setup { AudioProviders.registry = AudioProviders::Registry.new("mock" => AudioProviders::Mock.new) }
+    setup do
+      AudioProviders.registry = AudioProviders::Registry.new("mock" => AudioProviders::Mock.new)
+      AgentPlanners.current = AgentPlanners::Rules.new
+    end
   end
 end

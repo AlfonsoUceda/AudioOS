@@ -12,9 +12,11 @@
 ## Needs a decision from the product owner
 
 - [ ] First real speech provider, its budget and API key
+- [ ] Language model for the agent, its budget and API key
 
 ## Later
 
+- [ ] Agent tools for effects and export
 - [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
@@ -26,6 +28,7 @@
 
 ## Done
 
+- [x] Agent editing API: planner interface, domain tools, preview, approval, history
 - [x] Export a revision to WAV, FLAC or MP3, in the backend and API
 - [x] Non-destructive effects on segments, in the backend and API
 - [x] Studio: sign-in, project list, segment editor, waveforms, playback, history with preview and restore

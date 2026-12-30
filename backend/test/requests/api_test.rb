@@ -177,17 +177,20 @@ class ApiTest < ActionDispatch::IntegrationTest
     build_project
     asset = generate.asset
     render = Renders::Request.call(project: @project.reload, requester: @user).render
+    agent = "/agent_sessions/#{Agents::Request.call(project: @project, requester: @user, instruction: 'Hi').id}"
     paths = {
       get: [ "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
              "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
              "/generations/#{Generation.last.id}",
-             "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download" ],
+             "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
+             "/projects/#{@project.id}/agent_sessions", agent ],
       post: [ "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",
-              "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations" ],
+              "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
+              "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
       patch: [ "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
       put: [ "/segments/#{@segment.id}/effects" ],
       delete: [ "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
@@ -223,6 +226,32 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:delete, "/tracks/#{@track.id}", {}, 403)
     call(:post, "/generations/#{request_generation.id}/select", {}, 403)
     call(:post, "/projects/#{@project.id}/revisions/1/restore", {}, 403)
+    call(:post, "/projects/#{@project.id}/agent_sessions", { agent_session: { instruction: "Hi" } }, 403)
+    agent = Agents::Request.call(project: @project, requester: @user, instruction: "Hi")
+    call(:post, "/agent_sessions/#{agent.id}/approve", {}, 403)
+  end
+
+  test "the agent plans, waits for approval and applies" do
+    build_project(text: "One")
+    @headers = auth(@user)
+    path = "/projects/#{@project.id}/agent_sessions"
+    body = { agent_session: { instruction: 'Make this segment say "Two"', focus_segment_id: @segment.id } }
+    session = call(:post, path, body, 202)
+    assert_equal "planning", session["status"]
+
+    perform_enqueued_jobs
+    session = call(:get, "/agent_sessions/#{session['id']}")
+    assert_equal "awaiting_approval", session["status"]
+    assert_equal({ "from" => "One", "to" => "Two" }, session["changes"]["segments"]["changed"][0]["fields"]["text"])
+
+    applied = call(:post, "/agent_sessions/#{session['id']}/approve")
+    assert_equal [ "applied", 4 ], applied.values_at("status", "result_revision_number")
+    call(:post, "/agent_sessions/#{session['id']}/reject", {}, 409)
+    assert_equal [ applied ], call(:get, path)
+
+    foreign = { instruction: "Hi", focus_segment_id: SecureRandom.uuid }
+    call(:post, path, { agent_session: foreign }, 422)
+    assert_equal "segment_not_found", error_code
   end
 
   test "bad input gets a structured error" do

@@ -31,6 +31,8 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `GET /projects/:id/revisions`, `GET /projects/:id/revisions/:number` | History. The second includes the snapshot |
 | `GET /projects/:id/revisions/compare?from=1&to=2` | Differences down to segment fields |
 | `POST /projects/:id/revisions/:number/restore` | Restore as a new revision |
+| `GET, POST /projects/:id/agent_sessions`, `GET /agent_sessions/:id` | Requests to the agent. `POST` returns 202 |
+| `POST /agent_sessions/:id/approve`, `POST /agent_sessions/:id/reject` | Decide on a plan |
 
 ## Bodies
 
@@ -43,6 +45,7 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 { "segment": { "text": "Welcome.", "speaker_id": "..." } }
 { "move": { "position": 2, "track_id": "..." } }
 { "generation": { "provider": "mock", "model": "mock-tts-1", "options": { "speed": 1.2 } } }
+{ "agent_session": { "instruction": "Replace \"Sunday\" with \"Monday\"", "focus_segment_id": null } }
 ```
 
 All `generation` fields are optional. `position` counts from 1, and a value past the end means the end. `track_id` is optional and applies only to segments.
@@ -83,6 +86,22 @@ A segment reports `asset_id` for the audio in use and `latest_generation` (`id`,
 
 Costs are in millionths of `cost_currency`, and null when the provider does not report them.
 
+## Agent sessions
+
+An agent session is one instruction and what came of it. `focus_segment_id` is the segment that "this" refers to. Poll `GET /agent_sessions/:id` while `status` is `planning`.
+
+| Status | Meaning |
+| --- | --- |
+| `planning` | The planner is working |
+| `answered` | Finished without changing anything. See `reply`, or `changes` for a comparison |
+| `awaiting_approval` | `steps`, `estimate` and `changes` show what approving would do. The project is untouched |
+| `applied` | Every step was applied, as revision `result_revision_number`, or null if only audio was requested. `generation_ids` lists the audio being made |
+| `rejected` | A person turned the plan down |
+| `outdated` | The project's content changed after the plan was made. Send the instruction again |
+| `failed` | See `error` |
+
+`changes` has the same shape as a revision comparison. In a preview, the IDs of added segments are provisional. Each step has a `summary` and, when a consequence is easy to miss, a `warning`. `estimate` counts generations and characters; providers do not publish prices to AudioOS yet.
+
 ## Errors
 
 ```json
@@ -95,6 +114,6 @@ Costs are in millionths of `cost_currency`, and null when the provider does not 
 | 401 | `unauthorized` |
 | 403 | `forbidden` |
 | 404 | `not_found`, also for records in workspaces you cannot access |
-| 409 | `idempotency_key_reused` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long` |
-| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports) |
+| 409 | `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long` |
+| 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests) |
