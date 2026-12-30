@@ -2,7 +2,7 @@
 class Asset < ApplicationRecord
   include Immutable
 
-  KINDS = %w[generated_speech processed_speech render].freeze
+  KINDS = %w[generated_speech uploaded_audio processed_speech render].freeze
 
   belongs_to :workspace
   belongs_to :blob, class_name: "ActiveStorage::Blob"

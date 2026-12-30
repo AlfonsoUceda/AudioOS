@@ -23,6 +23,8 @@ export interface RequestOptions {
   headers?: Record<string, string>;
   /** Whether the same request twice does no more than once. True for GET, PUT and PATCH. */
   repeatable?: boolean;
+  /** For requests that take longer than others. */
+  timeoutMs?: number;
 }
 
 const TEMPORARY = [502, 503, 504];
@@ -101,10 +103,10 @@ export class Http {
   async #attempt<T>(
     method: Method,
     path: string,
-    { body, query, headers }: RequestOptions,
+    { body, query, headers, timeoutMs = this.#options.timeoutMs }: RequestOptions,
     handle: (response: Response) => Promise<T>,
   ): Promise<T> {
-    const { apiKey, baseUrl, timeoutMs, fetch } = this.#options;
+    const { apiKey, baseUrl, fetch } = this.#options;
     const url = new URL(`${baseUrl}/api/v1${path}`);
     for (const [name, value] of Object.entries(query ?? {})) {
       if (value !== undefined) url.searchParams.set(name, String(value));
@@ -117,10 +119,10 @@ export class Http {
         signal: abort.signal,
         headers: {
           Authorization: `Bearer ${apiKey}`,
-          ...(body !== undefined && { "Content-Type": "application/json" }),
+          ...(body !== undefined && !(body instanceof FormData) && { "Content-Type": "application/json" }),
           ...headers,
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
       });
       return await handle(response);
     } catch (cause) {

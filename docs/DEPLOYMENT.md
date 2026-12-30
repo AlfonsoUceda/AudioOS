@@ -34,6 +34,7 @@ Around them: Cloud SQL for the database, a private Cloud Storage bucket for audi
 
 - **PostgreSQL 18, not 19.** Cloud SQL offers version 19 only [as a preview](https://cloud.google.com/blog/products/databases/postgresql-19-now-available-on-cloud-sql). The container check runs on version 18.
 - **Long exports.** Files written on Cloud Run take up the instance's memory. An export needs about 1.4 GB per hour of each track, so with 2 GiB keep exports under roughly 30 minutes of tracks in total. Give the worker more memory for longer ones. [Ephemeral disks](https://docs.cloud.google.com/run/docs/configuring/workerpools/ephemeral-disk) would solve this, but are a preview.
+- **Uploads.** Cloud Run [refuses requests over 32 MiB](https://cloud.google.com/run/quotas) over HTTP/1, so larger audio files will need to go straight to the bucket.
 - **One web instance.** Rate limits are counted per process, so more instances would loosen them.
 - **No error tracking or uptime alerts yet.** Logs go to Cloud Logging.
 

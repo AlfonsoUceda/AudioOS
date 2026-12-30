@@ -156,6 +156,28 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:post, path, { render: { format: "ogg" } }, 422)
   end
 
+  test "a file is uploaded and played by a segment" do
+    build_project
+    @headers = auth(@user)
+    path = "/api/v1/workspaces/#{@workspace.id}/assets"
+    file = Rack::Test::UploadedFile.new(StringIO.new(generate.asset.blob.download), "text/plain", original_filename: "Rain.wav")
+    post path, params: { file:, terms: "Own recording" }, headers: @headers
+    assert_response :created
+    asset = response.parsed_body["data"]
+    assert_equal [ "uploaded_audio", "audio/wav", { "terms" => "Own recording" } ], asset.values_at("kind", "mime_type", "licensing")
+
+    segment = call(:post, "/tracks/#{@track.id}/segments", { segment: { asset_id: asset["id"] } }, 201)
+    assert_equal [ "audio", "Rain", "current", asset["id"] ], segment.values_at("kind", "text", "audio_status", "asset_id")
+    assert_equal [ "ready", asset["id"], asset["duration_ms"] ], segment["playback"].values_at("status", "asset_id", "duration_ms")
+    assert_equal %w[speech audio], call(:get, "/projects/#{@project.id}")["tracks"].first["segments"].pluck("kind")
+
+    post path, params: { file: "text" }, headers: @headers
+    assert_equal [ 400, "invalid_request" ], [ response.status, error_code ]
+    @workspace.memberships.sole.update!(role: "viewer")
+    post path, params: { file: }, headers: @headers
+    assert_response :forbidden
+  end
+
   test "the catalogue describes every effect" do
     gain = call(:get, "/effects").find { _1["type"] == "gain" }
     assert_equal %w[segment track], gain["targets"]
@@ -230,7 +252,7 @@ class ApiTest < ActionDispatch::IntegrationTest
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/renders/#{render.id}/subtitles.srt", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
              "/projects/#{@project.id}/agent_sessions", agent ],
       post: [ "/workspaces/#{@workspace.id}/webhooks", "#{webhook}/test", "/workspaces/#{@workspace.id}/api_keys", "/workspaces/#{@workspace.id}/invitations", "/projects/#{@project.id}/workflow_runs", "#{run}/retry", "#{run}/cancel", "#{approval}/approve", "#{approval}/reject",
-              "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
+              "/workspaces/#{@workspace.id}/workflows", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers", "/workspaces/#{@workspace.id}/assets",
               "/projects/#{@project.id}/tracks", "/projects/#{@project.id}/revisions/1/restore",
               "/projects/#{@project.id}/renders",
               "/tracks/#{@track.id}/segments", "/tracks/#{@track.id}/move", "/segments/#{@segment.id}/move",

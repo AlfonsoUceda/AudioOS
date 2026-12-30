@@ -43,7 +43,7 @@ module Api
       end
 
       def project_with_content(record, can_edit:)
-        tracks = record.tracks.preload(segments: { current_generation: :asset })
+        tracks = record.tracks.preload(segments: [ :uploaded_asset, { current_generation: :asset } ])
         segments = tracks.flat_map(&:segments)
         latest = Generation.latest_by_segment(segments.map(&:id))
         processed = ProcessedTake.by_segment(segments)
@@ -57,14 +57,14 @@ module Api
       # latest_generation is the most recent attempt, which may be running, failed or not in use.
       def segment(record, latest_generation: Generation.latest_by_segment([ record.id ])[record.id],
                   processed_take: ProcessedTake.by_segment([ record ])[record.id])
-        record.slice(:id, :track_id, :position, :text, :speaker_id, :audio_status, :current_generation_id, :effects)
-              .merge(asset_id: record.current_generation&.asset_id, playback: playback(record, processed_take),
+        record.slice(:id, :track_id, :position, :kind, :text, :speaker_id, :audio_status, :current_generation_id, :effects)
+              .merge(asset_id: record.source_asset_id, playback: playback(record, processed_take),
                      latest_generation: latest_generation && attempt(latest_generation))
       end
 
       # What a listener should hear: the segment's audio in use, after its effects and its track's.
       def playback(segment, processed_take)
-        return ready_playback(segment.current_generation&.asset) unless segment.processed?
+        return ready_playback(segment.source_asset) unless segment.processed?
         return ready_playback(processed_take.asset) if processed_take&.succeeded?
 
         { status: processed_take&.failed? ? "failed" : "processing", asset_id: nil, duration_ms: nil,

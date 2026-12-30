@@ -21,6 +21,7 @@ module Generations
     end
 
     def call
+      segment.require_speech!
       previous = find_previous
       return replay(previous) if previous
 
@@ -30,7 +31,10 @@ module Generations
       replay(find_previous || raise)
     end
 
-    def check = route[:max_cost_micros]
+    def check
+      segment.require_speech!
+      route[:max_cost_micros]
+    end
 
     private
 

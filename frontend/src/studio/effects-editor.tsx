@@ -14,6 +14,8 @@ const LABELS: Record<string, string> = {
   high_db: "High",
   threshold_db: "Threshold",
   reduction_db: "Reduction",
+  start_s: "Start at",
+  length_s: "Keep",
 };
 
 /** Falls back to the name the API uses, so a new effect works before it has a label. */
@@ -52,7 +54,7 @@ export function EffectList({ target, effects, onChange: change }: EffectListProp
             <div className="sliders">
               {Object.entries(catalogue.data?.find(({ type }) => type === effect.type)?.params ?? {}).map(
                 ([name, rule]) => (
-                  <Slider
+                  <Setting
                     key={name}
                     name={label(name)}
                     rule={rule}
@@ -70,7 +72,7 @@ export function EffectList({ target, effects, onChange: change }: EffectListProp
               <IconButton
                 label={`Apply ${label(effect.type)} earlier`}
                 title="Apply earlier"
-                disabled={index === 0}
+                disabled={index === 0 || effects[index - 1]?.type === "trim"} // Trimming always comes first.
                 onClick={() => change(replaced(effects, index).toSpliced(index - 1, 0, effect))}
               >
                 <ArrowUp size={16} />
@@ -91,7 +93,8 @@ export function EffectList({ target, effects, onChange: change }: EffectListProp
           value=""
           onChange={(event) => {
             const chosen = available.find(({ type }) => type === event.target.value);
-            if (chosen) change([...effects, defaults(chosen)]);
+            if (chosen?.type === "trim") change([defaults(chosen), ...effects]);
+            else if (chosen) change([...effects, defaults(chosen)]);
           }}
         >
           <option value="">Add effect</option>
@@ -145,6 +148,38 @@ interface SliderProps {
   rule: EffectDefinition["params"][string];
   value: number;
   onCommit: (value: number) => void;
+}
+
+/** Places in a long recording need more precision than a slider has. */
+const Setting = (props: SliderProps) =>
+  props.rule.unit === "s" ? <SecondsField {...props} /> : <Slider {...props} />;
+
+function SecondsField({ name, rule, value, onCommit }: SliderProps) {
+  const [shown, setShown] = useState(String(value));
+  useEffect(() => setShown(String(value)), [value]);
+  const commit = () => {
+    const next = Math.min(Math.max(Number.parseFloat(shown), rule.min), rule.max);
+    if (Number.isNaN(next)) return setShown(String(value));
+    setShown(String(next));
+    if (next !== value) onCommit(next);
+  };
+
+  return (
+    <label className="seconds">
+      <span>{name}</span>
+      <input
+        type="number"
+        min={rule.min}
+        max={rule.max}
+        step={rule.step}
+        value={shown}
+        onChange={(event) => setShown(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => event.key === "Enter" && commit()}
+      />
+      <span className="muted">{name === LABELS.length_s && value === 0 ? "s, up to the end" : "s"}</span>
+    </label>
+  );
 }
 
 /** Follows the pointer while dragging, and saves only when it is released. */

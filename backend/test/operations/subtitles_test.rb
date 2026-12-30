@@ -54,7 +54,7 @@ class SubtitlesTest < ActiveSupport::TestCase
 
   private
 
-  def item(id, text) = Item.new(segment_id: id, track_id: "t", track_name: "Voice", text:, asset: nil, effects: [], outdated: false)
+  def item(id, text) = Item.new(spoken: true, segment_id: id, track_id: "t", track_name: "Voice", text:, asset: nil, effects: [], outdated: false)
 
   def cues(text, *times)
     Renders::Subtitles.new([ item("a", text) ], { "a" => times }).srt.split("\n\n").map do |block|

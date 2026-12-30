@@ -5,7 +5,7 @@ module Effects
     def self.call(segment)
       return unless segment.processed?
 
-      source = segment.current_generation.asset
+      source = segment.source_asset
       fingerprint = ProcessedTake.fingerprint(segment.heard_effects)
       ProcessedTake.obtain(source_asset: source, fingerprint:) do |record|
         record.workspace_id = source.workspace_id

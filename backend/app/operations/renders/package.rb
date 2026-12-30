@@ -31,9 +31,12 @@ module Renders
 
     def add_track(zip, name, items, index)
       add_audio(zip, name, mixdown.track(index))
+      spoken = items.select(&:spoken)
+      return if spoken.empty?
+
       Subtitles::MIME_TYPES.each_key do |format|
         start_entry(zip, "#{name}.#{format}")
-        zip.write(Subtitles.new(items, times).public_send(format))
+        zip.write(Subtitles.new(spoken, times).public_send(format))
       end
     end
 

@@ -2,13 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Segment } from "../api/types.ts";
+import type { EffectDefinition, Segment } from "../api/types.ts";
 import { useSession } from "../session.ts";
 import { SegmentRow } from "./segment-row.tsx";
 
 const segment: Segment = {
   id: "s1",
   track_id: "t1",
+  kind: "speech",
   position: 1,
   text: "Hello",
   speaker_id: "ana",
@@ -20,7 +21,15 @@ const segment: Segment = {
   latest_generation: null,
 };
 
-const catalogue = [
+const catalogue: EffectDefinition[] = [
+  {
+    type: "trim",
+    targets: ["segment"],
+    params: {
+      start_s: { default: 0, min: 0, max: 3600, step: 0.1, unit: "s" },
+      length_s: { default: 0, min: 0, max: 3600, step: 0.1, unit: "s" },
+    },
+  },
   {
     type: "gain",
     targets: ["segment"],
@@ -154,4 +163,28 @@ test("effects that could not be saved go back to what they were", async () => {
   await userEvent.selectOptions(screen.getByLabelText("Add effect"), "radio");
   expect((await screen.findByRole("alert", { hidden: true })).textContent).toBe("Read-only.");
   expect(screen.getByText("Effects")).toBeTruthy();
+});
+
+test("uploaded audio has a name, but no speaker, takes or generating", async () => {
+  show({ kind: "audio", text: "Rain", speaker_id: null, audio_status: "current", asset_id: "a1" });
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Audio name").value).toBe("Rain");
+  for (const name of ["Generate", "Regenerate", "Takes"])
+    expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(screen.queryByLabelText("Speaker")).toBeNull();
+});
+
+test("trimming goes first and is set by typing seconds", async () => {
+  fetchMock.mockImplementation(async () => json({ data: segment }));
+  show({ effects: [{ type: "gain", params: { db: 3 } }] });
+  await userEvent.selectOptions(screen.getByLabelText("Add effect"), "trim");
+  await waitFor(() => expect(savedEffects()[0]?.map(({ type }) => type)).toEqual(["trim", "gain"]));
+  cleanup();
+  fetchMock.mockClear();
+
+  show({ effects: [{ type: "trim", params: { start_s: 0, length_s: 0 } }] });
+  expect(screen.getByText("s, up to the end")).toBeTruthy();
+  const keep = screen.getByLabelText(/^Keep/);
+  await userEvent.clear(keep);
+  await userEvent.type(keep, "12.5{Enter}");
+  await waitFor(() => expect(savedEffects().at(-1)?.[0]?.params).toEqual({ start_s: 0, length_s: 12.5 }));
 });

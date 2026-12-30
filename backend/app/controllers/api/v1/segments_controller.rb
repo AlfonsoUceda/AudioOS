@@ -6,9 +6,8 @@ module Api
       def create
         track = find_track(params[:track_id])
         authorize_edit!(track.project.workspace_id)
-        attributes = segment_params
-        segment = Segments::Create.call(track:, author: current_user, text: attributes[:text],
-                                        speaker_id: attributes[:speaker_id])
+        attributes = params.expect(segment: [ :text, :speaker_id, :asset_id ])
+        segment = Segments::Create.call(track:, author: current_user, **attributes.to_h.symbolize_keys)
         render_data(Presenter.segment(segment), status: :created)
       end
 

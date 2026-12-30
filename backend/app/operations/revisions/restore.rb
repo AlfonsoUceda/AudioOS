@@ -23,6 +23,7 @@ module Revisions
           segment.update!(
             track_id: track_state["id"], position: state["position"], text: state["text"],
             speaker_id: state["speaker_id"], current_generation_id: state["generation_id"],
+            uploaded_asset_id: state["uploaded_asset_id"],
             effects: state["effects"], discarded_at: nil
           )
           Effects::Prepare.call(segment)

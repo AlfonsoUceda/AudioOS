@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import { AudioOS, AudioOSError, verifyWebhook, type WebhookMessage } from "../../sdk/src/index.ts";
 import { issueToken } from "./backend.ts";
+import { wavTone } from "./tools.ts";
 
 // No page is needed: this is another application, on a server.
 test("another app makes a project, is told what happens and downloads the export", async ({ request }) => {
@@ -49,6 +50,16 @@ test("another app makes a project, is told what happens and downloads the export
     speaker_id: speaker.id,
   });
   await audioos.segments.create(track.id, { text: "Bring a coat.", speaker_id: speaker.id });
+  const recording = await audioos.assets.upload(workspaceId, new Blob([wavTone(2)]), {
+    filename: "Waves.wav",
+    terms: "Own recording",
+  });
+  const music = await audioos.tracks.create(project.id, { name: "Music" });
+  expect(await audioos.segments.create(music.id, { asset_id: recording.id })).toMatchObject({
+    kind: "audio",
+    text: "Waves",
+    audio_status: "current",
+  });
 
   const missing = await audioos.renders.create(project.id).catch((error) => error);
   expect(missing).toBeInstanceOf(AudioOSError);

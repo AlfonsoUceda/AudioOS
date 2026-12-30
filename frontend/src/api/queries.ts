@@ -243,6 +243,24 @@ export const useCreateSegment = (projectId: string, trackId: string) =>
     api<Segment>("POST", `/tracks/${trackId}/segments`, { segment }),
   );
 
+export interface AudioUpload {
+  file: File;
+  name: string;
+  terms: string;
+}
+
+/** Uploads a file and adds it at the end of a track. */
+export const useAddAudio = (projectId: string, workspaceId: string, trackId: string) =>
+  useProjectChange(projectId, async ({ file, name, terms }: AudioUpload) => {
+    const form = new FormData();
+    form.set("file", file);
+    form.set("terms", terms);
+    const asset = await api<{ id: string }>("POST", `/workspaces/${workspaceId}/assets`, form);
+    return api<Segment>("POST", `/tracks/${trackId}/segments`, {
+      segment: { asset_id: asset.id, text: name },
+    });
+  });
+
 export const useUpdateSegment = (projectId: string, id: string) =>
   useProjectChange(projectId, (segment: { text?: string; speaker_id?: string | null }) =>
     api<Segment>("PATCH", `/segments/${id}`, { segment }),

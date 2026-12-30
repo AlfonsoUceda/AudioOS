@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+import { issueToken } from "./backend.ts";
+import { openTool, wavTone } from "./tools.ts";
+
+test("music from a file is trimmed and exported", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("API token").fill(issueToken(`spot-${Date.now()}@example.com`));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("New workspace").fill("North Studio");
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await page.getByLabel("New project").fill("Harbour radio spot");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByLabel("New track").fill("Music");
+  await page.getByRole("button", { name: "Add track" }).click();
+
+  const music = page.getByRole("region", { name: "Music" });
+  await music.getByRole("button", { name: "Add an audio file" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("File").setInputFiles({
+    name: "notes.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from("not audio"),
+  });
+  await dialog.getByRole("button", { name: "Add audio" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("could not be read as audio");
+  await dialog
+    .getByLabel("File")
+    .setInputFiles({ name: "Sea waves.wav", mimeType: "audio/wav", buffer: wavTone(8) });
+  await dialog.getByLabel("Licence").fill("Own recording");
+  await dialog.getByRole("button", { name: "Add audio" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const waves = music.locator("li.segment");
+  await expect(waves.getByLabel("Audio name")).toHaveValue("Sea waves");
+  await expect(waves.locator(".duration")).toHaveText("0:08.0");
+  await waves.getByText("Effects").click();
+  await waves.getByLabel("Add effect").selectOption("trim");
+  await waves.getByLabel("Keep").fill("3");
+  await waves.getByLabel("Keep").press("Enter");
+  await expect(waves.locator(".duration")).toHaveText("0:03.0", { timeout: 20_000 });
+  await expect(page.getByText("of 0:03.0")).toBeVisible();
+  await page.screenshot({ path: "test-results/spot-music.png" });
+
+  await openTool(page, "Export");
+  await page.getByRole("button", { name: /^Export revision/ }).click();
+  await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Subtitles" })).toHaveCount(0);
+});

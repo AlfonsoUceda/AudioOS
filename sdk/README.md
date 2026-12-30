@@ -35,6 +35,17 @@ await writeFile("spot.mp3", file.body!); // From node:fs/promises
 
 Fields have the same names as in the [API](../docs/API.md), which also explains every value.
 
+## Your own audio
+
+```ts
+const file = await openAsBlob("music.mp3"); // From node:fs
+const music = await audioos.assets.upload(workspace.id, file, {
+  filename: "music.mp3",
+  terms: "Bought by the client",
+});
+await audioos.segments.create(track.id, { asset_id: music.id });
+```
+
 ## Lists
 
 Lists are read page by page while you use them. `all()` returns everything at once.

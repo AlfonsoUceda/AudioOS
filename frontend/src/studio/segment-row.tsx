@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   Check,
   CircleAlert,
   CircleDashed,
@@ -80,15 +81,23 @@ export function SegmentRow({ projectId, segment, speakers, up, down, clip }: Pro
     else if (text !== segment.text) update.mutate({ text });
   };
 
+  const isSpeech = segment.kind !== "audio";
+
   return (
     <li
       ref={row}
       className="segment"
+      data-kind={segment.kind}
       data-tone={tone}
       data-voice={voice}
       data-sounding={sounding || undefined}
     >
-      {canEdit ? (
+      {!isSpeech ? (
+        <span className="speaker">
+          <AudioLines size={16} aria-hidden="true" />
+          Audio
+        </span>
+      ) : canEdit ? (
         <SpeakerSelect
           speakers={speakers}
           value={segment.speaker_id}
@@ -100,7 +109,7 @@ export function SegmentRow({ projectId, segment, speakers, up, down, clip }: Pro
       <div className="segment-body">
         {canEdit ? (
           <textarea
-            aria-label="Segment text"
+            aria-label={isSpeech ? "Segment text" : "Audio name"}
             value={text}
             maxLength={10_000}
             rows={1}
@@ -128,26 +137,30 @@ export function SegmentRow({ projectId, segment, speakers, up, down, clip }: Pro
         <ErrorNote error={update.error ?? generate.error ?? move.error ?? discard.error} />
       </div>
       <div className="segment-side">
-        <span className="status">
-          <Icon size={15} className={tone === "running" ? "spin" : undefined} aria-hidden="true" />
-          <span>{label}</span>
-        </span>
+        {isSpeech && (
+          <span className="status">
+            <Icon size={15} className={tone === "running" ? "spin" : undefined} aria-hidden="true" />
+            <span>{label}</span>
+          </span>
+        )}
         <div className="segment-actions">
           {canEdit && (
             <>
-              <IconButton
-                label={segment.asset_id ? "Regenerate" : "Generate"}
-                {...(!segment.speaker_id && { title: "Choose a speaker first" })}
-                className={tone === "current" || tone === "running" ? "quiet icon" : "wanted icon"}
-                onClick={() => generate.mutate(segment.id)}
-                disabled={!segment.speaker_id || isRunning(segment) || generate.isPending}
-              >
-                <RefreshCw size={16} />
-              </IconButton>
+              {isSpeech && (
+                <IconButton
+                  label={segment.asset_id ? "Regenerate" : "Generate"}
+                  {...(!segment.speaker_id && { title: "Choose a speaker first" })}
+                  className={tone === "current" || tone === "running" ? "quiet icon" : "wanted icon"}
+                  onClick={() => generate.mutate(segment.id)}
+                  disabled={!segment.speaker_id || isRunning(segment) || generate.isPending}
+                >
+                  <RefreshCw size={16} />
+                </IconButton>
+              )}
               <MoveButtons up={up} down={down} disabled={move.isPending} onMove={move.mutate} />
             </>
           )}
-          {segment.asset_id && (
+          {isSpeech && segment.asset_id && (
             <IconButton label="Takes" aria-expanded={showTakes} onClick={() => setShowTakes(!showTakes)}>
               <Layers size={16} />
             </IconButton>

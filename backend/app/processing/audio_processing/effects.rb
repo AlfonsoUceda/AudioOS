@@ -18,6 +18,16 @@ module AudioProcessing
     RUBBER_BAND = "formant=preserved:pitchq=quality"
 
     ALL = [
+      # Comes first, whatever the order in the list, so that a fade ends where the audio ends. See Effects::Normalize.
+      Effect.new(
+        type: "trim", targets: %w[segment],
+        parameters: { "start_s" => parameter(0, 0..3600, step: 0.1, unit: "s"),
+                      "length_s" => parameter(0, 0..3600, step: 0.1, unit: "s") }, # A length of 0 means up to the end.
+        filters: ->(p) {
+          length = ":duration=#{p['length_s']}" if p["length_s"].positive?
+          [ "atrim=start=#{p['start_s']}#{length}", "asetpts=PTS-STARTPTS" ]
+        }
+      ),
       Effect.new(
         type: "gain", parameters: { "db" => parameter(3, -30..20, step: 0.5, unit: "dB") },
         filters: ->(p) { [ "volume=#{p['db']}dB" ] }
@@ -66,6 +76,20 @@ module AudioProcessing
         }
       )
     ].index_by(&:type).freeze
+
+    # How long audio of this length lasts after normalized effects. An estimate, without processing anything.
+    def self.duration_ms(duration_ms, effects)
+      effects.reduce(duration_ms) do |ms, effect|
+        params = effect["params"]
+        case effect["type"]
+        when "speed" then ms / params["factor"]
+        when "trim"
+          rest = [ ms - params["start_s"] * 1000, 0 ].max
+          params["length_s"].positive? ? [ rest, params["length_s"] * 1000 ].min : rest
+        else ms
+        end
+      end
+    end
 
     # An FFmpeg filter graph that performs normalized effects in order.
     def self.filter_graph(effects)

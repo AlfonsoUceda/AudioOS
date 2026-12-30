@@ -11,13 +11,13 @@ module Renders
 
     # track_id: only the subtitles of this track.
     def self.call(render, format:, track_id: nil)
-      unless render.segment_times
-        raise DomainError.new("subtitles_unavailable", "This export has no subtitles. Export the project again when it has finished.")
+      if render.segment_times.blank?
+        raise DomainError.new("subtitles_unavailable", "This export has no subtitles. It may be unfinished, from before AudioOS had subtitles, or without speech.")
       end
 
-      items = Arrangement.new(render.project_revision).items
+      items = Arrangement.new(render.project_revision).items.select(&:spoken)
       items = items.select { _1.track_id == track_id } if track_id
-      raise DomainError.new("track_not_found", "The export has no such track.") if items.empty?
+      raise DomainError.new("track_not_found", "The export has no speech on such a track.") if items.empty?
 
       new(items, render.segment_times).public_send(MIME_TYPES.key?(format) ? format : raise(ArgumentError, format))
     end
