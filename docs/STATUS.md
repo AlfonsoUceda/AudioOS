@@ -15,6 +15,7 @@ _Updated 2026-12-30_
 - An optional monthly spending limit per workspace, set by its owner. Speech, workflows and the assistant are refused before they could pass it.
 - Non-destructive effects per segment and, except trims and fades, per track: trim, gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Uploaded music, sounds and recordings next to generated speech, with their licence, trimmed and with effects.
+- Timing: a pause of its own before any segment, a later start for a track, and music that goes down while others sound. The studio's preview does the same as the export.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target. Also as a ZIP with a file per track or per segment, for work in another editor.
 - Subtitles of an export as SRT or VTT, for the whole project or per track.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
@@ -35,7 +36,7 @@ _Updated 2026-12-30_
 
 ## In progress
 
-Making a real spot possible: timing, and pasting a script. See [TASKS.md](../TASKS.md).
+Making a real spot possible: pasting a script. See [TASKS.md](../TASKS.md).
 
 ## Known issues and limits
 
@@ -48,7 +49,7 @@ Making a real spot possible: timing, and pasting a script. See [TASKS.md](../TAS
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
 - Every distinct list of effects stores another audio file. A nightly [cleanup](DEVELOPMENT.md#cleaning-up-unused-audio) can remove unused ones, but it is off until Alfonso approves it.
-- Exporting needs temporary disk: up to about 1.4 GB per hour and track, and as much as 4 GB more for separate files.
+- Exporting needs temporary disk: up to about 1.4 GB per hour and track, twice that for a track that goes down under others, and as much as 4 GB more for separate files.
 - Subtitles leave out uploaded recordings, because AudioOS does not know what they say. Uploads that nothing uses stay in storage.
 - Subtitle times inside a long segment are estimates. If tracks speak at the same time, the subtitles of the whole project overlap, which some editors refuse. Those per track do not. Separate files have not been opened in Premiere, DaVinci Resolve or Pro Tools.
 - Nothing is deployed. Going online is on hold, by Alfonso's choice on 2026-12-30. [One script](DEPLOYMENT.md#deploying) is ready for later, but neither that script nor the Cloud Storage settings have run against Google Cloud. There is no error tracking.
@@ -72,6 +73,7 @@ Making a real spot possible: timing, and pasting a script. See [TASKS.md](../TAS
 - [ADR-014 SDK](decisions/ADR-014-sdk.md)
 - [ADR-015 Interface](decisions/ADR-015-interface.md)
 - [ADR-016 Uploaded audio](decisions/ADR-016-uploaded-audio.md)
+- [ADR-017 Timing](decisions/ADR-017-timing.md)
 
 ## Next priorities
 

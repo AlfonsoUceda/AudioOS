@@ -89,6 +89,30 @@
     background: var(--raised);
     border-color: var(--edge);
   }
+  .track-settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1.25rem;
+  }
+  .track-settings .effects[open] {
+    flex-basis: 100%;
+  }
+  :is(.ducking, .pause) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--small);
+    color: var(--muted);
+  }
+  :is(.ducking select, .pause input) {
+    padding-block: 0.15rem;
+    font-size: inherit;
+  }
+  .pause input {
+    width: 4.75rem;
+  }
   .lines {
     background: var(--panel);
     border: 1px solid var(--line);
@@ -214,7 +238,7 @@
   .segment-foot {
     display: flex;
     flex-wrap: wrap;
-    align-items: start;
+    align-items: center;
     gap: 0.35rem 1.25rem;
   }
   .segment-foot:empty {

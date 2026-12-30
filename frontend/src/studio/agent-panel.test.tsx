@@ -16,6 +16,7 @@ const project: Project = {
   updated_at: "",
   tracks: [
     {
+      duck_db: 0,
       effects: [],
       id: "t1",
       name: "Voice",
@@ -29,6 +30,7 @@ const project: Project = {
           speaker_id: "ana",
           audio_status: "current",
           current_generation_id: null,
+          pause_before_ms: null,
           effects: [],
           asset_id: null,
           playback: { status: "missing", asset_id: null, duration_ms: null, error: null },

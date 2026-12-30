@@ -52,12 +52,13 @@ module Api
         })
       end
 
-      def track(record) = record.slice(:id, :project_id, :name, :position, :effects)
+      def track(record) = record.slice(:id, :project_id, :name, :position, :duck_db, :effects)
 
       # latest_generation is the most recent attempt, which may be running, failed or not in use.
       def segment(record, latest_generation: Generation.latest_by_segment([ record.id ])[record.id],
                   processed_take: ProcessedTake.by_segment([ record ])[record.id])
-        record.slice(:id, :track_id, :position, :kind, :text, :speaker_id, :audio_status, :current_generation_id, :effects)
+        record.slice(:id, :track_id, :position, :kind, :text, :speaker_id, :pause_before_ms, :audio_status, :current_generation_id,
+                     :effects)
               .merge(asset_id: record.source_asset_id, playback: playback(record, processed_take),
                      latest_generation: latest_generation && attempt(latest_generation))
       end

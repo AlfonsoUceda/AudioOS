@@ -9,7 +9,7 @@ const LABELS: Record<string, string> = {
   "project.updated": "Project details edited",
   "project.restored": "Restored",
   "track.created": "Track added",
-  "track.updated": "Track renamed",
+  "track.updated": "Track edited",
   "track.moved": "Track moved",
   "track.effects_changed": "Track effects changed",
   "track.discarded": "Track removed",
@@ -122,6 +122,7 @@ export function describeRestore({ project, tracks, segments }: Comparison) {
   for (const { id, fields } of tracks.changed) {
     if (fields.name) add(`${id}-name`, `Rename the track ${fields.name.from} to ${fields.name.to}`);
     if (fields.effects) add(`${id}-effects`, "Change a track's effects");
+    if (fields.duck_db) add(`${id}-ducking`, "Change how much a track is lowered under others");
     if (fields.position) add(`${id}-position`, "Move a track");
   }
   for (const segment of segments.added) add(segment.id, `Bring back ${excerpt(segment.text)}`);
@@ -133,6 +134,7 @@ export function describeRestore({ project, tracks, segments }: Comparison) {
     if (fields.asset_id)
       add(`${id}-audio`, fields.asset_id.to ? "Use an earlier take" : "Take the audio off a segment");
     if (fields.effects) add(`${id}-effects`, "Change a segment's effects");
+    if (fields.pause_before_ms) add(`${id}-pause`, "Change the pause before a segment");
     if (fields.position || fields.track_id) add(`${id}-position`, "Move a segment");
   }
   return effects;

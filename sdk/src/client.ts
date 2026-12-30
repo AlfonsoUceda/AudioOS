@@ -88,7 +88,8 @@ export class AudioOS {
     create: (projectId: string, track: { name: string }): Promise<T.Track> =>
       this.#http.data("POST", `/projects/${id(projectId)}/tracks`, { body: { track } }),
 
-    update: (trackId: string, track: { name: string }): Promise<T.Track> =>
+    /** `duck_db` lowers it, such as music, while other tracks have sound. */
+    update: (trackId: string, track: { name?: string; duck_db?: number }): Promise<T.Track> =>
       this.#http.data("PATCH", `/tracks/${id(trackId)}`, { body: { track } }),
 
     /** Counts from 1. A position past the end means the end. */
@@ -111,8 +112,10 @@ export class AudioOS {
       this.#http.data("POST", `/tracks/${id(trackId)}/segments`, { body: { segment } }),
 
     /** The audio stays, and is `stale` until it is generated again. */
-    update: (segmentId: string, segment: { text?: string; speaker_id?: string | null }): Promise<T.Segment> =>
-      this.#http.data("PATCH", `/segments/${id(segmentId)}`, { body: { segment } }),
+    update: (
+      segmentId: string,
+      segment: { text?: string; speaker_id?: string | null; pause_before_ms?: number | null },
+    ): Promise<T.Segment> => this.#http.data("PATCH", `/segments/${id(segmentId)}`, { body: { segment } }),
 
     move: (segmentId: string, move: { position: number; track_id?: string }): Promise<T.Segment> =>
       this.#http.data("POST", `/segments/${id(segmentId)}/move`, { body: { move }, repeatable: true }),

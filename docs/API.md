@@ -28,7 +28,7 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 | `GET /workspaces/:id/usage?from=2026-12-01&to=2026-12-31` | Usage and cost of speech and the assistant, and the spending limit |
 | `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
 | `POST /projects/:id/tracks` | Add a track |
-| `PATCH, DELETE /tracks/:id` | Rename a track, or remove it with its segments. Reversible by restoring a revision |
+| `PATCH, DELETE /tracks/:id` | Rename a track or set how it is [lowered under others](#timing), or remove it with its segments. Reversible by restoring a revision |
 | `POST /tracks/:id/move`, `POST /segments/:id/move` | Change the order. A segment can also move to another track of the project |
 | `POST /workspaces/:id/assets` | [Upload](#uploads) music, a sound or a recording |
 | `POST /tracks/:id/segments` | Add speech or an uploaded file at the end of a track |
@@ -127,6 +127,20 @@ A delivery's `status` is `pending`, `succeeded` or `failed`, with `attempts`, `r
 
 It returns the asset. To hear it in a project, create a segment with its `asset_id`. Without a `text`, the segment is named after the file. Its `kind` is `audio`, while that of a text is `speech`. It has no speaker, and asking for speech is refused with `not_speech`. Everything else, such as effects, moving and restoring, works as for speech. Subtitles leave it out.
 
+## Timing
+
+All tracks start together, and the segments of a track follow each other. Two settings change that:
+
+- `pause_before_ms` of a segment is the silence before it, from 0 to 3600000. `null` is the export's `gap_ms`, or none for the first segment of a track. On that first segment it says when the track starts: music that comes in after three seconds has a pause of 3000. Set it when you create or update the segment.
+- `duck_db` of a track is how many decibels it is lowered while other tracks have sound, from 0 (never) to 40. For music under a voice, 12 is a good start. Only tracks at 0 lower others. The volume goes down during the 300 ms before a sound, comes back during the 600 ms after it, and stays down when two sounds are closer than 900 ms. It works on the mix and on separate tracks, not on separate segments.
+
+```json
+PATCH /segments/:id   { "segment": { "pause_before_ms": 800 } }
+PATCH /tracks/:id     { "track": { "duck_db": 12 } }
+```
+
+Neither makes audio out of date.
+
 ## Effects
 
 ```json
@@ -147,7 +161,7 @@ A segment's `playback` is what a listener should hear: `asset_id` and `duration_
 | --- | --- | --- |
 | `files` | `mix` | `mix` is one file. `tracks` and `segments` are a ZIP with a file for each |
 | `format` | `wav` | `wav` (24 bit), `flac` or `mp3` (192 kbit/s). Always 48 kHz stereo |
-| `gap_ms` | 250 | Silence between the segments of a track, up to 10000 |
+| `gap_ms` | 250 | Silence between the segments of a track, up to 10000. A segment's own [pause](#timing) replaces it |
 | `loudness_lufs` | null | Target loudness of the whole mix, from -31 to -9. Null keeps the levels. Peaks are always limited to -1 dBFS |
 | `revision` | latest | The revision to export |
 | `include_outdated` | false | Accept audio that no longer matches its text or speaker |

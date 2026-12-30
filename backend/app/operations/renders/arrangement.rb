@@ -2,7 +2,7 @@ module Renders
   # Decides what a revision sounds like: which audio, with which effects, on which track and in
   # which order. Mixdown gives this its timing.
   class Arrangement
-    Item = Data.define(:segment_id, :track_id, :track_name, :text, :spoken, :asset, :effects, :outdated)
+    Item = Data.define(:segment_id, :track_id, :track_name, :duck_db, :text, :spoken, :asset, :effects, :pause_ms, :outdated)
 
     # A list of tracks, each a list of items. Tracks without segments are left out. The effects of
     # an item are the segment's own, followed by its track's. Its text is what the audio says, which differs from the
@@ -24,7 +24,9 @@ module Renders
 
     # The length of the longest track, estimated without processing anything.
     def duration_ms(gap_ms:)
-      tracks.map { |items| items.sum { length_ms(_1) } + gap_ms * (items.size - 1) }.max.to_i
+      tracks.map { |items|
+        items.each_with_index.sum { |item, index| length_ms(item) + (item.pause_ms || (index.zero? ? 0 : gap_ms)) }
+      }.max.to_i
     end
 
     # The length of all files together, when each track or segment becomes one.
@@ -36,9 +38,9 @@ module Renders
 
     def item(state, track, generation, upload)
       outdated = generation && [ generation.text, generation.speaker_id ] != state.values_at("text", "speaker_id")
-      Item.new(segment_id: state["id"], track_id: track["id"], track_name: track["name"],
+      Item.new(segment_id: state["id"], track_id: track["id"], track_name: track["name"], duck_db: track["duck_db"],
                text: generation&.text || state["text"], spoken: upload.nil?, asset: upload || generation&.asset,
-               effects: state["effects"] + track["effects"], outdated: outdated || false)
+               effects: state["effects"] + track["effects"], pause_ms: state["pause_before_ms"], outdated: outdated || false)
     end
 
     def length_ms(item)

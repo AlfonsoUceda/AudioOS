@@ -218,7 +218,9 @@ export const useCreateTrack = (projectId: string) =>
   );
 
 export const useUpdateTrack = (projectId: string, id: string) =>
-  useProjectChange(projectId, (name: string) => api<Track>("PATCH", `/tracks/${id}`, { track: { name } }));
+  useProjectChange(projectId, (track: { name?: string; duck_db?: number }) =>
+    api<Track>("PATCH", `/tracks/${id}`, { track }),
+  );
 
 export const useMoveTrack = (projectId: string, id: string) =>
   useProjectChange(projectId, (position: number) =>
@@ -262,8 +264,10 @@ export const useAddAudio = (projectId: string, workspaceId: string, trackId: str
   });
 
 export const useUpdateSegment = (projectId: string, id: string) =>
-  useProjectChange(projectId, (segment: { text?: string; speaker_id?: string | null }) =>
-    api<Segment>("PATCH", `/segments/${id}`, { segment }),
+  useProjectChange(
+    projectId,
+    (segment: { text?: string; speaker_id?: string | null; pause_before_ms?: number | null }) =>
+      api<Segment>("PATCH", `/segments/${id}`, { segment }),
   );
 
 export function useSetEffects(projectId: string, target: EffectTarget, id: string) {

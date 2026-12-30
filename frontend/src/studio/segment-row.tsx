@@ -23,6 +23,7 @@ import { ErrorNote, IconButton, MoveButtons } from "../components.tsx";
 import { voiceOf } from "../voices.ts";
 import { describeEffects, EffectsEditor } from "./effects-editor.tsx";
 import type { Clip } from "./layout.ts";
+import { describePause, PauseField } from "./pause-field.tsx";
 import { useCanEdit } from "./permissions.ts";
 import { useIsSounding } from "./player.ts";
 import { SpeakerName, SpeakerSelect } from "./speaker-select.tsx";
@@ -47,6 +48,8 @@ export interface Destination {
 interface Props {
   projectId: string;
   segment: Segment;
+  /** Whether its track starts with it. */
+  first: boolean;
   speakers: Speaker[];
   /** Where moving up or down leads. Past the edge of a track, it is the neighbouring track. */
   up: Destination | null;
@@ -55,7 +58,7 @@ interface Props {
   clip?: Clip | undefined;
 }
 
-export function SegmentRow({ projectId, segment, speakers, up, down, clip }: Props) {
+export function SegmentRow({ projectId, segment, first, speakers, up, down, clip }: Props) {
   const update = useUpdateSegment(projectId, segment.id);
   const discard = useDiscardSegment(projectId, segment.id);
   const move = useMoveSegment(projectId, segment.id);
@@ -125,9 +128,23 @@ export function SegmentRow({ projectId, segment, speakers, up, down, clip }: Pro
         )}
         <SegmentAudio segment={segment} voice={voice}>
           {canEdit ? (
-            <EffectsEditor projectId={projectId} target="segment" holder={segment} />
+            <>
+              <EffectsEditor projectId={projectId} target="segment" holder={segment} />
+              <PauseField
+                first={first}
+                value={segment.pause_before_ms}
+                onChange={(pause_before_ms) => update.mutate({ pause_before_ms })}
+              />
+            </>
           ) : (
-            segment.effects.length > 0 && <p className="muted facts">{describeEffects(segment.effects)}</p>
+            <>
+              {segment.effects.length > 0 && (
+                <p className="muted facts">{describeEffects(segment.effects)}</p>
+              )}
+              {segment.pause_before_ms !== null && (
+                <p className="muted facts">{describePause(first, segment.pause_before_ms)}</p>
+              )}
+            </>
           )}
         </SegmentAudio>
         {showTakes && <Takes projectId={projectId} segment={segment} voice={voice} />}
@@ -179,7 +196,7 @@ export function SegmentRow({ projectId, segment, speakers, up, down, clip }: Pro
 interface AudioProps {
   segment: Segment;
   voice: string;
-  /** The effects, which share a line with the switch that turns them off. */
+  /** The effects and the pause, which share a line with the switch that turns them off. */
   children: ReactNode;
 }
 

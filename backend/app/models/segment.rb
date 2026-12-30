@@ -13,6 +13,8 @@ class Segment < ApplicationRecord
   normalizes :text, with: NORMALIZE_TEXT
   validates :text, presence: true, length: { maximum: 10_000 }
   validates :position, numericality: { only_integer: true, greater_than: 0 }
+  # The silence before it. Null is the usual gap, or none for the first segment of a track.
+  validates :pause_before_ms, numericality: { only_integer: true, in: 0..1.hour.in_milliseconds }, allow_nil: true
 
   def uploaded? = uploaded_asset_id.present?
   def kind = uploaded? ? "audio" : "speech"

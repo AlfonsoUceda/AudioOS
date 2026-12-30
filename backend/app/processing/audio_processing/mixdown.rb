@@ -1,6 +1,6 @@
 module AudioProcessing
   # Mixes tracks of clips into one file, or writes its parts as separate files. All tracks start
-  # together. The clips of a track follow each other, separated by a gap. Everything stays in
+  # together. The clips of a track follow each other, separated by a pause. Everything stays in
   # floating point until the final encoding, so no intermediate step can clip.
   class Mixdown
     # Bump when the same input starts to give different audio.
@@ -10,8 +10,11 @@ module AudioProcessing
     PEAK_LIMIT_DB = -1
     MAX_GAIN_DB = 30
 
-    # A source file and the normalized effects to apply to it.
-    Clip = Data.define(:path, :effects)
+    # Clips in order, and how many decibels they are lowered while tracks that are not lowered sound.
+    Track = Data.define(:clips, :duck_db)
+    # A source file, the normalized effects to apply to it, and the silence before it. Without
+    # `pause_ms`, that is the gap, or nothing before the first clip.
+    Clip = Data.define(:path, :effects, :pause_ms)
     Format = Data.define(:extension, :mime_type, :encoding)
     FORMATS = {
       "wav" => Format.new(extension: "wav", mime_type: "audio/wav", encoding: %w[-c:a pcm_s24le]),
@@ -39,8 +42,8 @@ module AudioProcessing
       @gap_ms = gap_ms
       @loudness_lufs = loudness_lufs
       @deadline = now + time_limit
-      write_gap if gap_ms.positive?
-      @spans = tracks.each_with_index.map { |clips, index| write_track(clips, index) }
+      @spans = tracks.each_with_index.map { |track, index| write_track(track.clips, index) }
+      write_ducked_tracks
     end
 
     # Each of these returns the path of a finished file, which the caller may delete.
@@ -71,21 +74,47 @@ module AudioProcessing
 
     def gain = @gain ||= loudness_lufs ? normalizing_gain : 0
 
-    def write_gap
-      ffmpeg("-f", "lavfi", "-i", "anullsrc=r=#{SAMPLE_RATE}:cl=stereo:d=#{gap_ms / 1000.0}", "-c:a", "pcm_f32le", "gap.wav")
-    end
-
     # A playlist instead of one FFmpeg input per clip, so long projects do not exhaust open files.
     # Returns the spans of the clips.
     def write_track(clips, index)
-      names = clips.each_with_index.map { |clip, position| clip_name(index, position).tap { write_clip(clip, _1) } }
-      start = 0
-      spans = names.map do |name|
-        Span.new(start:, length: samples_in(name)).tap { start = _1.finish + gap_ms * SAMPLE_RATE / 1000 }
+      files = []
+      finish = 0
+      spans = clips.each_with_index.map do |clip, position|
+        pause_ms = clip.pause_ms || (position.zero? ? 0 : gap_ms)
+        name = clip_name(index, position).tap { write_clip(clip, _1) }
+        files.push(*silence(pause_ms), name)
+        Span.new(start: finish + pause_ms * SAMPLE_RATE / 1000, length: samples_in(name)).tap { finish = _1.finish }
       end
-      names = names.flat_map { [ "gap.wav", _1 ] }.drop(1) if gap_ms.positive?
-      File.write(File.join(directory, "track-#{index}.txt"), names.map { "file '#{_1}'\n" }.join)
+      File.write(File.join(directory, "track-#{index}.txt"), files.map { "file '#{_1}'\n" }.join)
       spans
+    end
+
+    # The files that together last pause_ms. A long pause repeats one second, to keep files small.
+    def silence(pause_ms)
+      seconds, rest = pause_ms.divmod(1000)
+      ([ 1000 ] * seconds + [ rest ]).select(&:positive?).map do |ms|
+        "silence-#{ms}.wav".tap { write_silence(ms, _1) unless File.exist?(File.join(directory, _1)) }
+      end
+    end
+
+    def write_silence(ms, name)
+      ffmpeg("-f", "lavfi", "-i", "anullsrc=r=#{SAMPLE_RATE}:cl=stereo:d=#{ms / 1000.0}", "-c:a", "pcm_f32le", name)
+    end
+
+    # Lowered copies replace the playlists of these tracks, in the mix and as separate files.
+    def write_ducked_tracks
+      @ducked = {}
+      lowered, leading = tracks.each_index.partition { tracks[_1].duck_db.positive? }
+      others = spans.values_at(*leading).flatten.map { [ _1.start_ms, _1.finish_ms ] }
+      return if others.empty?
+
+      lowered.each do |index|
+        Ducking.write(File.join(directory, "volume.raw"), Ducking.points(others, tracks[index].duck_db), spans[index].last.finish_ms)
+        ffmpeg(*input(index), "-f", "f32le", "-ar", Ducking::RATE, "-ac", 1, "-i", "volume.raw", "-filter_complex",
+               "[1:a]aresample=#{SAMPLE_RATE},pan=stereo|c0=c0|c1=c0[volume];[0:a][volume]amultiply",
+               "-c:a", "pcm_f32le", "-rf64", "auto", "ducked-#{index}.wav")
+        @ducked[index] = "ducked-#{index}.wav"
+      end
     end
 
     def clip_name(index, position) = "clip-#{index}-#{position}.wav"
@@ -105,7 +134,10 @@ module AudioProcessing
     end
 
     def inputs = tracks.each_index.flat_map { input(_1) }
-    def input(index) = [ "-f", "concat", *Ffmpeg.input("track-#{index}.txt") ]
+
+    def input(index)
+      @ducked[index] ? Ffmpeg.input(@ducked[index]) : [ "-f", "concat", *Ffmpeg.input("track-#{index}.txt") ]
+    end
 
     # Tracks are added together, as in any mixer, instead of being turned down to make room.
     def sum

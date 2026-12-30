@@ -62,7 +62,7 @@ Unlike speech generation this costs nothing per run, so work left by a dead work
 
 1. `Renders::Request` reads a revision, refuses it if audio is missing or outdated, and queues a `Render`.
 2. `Renders::Arrangement` decides which audio plays, with which effects, on which track and in which order.
-3. `AudioProcessing::Mixdown` applies the effects to the original takes, places them, mixes the tracks, sets the loudness, limits peaks and encodes the file. It knows nothing about the domain.
+3. `AudioProcessing::Mixdown` applies the effects to the original takes, places them after their pauses, lowers the tracks that go under others (`Ducking`), mixes the tracks, sets the loudness, limits peaks and encodes the file. It knows nothing about the domain.
 4. For separate files, `Renders::Package` packs what `Mixdown` makes of each track or segment into a ZIP.
 5. The render stores when each segment starts and ends. `Renders::Subtitles` makes subtitles from that when they are asked for.
 
@@ -106,7 +106,7 @@ The `webhooks` queue has a worker process of its own, so a slow receiver cannot 
 - Server data lives only in TanStack Query. Zustand holds the session and the player, which ensures one thing sounds at a time.
 - While a generation runs, the project is polled every second.
 - Generating waits for unsaved edits first, so audio is never made from the previous text.
-- `studio/layout.ts` places the segments: tracks play together from zero, and segments follow each other with a 250 ms gap. The timeline and the project preview share it, and it must match the export's layout.
+- `studio/layout.ts` places the segments: tracks play together from zero, and segments follow each other with a 250 ms gap or their own pause. `studio/ducking.ts` lowers tracks under others. The timeline and the project preview share it, and they must match `Mixdown` and `Ducking`.
 - Audio is downloaded once per asset. Single segments and takes play with wavesurfer.js, and the whole project is scheduled with the Web Audio API. In production the storage bucket must allow the studio's origin through CORS.
 
 ## Security

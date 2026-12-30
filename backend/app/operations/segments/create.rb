@@ -2,14 +2,14 @@ module Segments
   # Adds a segment at the end of a track: speech from a text, or uploaded audio, whose text is its
   # name. Without a text, an upload is named after its file.
   class Create
-    def self.call(track:, author:, text: nil, speaker_id: nil, asset_id: nil)
+    def self.call(track:, author:, text: nil, speaker_id: nil, asset_id: nil, pause_before_ms: nil)
       project = track.project
       Revisions::Commit.call(project:, author:, operation: "segment.created") do
         # Re-read under the project lock: a restore may have just discarded the track.
         track = project.all_tracks.kept.find(track.id)
         upload = upload(project, asset_id)
         segment = track.all_segments.new(
-          text: text.presence || upload&.provenance&.fetch("filename"), uploaded_asset: upload,
+          text: text.presence || upload&.provenance&.fetch("filename"), uploaded_asset: upload, pause_before_ms:,
           position: track.all_segments.kept.maximum(:position).to_i + 1
         )
         segment.require_speech! if speaker_id
