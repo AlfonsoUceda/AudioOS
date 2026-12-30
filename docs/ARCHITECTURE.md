@@ -42,6 +42,14 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 | Text or speaker changed while running | Audio kept in the history, not selected |
 | Older take finishes after a newer one | Audio kept, the newer take stays selected |
 
+## Applying effects
+
+1. `Segments::SetEffects` checks the list against the catalogue in `AudioProcessing::Effects` and stores it on the segment, in a revision.
+2. `Effects::Prepare` finds or queues the `ProcessedTake` for that audio and list. It also runs when a new take is selected and when a revision is restored.
+3. `Effects::Process` runs FFmpeg on a copy and stores the result as a new asset, whose provenance names the source, the effects and the engine version.
+
+Unlike speech generation this costs nothing per run, so work left by a dead worker is repeated, up to 3 attempts. See [ADR-006](decisions/ADR-006-effects-and-rendering.md).
+
 ## Studio (`frontend/src`)
 
 | Directory | Responsibility |
@@ -67,7 +75,7 @@ Every change to project content goes through `Revisions::Commit`. It locks the p
 
 ## Observability
 
-Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. OpenTelemetry export and error tracking are not set up yet.
+Domain events are written as JSON log lines through `Rails.event`, with a correlation ID that follows a request into its job. `audioos.generation.*` events carry provider, latency, attempt, file size and cost. `audioos.effects.*` events carry processing time, attempt and file size. OpenTelemetry export and error tracking are not set up yet.
 
 ## Intended production shape
 

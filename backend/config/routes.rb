@@ -7,6 +7,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :providers, only: :index
+      resources :effects, only: :index
 
       resources :workspaces, only: %i[index show create] do
         resources :speakers, only: %i[index create]
@@ -31,6 +32,7 @@ Rails.application.routes.draw do
 
       resources :segments, only: %i[show update destroy] do
         resources :generations, only: %i[index create]
+        put :effects, to: "effects#update"
       end
 
       resources :generations, only: :show

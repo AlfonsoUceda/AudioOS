@@ -2,8 +2,8 @@ module Revisions
   # Lists what changed between two revisions of the same project, down to segment fields.
   class Compare
     def self.call(from:, to:)
-      a = from.snapshot
-      b = to.snapshot
+      a = Snapshot.read(from)
+      b = Snapshot.read(to)
       {
         from: from.number,
         to: to.number,
