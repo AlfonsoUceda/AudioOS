@@ -13,6 +13,15 @@ class ApiToken < ApplicationRecord
     [ create!(user:, name:, expires_at:, token_digest: digest(plaintext)), plaintext ]
   end
 
+  # Accepts a token made elsewhere, so it never has to appear in this process's output. Safe to repeat.
+  def self.register!(user:, name:, plaintext:)
+    unless plaintext.match?(/\A#{PREFIX}[A-Za-z0-9_-]{43,}\z/)
+      raise ArgumentError, "A token needs the prefix #{PREFIX} and at least 43 random characters."
+    end
+
+    user.api_tokens.create_with(name:).find_or_create_by!(token_digest: digest(plaintext))
+  end
+
   def self.authenticate(plaintext)
     active.includes(:user).find_by(token_digest: digest(plaintext))
   end

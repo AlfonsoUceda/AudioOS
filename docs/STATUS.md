@@ -40,7 +40,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
 - Every distinct list of effects stores another audio file. Nothing removes unused ones yet.
 - Exporting needs temporary disk: up to about 1.4 GB per hour and track.
-- Nothing is deployed. The Google Cloud commands in [DEPLOYMENT.md](DEPLOYMENT.md) and the Cloud Storage settings have never been run. There is no error tracking.
+- Nothing is deployed. The small setup is approved, and [one script](DEPLOYMENT.md#deploying) creates it, but neither that script nor the Cloud Storage settings have run against Google Cloud. There is no error tracking.
 
 ## Decisions
 

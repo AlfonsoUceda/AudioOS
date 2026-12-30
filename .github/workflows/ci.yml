@@ -32,6 +32,8 @@ jobs:
       - run: bin/rubocop -f github
       - run: bin/brakeman --no-pager --exit-on-warn --exit-on-error
       - run: bin/bundler-audit
+      - run: shellcheck deploy/google-cloud script/check-container
+        working-directory: .
 
   tests:
     runs-on: ubuntu-latest

@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Puts AudioOS online in a Google Cloud project, or updates it to the version on main.
+#
+# Run it in Cloud Shell (https://shell.cloud.google.com), signed in as the project's owner:
+#   curl -fsSL https://raw.githubusercontent.com/alfonsouceda/audioos/main/deploy/google-cloud -o deploy.sh && bash deploy.sh
+#
+# It asks before creating anything. If it stops halfway, run it again: it continues where it was,
+# and never deletes or replaces data. docs/DEPLOYMENT.md explains what it creates and why.
+# Settings, all optional: PROJECT, REGION, DATABASE_TIER, BUDGET, ADMIN_EMAIL, SOURCE (a local copy of the code).
+set -euo pipefail
+
+REGION=${REGION:-europe-southwest1} # Madrid
+DATABASE_TIER=${DATABASE_TIER:-db-f1-micro}
+BUDGET=${BUDGET:-60}
+PROJECT=${PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}
+[ "$PROJECT" = "(unset)" ] && PROJECT=
+
+step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+stop() { printf '\nStopped: %s\n' "$*" >&2; exit 1; }
+exists() { "$@" >/dev/null 2>&1; }
+# New accounts and permissions take a while to reach every Google service.
+retry() {
+  for _ in 1 2 3 4 5 6; do
+    if "$@" >/tmp/audioos-retry.log 2>&1; then return 0; fi
+    sleep "${RETRY_DELAY:-10}"
+  done
+  cat /tmp/audioos-retry.log >&2
+  return 1
+}
+trap 'printf "\nIt stopped before finishing. Send Claude a screenshot of the last lines, then run it again.\n" >&2' ERR
+
+if [ -z "$PROJECT" ]; then
+  gcloud projects list --format='value(projectId)' || true
+  read -r -p "Project ID to use: " PROJECT </dev/tty
+fi
+exists gcloud projects describe "$PROJECT" || stop "the project '$PROJECT' was not found."
+gcloud config set project "$PROJECT" --quiet 2>/dev/null
+gcloud services enable cloudbilling.googleapis.com --quiet
+BILLING=$(gcloud billing projects describe "$PROJECT" --format='value(billingAccountName)')
+[ -n "$BILLING" ] || stop "'$PROJECT' has no billing account. Link one at https://console.cloud.google.com/billing/linkedaccount?project=$PROJECT"
+ADMIN_EMAIL=${ADMIN_EMAIL:-$(gcloud config get-value account 2>/dev/null)}
+
+BUCKET=$PROJECT-audioos-audio
+ACCOUNT=audioos@$PROJECT.iam.gserviceaccount.com
+DATABASE=$PROJECT:$REGION:audioos
+
+if ! exists gcloud sql instances describe audioos; then
+  cat <<TEXT
+
+This creates paid resources in the project "$PROJECT", in $REGION:
+  - a Cloud SQL database ($DATABASE_TIER, 10 GB)
+  - an always-on worker, and a web service that is free while idle
+  - a private storage bucket, secrets and a speech key
+Estimate: about US\$47 a month, plus tax, plus speech after the free million characters.
+Your sign-in to AudioOS will be created for $ADMIN_EMAIL.
+TEXT
+  read -r -p "Type yes to continue: " answer </dev/tty
+  [ "$answer" = yes ] || stop "nothing was created."
+fi
+
+step "1/7 Turning on Google services"
+gcloud services enable run.googleapis.com sqladmin.googleapis.com secretmanager.googleapis.com \
+  artifactregistry.googleapis.com iam.googleapis.com iamcredentials.googleapis.com \
+  texttospeech.googleapis.com apikeys.googleapis.com billingbudgets.googleapis.com --quiet
+
+step "2/7 Budget alert"
+# A warning by email. It does not stop spending, and AudioOS works without it.
+budgets=$(gcloud billing budgets list --billing-account="${BILLING#billingAccounts/}" --format='value(displayName)' 2>/dev/null || true)
+if grep -qx "AudioOS $PROJECT" <<<"$budgets"; then
+  echo "Already set."
+elif gcloud billing budgets create --billing-account="${BILLING#billingAccounts/}" --display-name="AudioOS $PROJECT" \
+  --budget-amount="$BUDGET" --filter-projects="projects/$PROJECT" \
+  --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 >/dev/null 2>&1; then
+  echo "You get an email at 50%, 90% and 100% of $BUDGET a month, in your billing currency."
+else
+  echo "Could not create it. Please add one at https://console.cloud.google.com/billing/budgets"
+fi
+
+step "3/7 Storage, account and secrets"
+exists gcloud artifacts repositories describe audioos --location="$REGION" ||
+  gcloud artifacts repositories create audioos --repository-format=docker --location="$REGION" --quiet
+exists gcloud iam service-accounts describe "$ACCOUNT" ||
+  gcloud iam service-accounts create audioos --display-name=AudioOS --quiet
+exists gcloud storage buckets describe "gs://$BUCKET" ||
+  gcloud storage buckets create "gs://$BUCKET" --location="$REGION" --uniform-bucket-level-access --public-access-prevention --quiet
+
+has_secret() { exists gcloud secrets describe "$1"; }
+new_secret() { gcloud secrets create "$1" --data-file=- --quiet; }
+secret() { gcloud secrets versions access latest --secret="$1"; }
+has_secret audioos-db-password || openssl rand -hex 32 | tr -d '\n' | new_secret audioos-db-password
+has_secret audioos-secret-key-base || openssl rand -hex 64 | tr -d '\n' | new_secret audioos-secret-key-base
+has_secret audioos-admin-token || printf 'aos_%s' "$(openssl rand -hex 32)" | new_secret audioos-admin-token
+if ! has_secret audioos-google-tts-key; then
+  find_key() { gcloud services api-keys list --filter='displayName="AudioOS speech"' --format='value(name)' --limit=1; }
+  [ -n "$(find_key)" ] || gcloud services api-keys create --display-name="AudioOS speech" \
+    --api-target=service=texttospeech.googleapis.com --quiet >/dev/null 2>&1
+  gcloud services api-keys get-key-string "$(find_key)" --format='value(keyString)' | tr -d '\n' | new_secret audioos-google-tts-key
+fi
+
+step "4/7 Permissions"
+MEMBER=serviceAccount:$ACCOUNT
+retry gcloud projects add-iam-policy-binding "$PROJECT" --member="$MEMBER" --role=roles/cloudsql.client --condition=None --quiet
+retry gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="$MEMBER" --role=roles/storage.objectUser --quiet
+# Lets the app sign its own expiring download links, so no key file is needed.
+retry gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" --member="$MEMBER" --role=roles/iam.serviceAccountTokenCreator --quiet
+for name in audioos-db-password audioos-secret-key-base audioos-admin-token audioos-google-tts-key; do
+  retry gcloud secrets add-iam-policy-binding "$name" --member="$MEMBER" --role=roles/secretmanager.secretAccessor --quiet
+done
+echo "Done."
+
+step "5/7 Database (about 10 minutes the first time)"
+if ! exists gcloud sql instances describe audioos; then
+  # Creation can outlast the command's own patience, so the wait below is what counts.
+  gcloud sql instances create audioos --database-version=POSTGRES_18 --edition=enterprise --tier="$DATABASE_TIER" \
+    --region="$REGION" --storage-size=10 --backup --deletion-protection --quiet || true
+fi
+for _ in $(seq 60); do
+  state=$(gcloud sql instances describe audioos --format='value(state)')
+  [ "$state" = RUNNABLE ] && break
+  sleep "${RETRY_DELAY:-15}"
+done
+[ "$state" = RUNNABLE ] || stop "the database is still '$state'. Run this again in a few minutes."
+exists gcloud sql databases describe audioos --instance=audioos || gcloud sql databases create audioos --instance=audioos --quiet
+users=$(gcloud sql users list --instance=audioos --format='value(name)')
+grep -qx audioos <<<"$users" ||
+  gcloud sql users create audioos --instance=audioos --password="$(secret audioos-db-password)" --quiet
+
+step "6/7 Building the app (about 5 minutes)"
+if [ -z "${SOURCE:-}" ]; then
+  SOURCE=$(mktemp -d)
+  git clone --quiet --depth 1 https://github.com/alfonsouceda/audioos.git "$SOURCE"
+fi
+IMAGE=$REGION-docker.pkg.dev/$PROJECT/audioos/app:$(git -C "$SOURCE" rev-parse --short=12 HEAD)
+if exists gcloud artifacts docker images describe "$IMAGE"; then
+  echo "This version is already built."
+else
+  gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet 2>/dev/null
+  docker build -t "$IMAGE" "$SOURCE"
+  docker push --quiet "$IMAGE"
+fi
+
+step "7/7 Starting the app"
+ENVIRONMENT=DB_HOST=/cloudsql/$DATABASE,ACTIVE_STORAGE_SERVICE=google,GOOGLE_CLOUD_PROJECT=$PROJECT,GCS_BUCKET=$BUCKET,AUDIO_PROVIDERS=google
+SECRETS=DB_PASSWORD=audioos-db-password:latest,SECRET_KEY_BASE=audioos-secret-key-base:latest,GOOGLE_TTS_API_KEY=audioos-google-tts-key:latest
+common=(--image="$IMAGE" --region="$REGION" --service-account="$ACCOUNT" --set-cloudsql-instances="$DATABASE" --quiet)
+
+gcloud run jobs deploy audioos-setup "${common[@]}" --memory=1Gi --max-retries=1 \
+  --update-env-vars="$ENVIRONMENT,EMAIL=$ADMIN_EMAIL" --update-secrets="$SECRETS,TOKEN=audioos-admin-token:latest" \
+  --command=bin/rails --args=db:prepare,audioos:issue_token --execute-now --wait
+gcloud run worker-pools deploy audioos-worker "${common[@]}" --command=bin/jobs --instances=1 --cpu=1 --memory=2Gi \
+  --update-env-vars="$ENVIRONMENT" --update-secrets="$SECRETS"
+gcloud run deploy audioos "${common[@]}" --cpu=1 --memory=1Gi --min-instances=0 --max-instances=1 --no-invoker-iam-check \
+  --update-env-vars="$ENVIRONMENT" --update-secrets="$SECRETS"
+
+URL=$(gcloud run services describe audioos --region="$REGION" --format='value(status.url)')
+printf '[{"origin": ["%s"], "method": ["GET"], "maxAgeSeconds": 3600}]' "$URL" >/tmp/audioos-cors.json
+gcloud storage buckets update "gs://$BUCKET" --cors-file=/tmp/audioos-cors.json --quiet
+curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null "$URL/up"
+
+cat <<TEXT
+
+AudioOS is online: $URL
+
+To sign in, use this token. Treat it like a password, and leave it out of screenshots:
+
+  $(secret audioos-admin-token)
+TEXT

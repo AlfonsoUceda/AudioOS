@@ -1,10 +1,16 @@
 namespace :audioos do
-  desc "Create a user if needed and print a new API token. Usage: EMAIL=you@studio.com NAME='Your name' bin/rails audioos:issue_token"
+  desc "Create a user if needed and print a new API token. Usage: EMAIL=you@studio.com NAME='Your name' bin/rails audioos:issue_token. " \
+       "Set TOKEN to register a token made elsewhere, which is not printed."
   task issue_token: :environment do
     email = ENV.fetch("EMAIL")
     user = User.find_or_create_by!(email: User.normalize_value_for(:email, email)) { _1.name = ENV.fetch("NAME", email) }
-    _record, plaintext = ApiToken.issue!(user:, name: ENV.fetch("TOKEN_NAME", "cli"))
-    puts plaintext
+    name = ENV.fetch("TOKEN_NAME", "cli")
+    if ENV["TOKEN"]
+      ApiToken.register!(user:, name:, plaintext: ENV["TOKEN"])
+      puts "#{user.email} can sign in with the given token."
+    else
+      puts ApiToken.issue!(user:, name:).last
+    end
   end
 
   desc "Give an existing user a role in a workspace. Usage: EMAIL=them@studio.com WORKSPACE_ID=... ROLE=viewer bin/rails audioos:add_member"
