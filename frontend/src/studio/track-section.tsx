@@ -1,23 +1,45 @@
-import { type FormEvent, useState } from "react";
-import { useCreateSegment } from "../api/queries.ts";
+import { type FormEvent, useEffect, useState } from "react";
+import { useCreateSegment, useDiscardTrack, useMoveTrack, useUpdateTrack } from "../api/queries.ts";
 import type { Speaker, Track } from "../api/types.ts";
-import { ErrorNote } from "../components.tsx";
-import { SegmentRow } from "./segment-row.tsx";
+import { ErrorNote, MoveButtons } from "../components.tsx";
+import { type Destination, SegmentRow } from "./segment-row.tsx";
 import { SpeakerSelect } from "./speaker-select.tsx";
 
 interface Props {
   projectId: string;
-  track: Track;
+  tracks: Track[];
+  index: number;
   speakers: Speaker[];
 }
 
-export function TrackSection({ projectId, track, speakers }: Props) {
+export function TrackSection({ projectId, tracks, index, speakers }: Props) {
+  const track = tracks[index] as Track;
+  const above = tracks[index - 1];
+  const below = tracks[index + 1];
+  const count = track.segments.length;
+
+  const up = (at: number): Destination | null => {
+    if (at > 0) return { track_id: track.id, position: at };
+    return above ? { track_id: above.id, position: above.segments.length + 1 } : null;
+  };
+  const down = (at: number): Destination | null => {
+    if (at < count - 1) return { track_id: track.id, position: at + 2 };
+    return below ? { track_id: below.id, position: 1 } : null;
+  };
+
   return (
     <section className="track" aria-label={track.name}>
-      <h2>{track.name}</h2>
+      <TrackHeader projectId={projectId} track={track} index={index} count={tracks.length} />
       <ol>
-        {track.segments.map((segment) => (
-          <SegmentRow key={segment.id} projectId={projectId} segment={segment} speakers={speakers} />
+        {track.segments.map((segment, at) => (
+          <SegmentRow
+            key={segment.id}
+            projectId={projectId}
+            segment={segment}
+            speakers={speakers}
+            up={up(at)}
+            down={down(at)}
+          />
         ))}
       </ol>
       <NewSegment projectId={projectId} track={track} speakers={speakers} />
@@ -25,7 +47,61 @@ export function TrackSection({ projectId, track, speakers }: Props) {
   );
 }
 
-function NewSegment({ projectId, track, speakers }: Props) {
+interface HeaderProps {
+  projectId: string;
+  track: Track;
+  index: number;
+  count: number;
+}
+
+function TrackHeader({ projectId, track, index, count }: HeaderProps) {
+  const update = useUpdateTrack(projectId, track.id);
+  const move = useMoveTrack(projectId, track.id);
+  const discard = useDiscardTrack(projectId, track.id);
+  const [name, setName] = useState(track.name);
+  useEffect(() => setName(track.name), [track.name]);
+
+  const save = () => {
+    const next = name.trim();
+    if (next === "") setName(track.name);
+    else if (next !== track.name) update.mutate(next);
+  };
+
+  return (
+    <div className="track-head">
+      <input
+        aria-label="Track name"
+        value={name}
+        maxLength={200}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape") setName(track.name);
+        }}
+      />
+      {/* Positions count from 1. */}
+      <MoveButtons
+        up={index > 0 ? index : null}
+        down={index < count - 1 ? index + 2 : null}
+        disabled={move.isPending}
+        onMove={move.mutate}
+      />
+      <button type="button" className="quiet" disabled={discard.isPending} onClick={() => discard.mutate()}>
+        Remove track
+      </button>
+      <ErrorNote error={update.error ?? move.error ?? discard.error} />
+    </div>
+  );
+}
+
+interface NewSegmentProps {
+  projectId: string;
+  track: Track;
+  speakers: Speaker[];
+}
+
+function NewSegment({ projectId, track, speakers }: NewSegmentProps) {
   const create = useCreateSegment(projectId, track.id);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<string | null>();

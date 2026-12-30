@@ -45,12 +45,29 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await expect(page.getByRole("button", { name: "Nothing to generate" })).toBeDisabled();
   await expect(segments.nth(0).locator(".duration")).toHaveText(/^0:0\d\.\d$/);
 
-  // Playing all moves through the segments one at a time.
-  await page.getByRole("button", { name: "Play all" }).click();
+  // The project plays from the start, then from a clip on the timeline, and stops by itself.
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  const playheadAt = async () => {
+    const [head, clip] = await Promise.all([
+      timeline.locator(".playhead").boundingBox(),
+      timeline.locator(".clip").nth(2).boundingBox(),
+    ]);
+    return head && clip ? head.x - clip.x : Number.NEGATIVE_INFINITY;
+  };
+  await expect(timeline.locator(".clip")).toHaveCount(3);
+  await page.getByRole("button", { name: "Play project" }).click();
+  await expect(timeline.locator(".playhead")).toBeVisible();
+  expect(await playheadAt()).toBeLessThan(0);
+  await timeline.getByRole("button", { name: "Play from “Tickets are free on Sunday.”" }).click();
+  await expect.poll(playheadAt).toBeGreaterThan(5);
+  await page.screenshot({ path: "test-results/playing.png" });
+  await expect(page.getByRole("button", { name: "Play project" })).toBeVisible({ timeout: 10_000 });
+
+  // One segment plays on its own, and starting another stops it.
+  await segments.nth(0).getByRole("button", { name: "Play" }).click();
   await expect(segments.nth(0).getByRole("button", { name: "Stop" })).toBeVisible();
-  await expect(segments.nth(1).getByRole("button", { name: "Stop" })).toBeVisible({ timeout: 10_000 });
+  await segments.nth(1).getByRole("button", { name: "Play" }).click();
   await expect(segments.nth(0).getByRole("button", { name: "Play" })).toBeVisible();
-  await page.locator("header").getByRole("button", { name: "Stop" }).click();
 
   // Clicking Regenerate right after typing must use the new text, and only that segment.
   const requests: string[] = [];
@@ -65,7 +82,6 @@ test("write a project, generate it, change one line and go back", async ({ page 
 
   await segments.nth(0).getByLabel("Speaker").selectOption({ label: "Tomás" });
   await expect(segments.nth(0).getByText("Audio out of date")).toBeVisible();
-  await page.screenshot({ path: "test-results/studio.png", fullPage: true });
 
   // Restore the point where the three original lines had just been generated.
   const history = page.getByRole("region", { name: "History" });
@@ -79,6 +95,34 @@ test("write a project, generate it, change one line and go back", async ({ page 
   await expect(segments.nth(1).getByLabel("Segment text")).toHaveValue(lines[1] as string);
   await expect(page.getByText("Up to date")).toHaveCount(3);
   expect(requests).toHaveLength(1);
+
+  // Go back to the shorter take without generating, then to the matching one.
+  const middle = segments.nth(1);
+  await middle.getByRole("button", { name: "Takes" }).click();
+  await expect(middle.getByRole("region", { name: "Takes" }).getByRole("listitem")).toHaveCount(2);
+  await middle.getByRole("button", { name: "Use this take" }).click();
+  await expect(middle.getByText("Audio out of date")).toBeVisible();
+  await page.screenshot({ path: "test-results/takes.png", fullPage: true });
+  await middle.getByRole("button", { name: "Use this take" }).click();
+  await expect(middle.getByText("Up to date")).toBeVisible();
+  await middle.getByRole("button", { name: "Takes" }).click();
+
+  // Reorder, and move across tracks.
+  await page.getByLabel("New track").fill("Intro");
+  await page.getByRole("button", { name: "Add track" }).click();
+  const intro = page.getByRole("region", { name: "Intro" });
+  await intro.getByRole("button", { name: "Move up" }).click();
+  await expect(page.locator("section.track").first()).toHaveAccessibleName("Intro");
+  await segments.nth(1).getByRole("button", { name: "Move up" }).click();
+  await expect(segments.nth(0).getByLabel("Segment text")).toHaveValue(lines[1] as string);
+  await segments.nth(0).getByRole("button", { name: "Move up" }).click();
+  await expect(intro.getByLabel("Segment text", { exact: true })).toHaveValue(lines[1] as string);
+  await expect(segments).toHaveCount(2);
+  await page.getByLabel("Voice of Ana (mock)").selectOption("mock-tenor");
+  await expect(page.getByText("The new voice applies to audio you generate from now on.")).toBeVisible();
+  await page.screenshot({ path: "test-results/studio.png", fullPage: true });
+  await intro.getByRole("button", { name: "Remove track" }).click();
+  await expect(intro).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/narrow.png" });
