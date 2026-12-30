@@ -17,6 +17,7 @@ _Updated 2026-12-30_
 - Uploaded music, sounds and recordings next to generated speech, with their licence, trimmed and with effects.
 - Timing: a pause of its own before any segment, a later start for a track, and music that goes down while others sound. The studio's preview does the same as the export.
 - Pasting a whole script: names in front of lines become speakers, and lines can be added anywhere in a track, in one step that can be restored.
+- A complete 30-second spot was made in the studio on 2026-12-30: a pasted script with two British Google voices, music and a sound effect from files, pauses, and music 12 dB lower under the voices.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target. Also as a ZIP with a file per track or per segment, for work in another editor.
 - Subtitles of an export as SRT or VTT, for the whole project or per track.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.

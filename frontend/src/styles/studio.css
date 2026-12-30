@@ -153,6 +153,7 @@
     align-content: start;
     justify-items: end;
     gap: 0.35rem;
+    padding-left: 0.6rem;
   }
   .segment-actions {
     display: flex;
