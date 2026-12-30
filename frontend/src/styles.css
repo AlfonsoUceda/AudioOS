@@ -444,6 +444,15 @@ button.ruler {
 }
 
 @media (max-width: 860px) {
+  .timeline {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+  .playhead-area {
+    left: 5.75rem;
+  }
+  .ruler span:nth-child(even) {
+    display: none;
+  }
   .studio {
     grid-template-columns: minmax(0, 1fr);
   }
