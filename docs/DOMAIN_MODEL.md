@@ -4,7 +4,7 @@
 Workspace -+- Membership - User - ApiToken
            +- Speaker - SpeakerVoice (one per provider)
            +- Asset
-           +- Project -+- ProjectRevision (immutable snapshots)
+           +- Project -+- ProjectRevision (immutable snapshots) - Render - Asset
                        +- Track - Segment - Generation - Asset - ProcessedTake - Asset
 ```
 
@@ -21,6 +21,7 @@ Workspace -+- Membership - User - ApiToken
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
 | Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state |
 | ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
+| Render | A revision exported as one file, with its settings. One per revision and settings |
 | Asset | A stored file with measured metadata, checksum, provenance and licensing. Never changed |
 
 ## Rules
@@ -34,4 +35,4 @@ Workspace -+- Membership - User - ApiToken
 
 ## Not built yet
 
-Render, Workflow, WorkflowRun, AgentSession, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.
+Workflow, WorkflowRun, AgentSession, Approval and UsageRecord arrive with the phase that needs them. Workflows will describe operations and stay separate from the project's content.

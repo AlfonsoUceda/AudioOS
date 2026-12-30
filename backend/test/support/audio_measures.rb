@@ -1,9 +1,9 @@
 # Measures audio by its samples, so tests check what is heard.
 module AudioMeasures
-  # Samples from -1 to 1, mixed to mono.
+  # Samples from -1 to 1, from the first channel.
   def samples(asset, rate: 24_000)
     asset.blob.open do |file|
-      output, status = Open3.capture2("ffmpeg", "-v", "error", "-i", file.path, "-f", "f32le", "-ac", "1", "-ar", rate.to_s, "-")
+      output, status = Open3.capture2("ffmpeg", "-v", "error", "-i", file.path, "-f", "f32le", "-af", "pan=mono|c0=c0", "-ar", rate.to_s, "-")
       assert status.success?
       output.unpack("e*")
     end
