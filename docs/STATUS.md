@@ -21,6 +21,7 @@ _Updated 2026-12-30_
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
 - Effects in the studio: add, adjust, reorder and remove them, and compare with the original. Export panel with format, gap, loudness and download.
 - Agent editing, in the studio and the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it. The assistant can also compare two revisions.
+- One container image for the API, the worker and the studio, started and tried on every pull request.
 - Workflows: reusable steps to apply effects, generate speech, ask for a review and export, with conditions, failure rules, retries and approval of costs. In the studio, a workspace has a page to build workflows and see what waits for approval, and a project has a panel to run them.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
@@ -34,13 +35,12 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - The agent understands a fixed set of English sentences, not free language, by default. A planner that uses Claude exists but is off, and has never been run against the real API.
 - There is no sign-up or invitation flow. Users, tokens and members are created from the command line.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
-- The studio runs from its development server. Hosting its production build is not set up.
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
 - Every distinct list of effects stores another audio file. Nothing removes unused ones yet.
 - Exporting needs temporary disk: up to about 1.4 GB per hour and track.
-- There is no container image, cloud storage configuration, error tracking or deployment.
+- Nothing is deployed. The Google Cloud commands in [DEPLOYMENT.md](DEPLOYMENT.md) and the Cloud Storage settings have never been run. There is no error tracking.
 
 ## Decisions
 
@@ -52,6 +52,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-006 Effects and rendering](decisions/ADR-006-effects-and-rendering.md)
 - [ADR-007 Agent editing](decisions/ADR-007-agent-editing.md)
 - [ADR-008 Workflows](decisions/ADR-008-workflows.md)
+- [ADR-009 Hosting](decisions/ADR-009-hosting.md)
 
 ## Next priorities
 

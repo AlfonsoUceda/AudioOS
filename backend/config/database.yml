@@ -16,8 +16,8 @@ test:
   <<: *default
   database: audioos_test
 
+# DB_HOST can be a directory, which is how Cloud Run reaches Cloud SQL.
 production:
-  adapter: postgresql
-  encoding: unicode
-  max_connections: <%= ENV.fetch("DB_POOL", 10) %>
-  url: <%= ENV["DATABASE_URL"] %>
+  <<: *default
+  database: <%= ENV.fetch("DB_NAME", "audioos") %>
+  password: <%= ENV["DB_PASSWORD"] %>

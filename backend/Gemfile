@@ -17,6 +17,9 @@ gem "solid_queue", "~> 1.7"
 # Claude API client for the optional "claude" agent planner
 gem "anthropic", "~> 2.25", require: false
 
+# Stores audio in Google Cloud Storage in production
+gem "google-cloud-storage", "~> 1.11", require: false
+
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
 

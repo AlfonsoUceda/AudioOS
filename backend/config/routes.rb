@@ -75,4 +75,8 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # The studio has its own router, so any other page address leads to it.
+  root "studio#show"
+  get "*path", to: "studio#show", constraints: ->(request) { !request.path.start_with?("/api/", "/rails/", "/assets/") }
 end

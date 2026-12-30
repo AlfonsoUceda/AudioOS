@@ -1,0 +1,15 @@
+# Only what the image needs, so local data and secrets never reach it.
+*
+!backend
+!frontend
+**/node_modules
+**/.env*
+**/*.key
+backend/log
+backend/tmp
+backend/storage
+backend/test
+backend/.bundle
+backend/vendor/bundle
+frontend/dist
+frontend/test-results

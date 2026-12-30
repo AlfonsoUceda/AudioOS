@@ -45,6 +45,8 @@ abort "Generation ended as #{generation['status']}: #{generation['error']}" unle
 
 asset = api("get", "/assets/#{generation['asset_id']}")
 signed_url = URI(request("get", asset["download_path"])["Location"])
+# In production mode the app writes https links to itself, even when tried without a proxy in front.
+signed_url = BASE.merge(signed_url.request_uri) if signed_url.host == BASE.host
 File.binwrite(OUTPUT, Net::HTTP.get(signed_url))
 puts JSON.pretty_generate(asset.slice("mime_type", "duration_ms", "sample_rate", "channels", "byte_size", "sha256"))
 puts "Saved #{OUTPUT}"

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Runs the image as production does: a web server and a separate worker, on the PostgreSQL version
+# that Cloud SQL offers. Then it generates audio through the API.
+# Usage: docker build -t audioos . && script/check-container [image]
+set -euo pipefail
+
+image=${1:-audioos}
+name=audioos-check-$$
+port=${PORT:-3999}
+work=$(mktemp -d)
+cleanup() {
+  status=$?
+  if [ $status -ne 0 ]; then
+    docker logs "$name-web" 2>&1 | tail -n 40 || true
+    docker logs "$name-worker" 2>&1 | tail -n 40 || true
+  fi
+  docker rm -f "$name-web" "$name-worker" "$name-db" >/dev/null 2>&1 || true
+  docker volume rm "$name" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+docker network create "$name" >/dev/null
+docker run -d --name "$name-db" --network "$name" -e POSTGRES_USER=audioos -e POSTGRES_PASSWORD=check postgres:18 >/dev/null
+# The web server and the worker share local storage here. In production both use Cloud Storage.
+options=(--network "$name" -v "$name:/app/storage" -e "DB_HOST=$name-db" -e DB_PASSWORD=check -e AUDIO_PROVIDERS=mock
+         -e "SECRET_KEY_BASE=$(openssl rand -hex 64)")
+for _ in $(seq 30); do
+  docker exec "$name-db" pg_isready -q -h 127.0.0.1 -U audioos && break
+  sleep 1
+done
+docker run --rm "${options[@]}" "$image" bin/rails db:prepare >/dev/null
+docker run -d --name "$name-web" -p "127.0.0.1:$port:3000" "${options[@]}" "$image" >/dev/null
+docker run -d --name "$name-worker" "${options[@]}" "$image" bin/jobs >/dev/null
+curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:$port/up"
+
+page=$(curl -sf -D "$work/headers" "http://localhost:$port/projects/any")
+grep -qi '^cache-control: no-cache' "$work/headers"
+grep -qi '^content-security-policy: ' "$work/headers"
+script=$(grep -o '/assets/[^"]*\.js' <<<"$page")
+curl -sf -o /dev/null "http://localhost:$port$script"
+test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$port/api/v1/workspaces")" = 401
+echo "The studio and the API answer."
+
+token=$(docker exec -e EMAIL=check@example.com "$name-web" bin/rails audioos:issue_token | tail -n 1)
+docker cp -q "$(dirname "$0")/../backend/script/demo" "$name-web:/tmp/demo"
+docker exec -e AUDIOOS_TOKEN="$token" -e AUDIOOS_URL=http://localhost:3000 "$name-web" ruby /tmp/demo /tmp/demo.wav
+echo "The worker generated audio on $(docker exec "$name-db" postgres --version)."

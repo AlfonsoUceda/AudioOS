@@ -6,22 +6,23 @@
 
 ## Needs a decision from the product owner
 
+- [ ] First deployment to Google Cloud, about US$65 a month before speech
 - [ ] Anthropic API key and spending limit for the agent's `claude` planner
 
 ## Later
 
 - [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Include the agent's language model in usage records
-- [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
 - [ ] Effects on a whole track
 - [ ] Usage limits per workspace
 - [ ] Shared cache for rate limits
-- [ ] Container image, Cloud Storage service, error tracking, OpenTelemetry
+- [ ] Error tracking, uptime alerts and OpenTelemetry
 - [ ] Remove uploaded files that were never recorded as assets
 
 ## Done
 
+- [x] Container image, production settings, deployment guide and cost estimate
 - [x] Workflows in the studio: editor, runs and approvals
 - [x] Workflow runs with approvals, conditions, retries and recovery, in the API
 - [x] Read-only studio for viewers
