@@ -62,6 +62,11 @@ module Api
         { code: record.error_code, message: record.error_message } if record.error_code
       end
 
+      def render(record)
+        record.slice(:id, :project_id, :status, :settings, :asset_id, :created_at, :started_at, :finished_at)
+              .merge(revision: record.project_revision.number, error: error(record))
+      end
+
       def asset(record)
         record.slice(:id, :workspace_id, :kind, :mime_type, :codec, :duration_ms, :sample_rate, :channels, :byte_size,
                      :sha256, :provenance, :licensing, :created_at)

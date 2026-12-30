@@ -2,7 +2,7 @@
 
 ## Next
 
-- [ ] Render a project to one file with FFmpeg, and export it from the studio
+- [ ] Export from the studio
 - [ ] Reorder segments, edit and discard tracks
 - [ ] Effect controls in the studio
 - [ ] Timeline view
@@ -29,6 +29,7 @@
 ## Done
 
 - [x] Agent editing API: planner interface, domain tools, preview, approval, history
+- [x] Export a revision to WAV, FLAC or MP3, in the backend and API
 - [x] Non-destructive effects on segments, in the backend and API
 - [x] Studio: sign-in, project list, segment editor, waveforms, playback, history with preview and restore
 - [x] Browser test of the studio against the real backend

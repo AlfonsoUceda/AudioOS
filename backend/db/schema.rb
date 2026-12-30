@@ -196,6 +196,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.index ["workspace_id"], name: "index_projects_on_workspace_id"
   end
 
+  create_table "renders", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "project_id", null: false
+    t.uuid "project_revision_id", null: false
+    t.uuid "requested_by_id", null: false
+    t.uuid "asset_id"
+    t.jsonb "settings", null: false
+    t.string "fingerprint", null: false
+    t.string "status", default: "queued", null: false
+    t.string "correlation_id"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.string "error_code"
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id"], name: "index_renders_on_asset_id", unique: true
+    t.index ["project_id", "created_at"], name: "index_renders_on_project_id_and_created_at"
+    t.index ["project_revision_id", "fingerprint"], name: "index_renders_on_project_revision_id_and_fingerprint", unique: true
+    t.index ["requested_by_id"], name: "index_renders_on_requested_by_id"
+    t.index ["status", "started_at"], name: "index_renders_on_status_and_started_at"
+    t.index ["workspace_id"], name: "index_renders_on_workspace_id"
+    t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "renders_asset_when_succeeded"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'processing'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "renders_status_check"
+  end
+
   create_table "segments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "track_id", null: false
     t.uuid "speaker_id"
@@ -425,6 +452,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   add_foreign_key "project_revisions", "projects"
   add_foreign_key "project_revisions", "users", column: "author_id"
   add_foreign_key "projects", "workspaces"
+  add_foreign_key "renders", "assets"
+  add_foreign_key "renders", "project_revisions"
+  add_foreign_key "renders", "projects"
+  add_foreign_key "renders", "users", column: "requested_by_id"
+  add_foreign_key "renders", "workspaces"
   add_foreign_key "segments", "generations", column: "current_generation_id"
   add_foreign_key "segments", "speakers"
   add_foreign_key "segments", "tracks"
