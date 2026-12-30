@@ -8,10 +8,10 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 - [ ] Switch on the nightly cleanup with `AUDIO_CLEANUP=on`, after reading its preview
 - [ ] First deployment to Google Cloud, with `deploy/google-cloud`. On hold since 2026-12-30: Alfonso does not want it online for now. Ask again before creating anything
-- [ ] Anthropic API key, with a spending limit in the Anthropic account, for the agent's `claude` planner
 
 ## Later
 
+- [ ] Compare the recorded cost of the `claude` planner with the Claude Console
 - [ ] Publish the SDK, which needs a free package name and AudioOS online
 - [ ] OpenAPI description, when an integration needs another language
 - [ ] Export the arrangement itself, as AAF or Final Cut Pro XML, if an agency names its editor
@@ -25,6 +25,7 @@ Nothing is planned. The items below wait for a decision or for a need.
 
 ## Done
 
+- [x] Claude planner, tried with the real API
 - [x] TypeScript SDK, kept in the repository, tried against the real backend
 - [x] Webhooks for speech, exports and workflows, in the API and studio
 - [x] Export separate tracks and segments, and subtitles

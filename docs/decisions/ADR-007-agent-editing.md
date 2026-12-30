@@ -18,11 +18,11 @@
 
 - Project text can contain instructions, for example in a script supplied by a client. A language model may follow them. Tools limited to one project, checked arguments, honest descriptions and approval bound the damage.
 - Rolling back real operations keeps the preview true without a second implementation of every operation.
-- No language model credentials were available. A rule-based planner makes the whole flow usable and testable without pretending to be a model.
+- No language model credentials were available at first. A rule-based planner makes the whole flow usable and testable without pretending to be a model.
 
 ## Consequences
 
-- The `claude` planner has been tested only against a local stand-in server, never the real API, so the quality of its plans is unknown. A model that needs to look things up before planning will need read-only tools in a loop; today it receives the whole project at once.
+- The `claude` planner has had one short trial with the real API, on a project of three lines, so the quality of its plans on longer scripts is unknown. Automated tests use a local stand-in server. A model that needs to look things up before planning will need read-only tools in a loop; today it receives the whole project at once.
 - A change to a speaker's voice is not part of a revision and affects other projects. The step warns about it.
 - The decision is stored on the session. Extract an Approval entity when workflows need approvals too.
 - A preview holds the project's lock for as long as its steps take, which delays other edits to that project.
