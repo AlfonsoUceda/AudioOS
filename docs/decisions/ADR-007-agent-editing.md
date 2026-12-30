@@ -11,7 +11,8 @@
 - An approved plan is applied completely or not at all, as one revision, so one restore undoes its content changes.
 - A plan is refused if the project's text, speakers or structure changed after it was made.
 - Step descriptions and warnings are written by the tools, not by the planner, so a planner cannot misdescribe what a step does.
-- The only planner so far is `rules`, which matches a fixed set of English sentences. If any part of an instruction is unclear, it plans nothing.
+- The default planner is `rules`, which matches a fixed set of English sentences. If any part of an instruction is unclear, it plans nothing.
+- The optional `claude` planner sends one request to the Claude API. The model's tool calls become the plan's steps and are never run directly. It is off unless `AGENT_PLANNER=claude`.
 
 ## Why
 
@@ -21,8 +22,9 @@
 
 ## Consequences
 
-- The planner interface has not met a real model. A model that needs to look things up before planning will need read-only tools in a loop; today it receives the whole project at once.
+- The `claude` planner has been tested only against a local stand-in server, never the real API, so the quality of its plans is unknown. A model that needs to look things up before planning will need read-only tools in a loop; today it receives the whole project at once.
 - A change to a speaker's voice is not part of a revision and affects other projects. The step warns about it.
 - The decision is stored on the session. Extract an Approval entity when workflows need approvals too.
 - A preview holds the project's lock for as long as its steps take, which delays other edits to that project.
+- With the `claude` planner, the script and speaker names leave the server. The default model, Claude Opus 5.6, requires the provider to retain data for 30 days.
 - Follow-up messages are separate sessions. The planner does not see earlier ones.

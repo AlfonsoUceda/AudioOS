@@ -7,7 +7,7 @@
 ## Needs a decision from the product owner
 
 - [ ] First real speech provider, its budget and API key
-- [ ] Language model for the agent, its budget and API key
+- [ ] Language model for the agent, its budget and API key. The `claude` planner is ready to try once there is a key
 
 ## Later
 
