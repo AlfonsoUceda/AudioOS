@@ -1,8 +1,8 @@
 # The only things an agent can do. Each tool calls one domain operation.
 module AgentTools
   def self.all
-    @all ||= [ UpdateSegmentText, ChangeSegmentSpeaker, AddSegment, RemoveSegment, ChangeSpeakerVoice, GenerateSpeech,
-               RestoreRevision, CompareRevisions ].map(&:new)
+    @all ||= [ UpdateSegmentText, ChangeSegmentSpeaker, AddSegment, RemoveSegment, MoveSegment, RenameTrack,
+               RemoveTrack, ApplyEffect, RemoveEffect, ChangeSpeakerVoice, GenerateSpeech, RestoreRevision, CompareRevisions ].map(&:new)
   end
 
   def self.fetch(name)

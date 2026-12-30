@@ -16,7 +16,7 @@
 
 ## Later
 
-- [ ] Agent tools for effects and export
+- [ ] Agent tool for export
 - [ ] Hide editing controls from viewers
 - [ ] Host the studio's production build, with CORS on the storage bucket
 - [ ] Real sign-up, invitations and member management
@@ -28,6 +28,7 @@
 
 ## Done
 
+- [x] Agent tools for order, tracks and effects
 - [x] Agent editing API: planner interface, domain tools, preview, approval, history
 - [x] Export a revision to WAV, FLAC or MP3, in the backend and API
 - [x] Non-destructive effects on segments, in the backend and API
