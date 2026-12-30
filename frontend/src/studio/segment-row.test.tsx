@@ -21,8 +21,16 @@ const segment: Segment = {
 };
 
 const catalogue = [
-  { type: "gain", params: { db: { default: 3, min: -30, max: 20, step: 0.5, unit: "dB" } } },
-  { type: "radio", params: { amount: { default: 50, min: 0, max: 100, step: 1, unit: "%" } } },
+  {
+    type: "gain",
+    targets: ["segment"],
+    params: { db: { default: 3, min: -30, max: 20, step: 0.5, unit: "dB" } },
+  },
+  {
+    type: "radio",
+    targets: ["segment"],
+    params: { amount: { default: 50, min: 0, max: 100, step: 1, unit: "%" } },
+  },
 ];
 
 function show(overrides: Partial<Segment> = {}) {

@@ -24,7 +24,7 @@ Workspace -+- Membership - User - ApiToken
 | SpeakerVoice | The provider voice that represents a speaker |
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
 | UsageRecord | One provider call that returned audio, with its characters and cost. Never changed |
-| Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state |
+| Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state. So does a track, whose list applies to each of its segments after their own |
 | ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
 | Render | A revision exported as one file, with its settings. One per revision and settings |
 | AgentSession | One instruction to the agent: its plan, preview, decision and outcome |

@@ -99,6 +99,25 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:put, "#{path}/effects", {}, 400)
   end
 
+  test "a track's effects are heard on its segments" do
+    build_project
+    @headers = auth(@user)
+    source = generate.asset
+    path = "/tracks/#{@track.id}/effects"
+    track = call(:put, path, { effects: [ { type: "speed", params: { factor: 2 } } ] })
+    assert_equal [ { "type" => "speed", "params" => { "factor" => 2.0 } } ], track["effects"]
+
+    perform_enqueued_jobs
+    segment = call(:get, "/projects/#{@project.id}")["tracks"][0].then { |shown| assert_equal(track, shown.except("segments")) && shown["segments"][0] }
+    assert_equal [ [], "ready" ], [ segment["effects"], segment["playback"]["status"] ]
+    assert_in_delta source.duration_ms / 2, segment["playback"]["duration_ms"], 60
+    assert_equal segment, call(:get, "/segments/#{@segment.id}")
+
+    call(:put, path, { effects: [ { type: "fade" } ] }, 422)
+    assert_equal "invalid_effects", error_code
+    call(:put, path, {}, 400)
+  end
+
   test "a project is exported to a file" do
     build_project
     @headers = auth(@user)
@@ -126,6 +145,7 @@ class ApiTest < ActionDispatch::IntegrationTest
 
   test "the catalogue describes every effect" do
     gain = call(:get, "/effects").find { _1["type"] == "gain" }
+    assert_equal %w[segment track], gain["targets"]
     assert_equal({ "default" => 3, "min" => -30, "max" => 20, "step" => 0.5, "unit" => "dB" }, gain["params"]["db"])
   end
 
@@ -200,7 +220,7 @@ class ApiTest < ActionDispatch::IntegrationTest
               "/generations/#{Generation.last.id}/select", "/segments/#{@segment.id}/generations",
               "/projects/#{@project.id}/agent_sessions", "#{agent}/approve", "#{agent}/reject" ],
       patch: [ workflow, "/projects/#{@project.id}", "/tracks/#{@track.id}", "/segments/#{@segment.id}", "/speakers/#{@speaker.id}/voices/mock" ],
-      put: [ "/segments/#{@segment.id}/effects" ],
+      put: [ "/segments/#{@segment.id}/effects", "/tracks/#{@track.id}/effects" ],
       delete: [ workflow, "/segments/#{@segment.id}", "/tracks/#{@track.id}" ]
     }
 
@@ -227,6 +247,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     call(:patch, "/segments/#{@segment.id}", { segment: { text: "No" } }, 403)
     call(:post, "/segments/#{@segment.id}/generations", {}, 403)
     call(:put, "/segments/#{@segment.id}/effects", { effects: [] }, 403)
+    call(:put, "/tracks/#{@track.id}/effects", { effects: [] }, 403)
     call(:post, "/projects/#{@project.id}/renders", {}, 403)
     call(:delete, "/segments/#{@segment.id}", {}, 403)
     call(:post, "/segments/#{@segment.id}/move", { move: { position: 1 } }, 403)

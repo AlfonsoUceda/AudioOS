@@ -12,7 +12,7 @@ _Updated 2026-12-30_
 - Provider choice: one project can mix providers, and a request without a named provider goes to the first compatible one. Tested with two offline providers.
 - Real speech with Google Chirp 3 HD voices. On 2026-12-30 a project with a Spanish and a British voice was generated, partly regenerated and exported through the running application.
 - Usage and cost of every provider call, reported per project and model in the API and the studio.
-- Non-destructive effects per segment: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
+- Non-destructive effects per segment and, except fades, per track: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
 - Immutable revisions: list, compare down to segment fields, and restore without regenerating.
@@ -56,7 +56,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 ## Next priorities
 
-1. Effects on a whole track.
+1. Remove unused processed audio and old exports.
 
 ## Commands
 

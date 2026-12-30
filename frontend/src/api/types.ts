@@ -27,8 +27,12 @@ export interface Effect {
   params: Record<string, number>;
 }
 
+export type EffectTarget = "segment" | "track";
+
 export interface EffectDefinition {
   type: string;
+  /** Where it can be used. */
+  targets: EffectTarget[];
   params: Record<string, { default: number; min: number; max: number; step: number; unit: string | null }>;
 }
 
@@ -54,7 +58,7 @@ export interface Segment {
   asset_id: string | null;
   current_generation_id: string | null;
   effects: Effect[];
-  /** What a listener should hear: the audio in use, after its effects. */
+  /** What a listener should hear: the audio in use, after its effects and its track's. */
   playback: {
     status: "missing" | "processing" | "ready" | "failed";
     asset_id: string | null;
@@ -80,6 +84,8 @@ export interface Take {
 export interface Track {
   id: string;
   name: string;
+  /** Applied to every segment, after its own. */
+  effects: Effect[];
   segments: Segment[];
 }
 

@@ -104,6 +104,18 @@ class AgentsTest < ActiveSupport::TestCase
     assert_equal 1, @project.revisions.where(operation: "agent.applied").count
   end
 
+  test "an effect goes on a whole track and comes off again" do
+    session = approve(ask("Add a strong radio effect to the track Voice"))
+    assert_equal "Set the effect radio on the track Voice to amount 85", session.steps.sole["summary"]
+    assert_equal [ [ "radio" ], [] ], [ @track.reload.effects.pluck("type"), @segment.reload.effects ]
+
+    approve(ask("Remove the radio effect from the track Voice"))
+    assert_empty @track.reload.effects
+
+    refused = ask("Add the fade effect to the track Voice")
+    assert_equal [ "invalid_effects", "Effect 'fade' cannot be used on a track." ], [ refused.error_code, refused.error_message ]
+  end
+
   test "an export is queued only after approval, and never with outdated audio" do
     assert_equal "audio_missing", ask("Export as MP3").error_code
 
@@ -140,6 +152,7 @@ class AgentsTest < ActiveSupport::TestCase
       [ "remove_segment", {} ], [ "remove_segment", { segment_id: own.id, force: true } ],
       [ "update_segment_text", { segment_id: own.id, text: 5 } ], [ "update_segment_text", { segment_id: own.id, text: "" } ],
       [ "move_segment", foreign.merge(position: 1) ], [ "apply_effect", foreign.merge(effect: "radio") ],
+      [ "apply_track_effect", { track_id: @track.id, effect: "radio" } ],
       [ "remove_track", { track_id: @track.id } ], [ "move_segment", { segment_id: own.id, position: 1, track_id: @track.id } ],
       [ "drop_database", {} ] ].each do |step|
       ScriptedPlanner.install { [ step ] }

@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useCreateSegment, useDiscardTrack, useMoveTrack, useUpdateTrack } from "../api/queries.ts";
 import type { Speaker, Track } from "../api/types.ts";
 import { ErrorNote, MoveButtons } from "../components.tsx";
+import { describeEffects, EffectsEditor } from "./effects-editor.tsx";
 import { useCanEdit } from "./permissions.ts";
 import { type Destination, SegmentRow } from "./segment-row.tsx";
 import { SpeakerSelect } from "./speaker-select.tsx";
@@ -32,9 +33,17 @@ export function TrackSection({ projectId, tracks, index, speakers }: Props) {
   return (
     <section className="track" aria-label={track.name}>
       {canEdit ? (
-        <TrackHeader projectId={projectId} track={track} index={index} count={tracks.length} />
+        <>
+          <TrackHeader projectId={projectId} track={track} index={index} count={tracks.length} />
+          <EffectsEditor projectId={projectId} target="track" holder={track} title="Track effects" />
+        </>
       ) : (
-        <h2 className="track-head">{track.name}</h2>
+        <>
+          <h2 className="track-head">{track.name}</h2>
+          {track.effects.length > 0 && (
+            <p className="muted">{describeEffects(track.effects, "Track effects")}</p>
+          )}
+        </>
       )}
       <ol>
         {track.segments.map((segment, at) => (

@@ -2,7 +2,8 @@
 module AgentTools
   def self.all
     @all ||= [ UpdateSegmentText, ChangeSegmentSpeaker, AddSegment, RemoveSegment, MoveSegment, RenameTrack,
-               RemoveTrack, ApplyEffect, RemoveEffect, ChangeSpeakerVoice, GenerateSpeech, RestoreRevision, CompareRevisions, ExportProject ].map(&:new)
+               RemoveTrack, ApplyEffect, RemoveEffect,
+               ApplyTrackEffect, RemoveTrackEffect, ChangeSpeakerVoice, GenerateSpeech, RestoreRevision, CompareRevisions, ExportProject ].map(&:new)
   end
 
   def self.fetch(name)

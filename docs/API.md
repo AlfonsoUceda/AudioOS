@@ -21,7 +21,8 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | `POST /tracks/:id/segments` | Add a segment at the end of a track |
 | `GET, PATCH, DELETE /segments/:id` | A segment. Deleting is reversible by restoring a revision |
 | `PUT /segments/:id/effects` | Replace a segment's effects |
-| `GET /effects` | Available effects and the range of each parameter |
+| `PUT /tracks/:id/effects` | Replace the effects of a whole track |
+| `GET /effects` | Available effects, the range of each parameter, and whether it works on segments, tracks or both (`targets`) |
 | `POST /segments/:id/generations` | Generate speech. Returns 202 |
 | `GET /segments/:id/generations`, `GET /generations/:id` | Takes and their status |
 | `POST /generations/:id/select` | Put an earlier take back in use. Returns the segment |
@@ -63,9 +64,9 @@ All `generation` fields are optional. Without a `provider`, the first enabled on
 { "effects": [{ "type": "pitch", "params": { "semitones": -3 } }, { "type": "radio" }] }
 ```
 
-The list replaces the previous one and is applied in order. Each type can appear once. Parameters left out take their default. An empty list removes all effects. The generated audio is never changed, and effects do not make it out of date.
+The list replaces the previous one and is applied in order. Each type can appear once. Parameters left out take their default. An empty list removes all effects. A track's effects are applied to each of its segments, after the segment's own, and also to segments that are added or moved in later. A fade works only on a segment. The generated audio is never changed, and effects do not make it out of date.
 
-A segment's `playback` is what a listener should hear: `asset_id` and `duration_ms` of its audio after effects. Its `status` is `missing` (no audio yet), `processing`, `ready` or `failed` (with `error`). Poll the project or segment while it is `processing`. The segment's own `asset_id` is always the audio without effects.
+A segment's `playback` is what a listener should hear: `asset_id` and `duration_ms` of its audio after its own effects and its track's. Its `status` is `missing` (no audio yet), `processing`, `ready` or `failed` (with `error`). Poll the project or segment while it is `processing`. The segment's own `asset_id` is always the audio without effects.
 
 ## Renders
 

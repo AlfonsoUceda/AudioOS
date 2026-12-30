@@ -16,6 +16,7 @@ const project: Project = {
   updated_at: "",
   tracks: [
     {
+      effects: [],
       id: "t1",
       name: "Voice",
       segments: [

@@ -3,7 +3,7 @@ class Track < ApplicationRecord
 
   belongs_to :project
   has_many :all_segments, class_name: "Segment"
-  has_many :segments, -> { kept.order(:position, :id) }
+  has_many :segments, -> { kept.order(:position, :id) }, inverse_of: :track
 
   normalizes :name, with: NORMALIZE_NAME
   validates :name, presence: true, length: { maximum: 200 }

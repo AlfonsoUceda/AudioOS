@@ -15,7 +15,7 @@ module AgentPlanners
         - Add "See you there." as Ana
         - Remove segment 4
         - Move segment 3 before segment 1
-        - Add a subtle radio effect to segment 2
+        - Add a subtle radio effect to segment 2 (or to the track Voice)
         - Make segment 2 louder (or quieter, faster, slower, deeper, higher)
         - Generate the changed segments
         - Regenerate segment 2 at speed 1.2
@@ -47,7 +47,8 @@ module AgentPlanners
 
       def initialize(context)
         @context = context
-        @segments = context[:tracks].flat_map { |track| track[:segments].map { _1.merge(track_id: track[:id]) } }
+        @tracks = context[:tracks].map(&:dup)
+        @segments = @tracks.flat_map { |track| track[:segments].map { _1.merge(track_id: track[:id]) } }
         @steps = []
         @touched = []
       end
@@ -131,7 +132,7 @@ module AgentPlanners
 
         chosen = match[:track] ? named(@context[:tracks], match[:track]) : @context[:tracks].first
         speaker_id = match[:speaker] && named(@context[:speakers], match[:speaker])[:id]
-        @touched = nil
+        @touched = "Apply the new segment first, then ask for its audio."
         step("add_segment", **{ track_id: chosen[:id], text: quote(match[:text]), speaker_id: }.compact)
       end
 
@@ -200,46 +201,62 @@ module AgentPlanners
       end
 
       def nudge
-        match = on("make\\s+#{TARGET}\\s+(?:sound\\s+)?(?:a\\s+(?:bit|little)\\s+)?(?<nudge>#{NUDGES.keys.join('|')})") || return
+        match = on("make\\s+#{place}\\s+(?:sound\\s+)?(?:a\\s+(?:bit|little)\\s+)?(?<nudge>#{NUDGES.keys.join('|')})") || return
         type, param, change = NUDGES.fetch(match[:nudge].downcase)
         limits = effect_limits(type, param)
-        targets(match).each do |segment|
-          present = effect_on(segment, type)&.dig("params", param) || NEUTRAL.fetch(type)
-          apply(segment, type, param => (present + change).round(2).clamp(limits[:min], limits[:max]))
+        places(match).each do |place|
+          present = effect_on(place, type)&.dig("params", param) || NEUTRAL.fetch(type)
+          apply(place, type, param => (present + change).round(2).clamp(limits[:min], limits[:max]))
         end
       end
 
       def add_effect
         match = on("(?:add|apply)\\s+(?:an?\\s+|the\\s+)?(?:(?<strength>#{RADIO_AMOUNTS.keys.join('|')})\\s+)?#{effect}" \
-                   "(?:\\s+effect)?\\s+to\\s+#{TARGET}") || return
+                   "(?:\\s+effect)?\\s+to\\s+#{place}") || return
         type = effect_type(match)
         raise Unclear, "Set the equalizer in the studio, where you can choose each band." if type == "equalizer"
         raise Unclear, "Only the radio effect can be subtle or strong." if match[:strength] && type != "radio"
 
         params = match[:strength] ? { "amount" => RADIO_AMOUNTS.fetch(match[:strength].downcase) } : {}
-        targets(match).each { |segment| apply(segment, type, params) }
+        places(match).each { |place| apply(place, type, params) }
       end
 
       def remove_effect
         match = on("(?:remove|delete)\\s+(?:the\\s+)?(?:(?<every>(?:all\\s+)?(?:the\\s+)?effects)|#{effect}(?:\\s+effect)?)" \
-                   "\\s+(?:from|on)\\s+#{TARGET}") || return
-        found = targets(match).flat_map do |segment|
-          types = segment[:effects].pluck("type")
+                   "\\s+(?:from|on)\\s+#{place}") || return
+        found = places(match).flat_map do |place|
+          types = place[:effects].pluck("type")
           types &= [ effect_type(match) ] unless match[:every]
-          segment[:effects] = segment[:effects].reject { _1["type"].in?(types) }
-          types.each { |type| step("remove_effect", segment_id: segment[:id], effect: type) }
+          place[:effects] = place[:effects].reject { _1["type"].in?(types) }
+          types.each { |type| effect_step("remove", place, effect: type) }
         end
         raise Unclear, "There is no such effect to remove there." if found.empty?
 
         found
       end
 
-      def apply(segment, type, params)
-        segment[:effects] = segment[:effects].reject { _1["type"] == type } + [ { "type" => type, "params" => params } ]
-        step("apply_effect", segment_id: segment[:id], effect: type, params:)
+      def apply(place, type, params)
+        place[:effects] = place[:effects].reject { _1["type"] == type } + [ { "type" => type, "params" => params } ]
+        effect_step("apply", place, effect: type, params:)
       end
 
-      def effect_on(segment, type) = segment[:effects].find { _1["type"] == type }
+      def effect_step(verb, place, **arguments)
+        return step("#{verb}_track_effect", track_id: place[:id], **arguments) if @tracks.include?(place)
+
+        step("#{verb}_effect", segment_id: place[:id], **arguments)
+      end
+
+      # Where effects can go: segments, or a track by its name.
+      def place = "(?:#{TARGET}|(?:the\\s+)?(?:whole\\s+)?(?:track\\s+#{track}|#{track}\\s+track))"
+
+      def places(match)
+        return targets(match) unless match[:track]
+
+        @touched = "Name the track again instead of saying “it”."
+        [ named(@tracks, match[:track]) ]
+      end
+
+      def effect_on(place, type) = place[:effects].find { _1["type"] == type }
       def effect_limits(type, param) = @context[:effects].find { _1[:type] == type }[:params].fetch(param)
       def effect_type(match) = match[:effect].downcase.squish.tr(" ", "_")
       def effect = names(:effect, @context[:effects].map { _1[:type].tr("_", " ") })
@@ -305,11 +322,11 @@ module AgentPlanners
 
         focus = kept.select { _1[:id] == @context[:focus_segment_id] }
         if match[:pronoun].match?(/\A(?:it|them)\z/i)
-          raise Unclear, "Apply the new segment first, then ask for its audio." if @touched.nil?
+          raise Unclear, @touched if @touched.is_a?(String)
 
           found = @touched.presence || focus
         else
-          found = focus.presence || @touched.to_a
+          found = focus.presence || Array.wrap(@touched).grep(Hash)
         end
         @touched = found.reject { _1[:removed] }.presence ||
           raise(Unclear, "Say which segment you mean by its number, or choose it first.")

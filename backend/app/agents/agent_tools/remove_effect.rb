@@ -1,17 +1,17 @@
 module AgentTools
   class RemoveEffect < Base
+    include OnSegment
+
     def description = "Take one effect off a segment."
 
     def parameters
-      { segment_id: { type: "string", description: "Segment ID" }, effect: { type: "string", description: "Effect type" } }
+      { **target, effect: { type: "string", description: "Effect type" } }
     end
 
-    def summary(run, args) = "Take the effect #{args[:effect].humanize(capitalize: false)} off #{run.label(args[:segment_id])}"
+    def summary(run, args) = "Take the effect #{args[:effect].humanize(capitalize: false)} off #{target_name(run, args)}"
 
     def call(run, args)
-      segment = run.segment(args[:segment_id])
-      effects = segment.effects.reject { _1["type"] == args[:effect] }
-      Segments::SetEffects.call(segment:, author: run.author, effects:)
+      set(run, args, holder(run, args).effects.reject { _1["type"] == args[:effect] })
     end
   end
 end

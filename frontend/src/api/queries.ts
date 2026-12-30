@@ -7,6 +7,7 @@ import type {
   Comparison,
   Effect,
   EffectDefinition,
+  EffectTarget,
   ExportFormat,
   Project,
   ProjectSummary,
@@ -220,11 +221,11 @@ export const useUpdateSegment = (projectId: string, id: string) =>
     api<Segment>("PATCH", `/segments/${id}`, { segment }),
   );
 
-export function useSetEffects(projectId: string, segmentId: string) {
+export function useSetEffects(projectId: string, target: EffectTarget, id: string) {
   // One at a time, so that the last change made is the last one saved.
   const previous = useRef<Promise<unknown>>(Promise.resolve());
   return useProjectChange(projectId, (effects: Effect[]) => {
-    const save = () => api<Segment>("PUT", `/segments/${segmentId}/effects`, { effects });
+    const save = () => api<Segment | Track>("PUT", `/${target}s/${id}/effects`, { effects });
     const change = previous.current.then(save, save);
     previous.current = change;
     return change;
