@@ -20,6 +20,12 @@ module DomainFactory
     @segment = Segments::Create.call(track: @track, author: @user, text:, speaker_id: @speaker.id)
   end
 
+  def create_workflow(steps, name: "Deliver")
+    Workflows::Create.call(workspace: @workspace, author: @user, name:, steps:)
+  end
+
+  def export_step(**params) = { "operation" => "export", "params" => params.deep_stringify_keys }
+
   def request_generation(segment = @segment, **options)
     Generations::Request.call(segment: segment.reload, requester: @user, **options).generation
   end

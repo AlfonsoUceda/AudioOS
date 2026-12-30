@@ -17,6 +17,7 @@ HTTP -> controllers -> operations -> models -> PostgreSQL
 | `operations` | All business logic, grouped by domain module (`Projects`, `Segments`, `Generations`, `Revisions`...) |
 | `jobs` | Thin wrappers that run an operation in the background |
 | `agents` | The tools an agent may use, and the planners that propose steps |
+| `workflows` | The operations and facts a workflow can use |
 | `providers` | Speech provider adapters and their registry |
 | `processing` | Audio tooling (FFmpeg). Knows nothing about the domain |
 | `models` | Persistence, validation and small derived facts |

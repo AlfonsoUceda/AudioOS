@@ -6,6 +6,7 @@ class Workspace < ApplicationRecord
   has_many :assets
   has_many :generations
   has_many :usage_records
+  has_many :workflows, -> { kept }
 
   normalizes :name, with: NORMALIZE_NAME
   validates :name, presence: true, length: { maximum: 200 }

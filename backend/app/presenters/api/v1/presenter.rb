@@ -84,6 +84,15 @@ module Api
               .merge(changes: record.changes_preview, error: error(record))
       end
 
+      def workflow(record)
+        record.slice(:id, :workspace_id, :name, :description, :steps, :version, :created_by_id, :created_at, :updated_at)
+      end
+
+      def workflow_operation(operation)
+        { name: operation.name, description: operation.description, needs_approval: operation.needs_approval?,
+          repeatable: operation.repeatable? }
+      end
+
       def effect(definition)
         { type: definition.type, params: definition.parameters.transform_values { |rule|
           { default: rule.default, min: rule.range.min, max: rule.range.max, step: rule.step, unit: rule.unit }
