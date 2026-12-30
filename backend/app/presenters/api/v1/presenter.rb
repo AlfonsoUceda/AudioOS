@@ -37,6 +37,12 @@ module Api
               .merge(voices: record.voices.map { _1.slice(:provider, :voice_id) })
       end
 
+      def pronunciation(record) = record.slice(:id, :workspace_id, :written, :spoken, :created_at, :updated_at)
+
+      def voice_preview(record)
+        record.slice(:id, :workspace_id, :status, :provider, :voice_id, :text, :asset_id, :created_at).merge(error: error(record))
+      end
+
       def project(record, can_edit:)
         record.slice(:id, :workspace_id, :name, :description, :created_at, :updated_at)
               .merge(revision: record.head_revision_number, can_edit:)
@@ -77,7 +83,7 @@ module Api
       end
 
       def generation(record)
-        record.slice(:id, :segment_id, :speaker_id, :status, :text, :provider, :model, :model_version, :voice_id,
+        record.slice(:id, :segment_id, :speaker_id, :status, :text, :spoken_text, :provider, :model, :model_version, :voice_id,
                      :options, :attempts, :asset_id, :cost_micros, :cost_currency, :provider_latency_ms,
                      :created_at, :started_at, :finished_at)
               .merge(error: error(record))

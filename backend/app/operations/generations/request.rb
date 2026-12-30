@@ -69,9 +69,11 @@ module Generations
     def inputs_for(name, speaker, voice_id)
       provider = AudioProviders.fetch(name)
       model = requested_model || provider.default_model
-      options = provider.validate_speech_request!(text: segment.text, model:, voice_id:, options: self.options)
-      { provider: name, model:, speaker:, voice_id:, options:, max_cost_micros: provider.max_cost_micros(text: segment.text, model:) }
+      options = provider.validate_speech_request!(text: said, model:, voice_id:, options: self.options)
+      { provider: name, model:, speaker:, voice_id:, options:, max_cost_micros: provider.max_cost_micros(text: said, model:) }
     end
+
+    def said = @said ||= Pronunciations::Apply.call(workspace, segment.text)
 
     # If every provider refuses, the preferred one's reason is reported.
     def first_accepted(names)
@@ -89,7 +91,7 @@ module Generations
       generation = Generation.transaction do
         Usage::Limit.check!(workspace_id: workspace.id, costs: [ inputs[:max_cost_micros] ])
         workspace.generations.create!(
-          segment:, requested_by: requester, text: segment.text, idempotency_key:,
+          segment:, requested_by: requester, text: segment.text, spoken_text: (said unless said == segment.text), idempotency_key:,
           request_fingerprint: fingerprint, correlation_id:, **inputs
         ).tap { ExecuteJob.perform_later(_1.id) }
       end

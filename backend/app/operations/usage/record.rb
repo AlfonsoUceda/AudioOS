@@ -6,7 +6,14 @@ module Usage
       UsageRecord.create!(
         workspace_id: generation.workspace_id, project_id: generation.segment.track.project_id, generation:,
         attempt: generation.attempts, provider: generation.provider, model: generation.model,
-        characters: generation.text.length, cost_micros: speech.cost_micros, cost_currency: speech.cost_currency
+        characters: generation.said.length, cost_micros: speech.cost_micros, cost_currency: speech.cost_currency
+      )
+    end
+
+    def self.preview(preview:, speech:)
+      UsageRecord.create!(
+        workspace_id: preview.workspace_id, voice_preview: preview, attempt: preview.attempts, provider: preview.provider,
+        model: preview.model, characters: preview.text.length, cost_micros: speech.cost_micros, cost_currency: speech.cost_currency
       )
     end
 

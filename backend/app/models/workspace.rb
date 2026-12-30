@@ -6,6 +6,8 @@ class Workspace < ApplicationRecord
   has_many :webhook_endpoints
   has_many :projects
   has_many :speakers
+  has_many :pronunciations
+  has_many :voice_previews
   has_many :assets
   has_many :generations
   has_many :usage_records

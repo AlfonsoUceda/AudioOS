@@ -17,18 +17,21 @@ export function totalCost(rows: UsageRow[]) {
   return hasUnknown ? `${known} plus unknown costs` : known;
 }
 
-/** Only speech has characters. The rest are requests to the assistant's language model. */
+/** Requests to the assistant's language model have no characters, and voice previews have no project. */
 export function countCalls(rows: UsageRow[]) {
   let takes = 0;
+  let previews = 0;
   let requests = 0;
-  for (const { calls, characters } of rows) {
+  for (const { project_id, calls, characters } of rows) {
     if (characters === null) requests += calls;
+    else if (project_id === null) previews += calls;
     else takes += calls;
   }
   const parts = [];
   if (takes > 0) parts.push(`${takes} ${takes === 1 ? "take" : "takes"}`);
+  if (previews > 0) parts.push(`${previews} voice ${previews === 1 ? "preview" : "previews"}`);
   if (requests > 0) parts.push(`${requests} assistant ${requests === 1 ? "request" : "requests"}`);
-  return parts.join(" and ");
+  return new Intl.ListFormat("en").format(parts);
 }
 
 export function UsageSummary({ rows }: { rows: UsageRow[] }) {
@@ -54,7 +57,7 @@ export function UsageSummary({ rows }: { rows: UsageRow[] }) {
           <tbody>
             {rows.map((row) => (
               <tr key={[row.project_id, row.provider, row.model, row.cost_currency].join()}>
-                <td>{row.project_name}</td>
+                <td>{row.project_name ?? "Voice previews"}</td>
                 <td>{row.provider}</td>
                 <td>{row.model}</td>
                 <td>{row.calls}</td>

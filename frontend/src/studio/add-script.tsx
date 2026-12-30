@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useAddScript, useCreateSpeaker, useProviders } from "../api/queries.ts";
 import type { Speaker, Track, Voice } from "../api/types.ts";
 import { Dialog, ErrorNote, excerpt } from "../components.tsx";
+import { PreviewButton } from "./preview-button.tsx";
 import { namesIn, readScript, sameName } from "./script.ts";
 import { SpeakerName, SpeakerSelect } from "./speaker-select.tsx";
 import { allVoices, VoiceOptions } from "./speakers-panel.tsx";
@@ -97,39 +98,52 @@ export function AddScript({ projectId, workspaceId, track, speakers, at, onClose
         </p>
         {names.length > 0 && (
           <ul className="script-names" aria-label="Names in the script">
-            {names.map((name) => (
-              <li key={name}>
-                <span>{name}</span>
-                <select
-                  aria-label={`Speaker for ${name}`}
-                  value={choiceFor(name)}
-                  onChange={(event) => setChoices({ ...choices, [name]: event.target.value })}
-                >
-                  {!speakerNamed(name) && <option value={NEW}>New speaker</option>}
-                  {speakers.map((speaker) => (
-                    <option key={speaker.id} value={speaker.id}>
-                      {speaker.name}
-                    </option>
-                  ))}
-                  <option value={NOT_A_NAME}>Not a name, keep it in the text</option>
-                </select>
-                {choiceFor(name) === NEW && (
+            {names.map((name) => {
+              const voice = voiceFor(name);
+              return (
+                <li key={name}>
+                  <span>{name}</span>
                   <select
-                    aria-label={`Voice for ${name}`}
-                    value={voiceFor(name)?.key ?? ""}
-                    onChange={(event) => setChosenVoices({ ...chosenVoices, [name]: event.target.value })}
+                    aria-label={`Speaker for ${name}`}
+                    value={choiceFor(name)}
+                    onChange={(event) => setChoices({ ...choices, [name]: event.target.value })}
                   >
-                    {providers.data?.map((provider) => (
-                      <VoiceOptions
-                        key={provider.name}
-                        provider={provider}
-                        toValue={(id) => `${provider.name}/${id}`}
-                      />
+                    {!speakerNamed(name) && <option value={NEW}>New speaker</option>}
+                    {speakers.map((speaker) => (
+                      <option key={speaker.id} value={speaker.id}>
+                        {speaker.name}
+                      </option>
                     ))}
+                    <option value={NOT_A_NAME}>Not a name, keep it in the text</option>
                   </select>
-                )}
-              </li>
-            ))}
+                  {choiceFor(name) === NEW && (
+                    <div className="with-preview">
+                      <select
+                        aria-label={`Voice for ${name}`}
+                        value={voice?.key ?? ""}
+                        onChange={(event) => setChosenVoices({ ...chosenVoices, [name]: event.target.value })}
+                      >
+                        {providers.data?.map((provider) => (
+                          <VoiceOptions
+                            key={provider.name}
+                            provider={provider}
+                            toValue={(id) => `${provider.name}/${id}`}
+                          />
+                        ))}
+                      </select>
+                      {voice && (
+                        <PreviewButton
+                          workspaceId={workspaceId}
+                          label={`Hear the voice for ${name}`}
+                          provider={voice.provider}
+                          voiceId={voice.voice_id}
+                        />
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
         {lines.some(({ name }) => name === null) && (

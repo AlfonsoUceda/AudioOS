@@ -1,6 +1,7 @@
 module Usage
   # Totals a workspace's usage per project, provider, model and currency. Dates are inclusive, in UTC.
-  # Characters are nil for the agent's language model. Calls without a known cost form their own rows,
+  # Characters are nil for the agent's language model,
+  # and the project for previews of voices. Calls without a known cost form their own rows,
   # so a total never hides them.
   class Report
     KEYS = %i[project_id provider model cost_currency].freeze
@@ -19,7 +20,7 @@ module Usage
         Row.new(project_id:, project_name: names[project_id], provider:, model:, calls:, characters:,
                 cost_micros: cost&.to_i, cost_currency:)
       end
-      rows.sort_by { |row| [ row.project_name, row.project_id, row.provider, row.model, row.cost_currency.to_s ] }
+      rows.sort_by { |row| [ row.project_name.to_s, row.project_id.to_s, row.provider, row.model, row.cost_currency.to_s ] }
     end
   end
 end

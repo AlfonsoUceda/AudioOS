@@ -13,6 +13,8 @@ _Updated 2026-12-30_
 - Real speech with Google Chirp 3 HD voices. On 2026-12-30 a project with a Spanish and a British voice was generated, partly regenerated and exported through the running application.
 - Usage and cost of every speech call and every request to the assistant's language model, reported per project and model in the API and the studio.
 - An optional monthly spending limit per workspace, set by its owner. Speech, workflows and the assistant are refused before they could pass it.
+- Pronunciation: write how a name sounds once, and every voice in the workspace says it that way, while the script and subtitles keep the real spelling.
+- Hearing a voice before choosing it. Previews are paid for once and count towards the spending limit.
 - Non-destructive effects per segment and, except trims and fades, per track: trim, gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Uploaded music, sounds and recordings next to generated speech, with their licence, trimmed and with effects.
 - Timing: a pause of its own before any segment, a later start for a track, and music that goes down while others sound. The studio's preview does the same as the export.
@@ -51,6 +53,7 @@ _Updated 2026-12-30_
 - Subtitles leave out uploaded recordings, because AudioOS does not know what they say. Uploads that nothing uses stay in storage.
 - Subtitle times inside a long segment are estimates. If tracks speak at the same time, the subtitles of the whole project overlap, which some editors refuse. Those per track do not. Separate files have not been opened in Premiere, DaVinci Resolve or Pro Tools.
 - Nothing is deployed. Going online is on hold, by Alfonso's choice on 2026-12-30. [One script](DEPLOYMENT.md#deploying) is ready for later, but neither that script nor the Cloud Storage settings have run against Google Cloud. There is no error tracking.
+- A pronunciation holds for all languages of a workspace, so a spelling that helps an English voice can spoil a Spanish one.
 - Webhooks have only been tried with receivers on the same computer, never with a server on the internet.
 
 ## Decisions
@@ -72,6 +75,7 @@ _Updated 2026-12-30_
 - [ADR-015 Interface](decisions/ADR-015-interface.md)
 - [ADR-016 Uploaded audio](decisions/ADR-016-uploaded-audio.md)
 - [ADR-017 Timing](decisions/ADR-017-timing.md)
+- [ADR-018 Pronunciation and voice previews](decisions/ADR-018-pronunciation-and-previews.md)
 
 ## Next priorities
 

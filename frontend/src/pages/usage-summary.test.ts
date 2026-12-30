@@ -26,5 +26,7 @@ test("counts takes apart from requests to the assistant", () => {
   const assistant = { ...row(4_000), characters: null };
   expect(countCalls([row(0)])).toBe("1 take");
   expect(countCalls([row(0), row(0), assistant])).toBe("2 takes and 1 assistant request");
+  const preview = { ...row(1_740), project_id: null, project_name: null };
+  expect(countCalls([row(0), preview, assistant])).toBe("1 take, 1 voice preview, and 1 assistant request");
   expect(countCalls([assistant, assistant])).toBe("2 assistant requests");
 });

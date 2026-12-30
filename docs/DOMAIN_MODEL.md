@@ -28,8 +28,10 @@ Workspace -+- Membership - User - ApiToken
 | Segment | The semantic unit: a text and its speaker, or an uploaded file. Points to the take or file in use |
 | Speaker | A logical voice identity, independent of providers and shared across projects |
 | SpeakerVoice | The provider voice that represents a speaker |
+| Pronunciation | How voices should say a word, in every project of a workspace |
+| VoicePreview | A short text said by one voice, to hear it before choosing. One per workspace, voice and text |
 | Generation | One attempt to produce audio, with a copy of its exact inputs and its outcome |
-| UsageRecord | One paid call that returned: speech for a generation, or a plan for an agent session. Holds its cost. Never changed |
+| UsageRecord | One paid call that returned: speech for a generation, a voice preview, or a plan for an agent session. Holds its cost. Never changed |
 | Effect | A non-destructive change to how a segment sounds. A segment holds an ordered list of them, as part of its state. So does a track, whose list applies to each of its segments after their own |
 | ProcessedTake | A take after a list of effects. One per source asset and list, so it is reused |
 | Render | A revision exported as one file or a ZIP of separate files, with its settings. One per revision and settings |
@@ -45,6 +47,7 @@ Workspace -+- Membership - User - ApiToken
 - A segment is speech or an upload, never both. The database enforces this. An upload has no speaker or generations, and its text is its name. See [ADR-016](decisions/ADR-016-uploaded-audio.md).
 - `audio_status` is derived. It is `missing` with no take, `current` if the take was made from the segment's present text and speaker, and `stale` otherwise. An upload is always `current`.
 - Remapping a speaker to another provider voice does not mark existing audio as stale. The generation records the voice that was really used.
+- Neither does a new pronunciation. The generation records the text that was really sent. See [ADR-018](decisions/ADR-018-pronunciation-and-previews.md).
 - Effects do not affect `audio_status`: they apply to whatever take is in use, and a new take gets them too.
 - Tracks and segments are discarded, never deleted, so any revision can be restored.
 - Time is relative: a segment has a pause before it, not a place on a clock. See [ADR-017](decisions/ADR-017-timing.md).

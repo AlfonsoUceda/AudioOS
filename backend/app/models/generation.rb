@@ -8,11 +8,14 @@ class Generation < ApplicationRecord
   belongs_to :requested_by, class_name: "User"
   belongs_to :asset, optional: true
 
-  attr_readonly :workspace_id, :segment_id, :speaker_id, :requested_by_id, :text, :provider, :model,
+  attr_readonly :workspace_id, :segment_id, :speaker_id, :requested_by_id, :text, :spoken_text, :provider, :model,
                 :voice_id, :options, :idempotency_key, :request_fingerprint
 
   validates :status, inclusion: { in: STATUSES }
   STATUSES.each { |name| define_method(:"#{name}?") { status == name } }
+
+  # What the provider is asked to say: the text after the workspace's pronunciations.
+  def said = spoken_text || text
 
   def running? = queued? || processing?
 

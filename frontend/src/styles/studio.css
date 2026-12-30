@@ -551,6 +551,38 @@
   .speakers .speaker {
     min-height: 1.75rem;
   }
+  .with-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.25rem;
+  }
+  .with-preview > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .with-preview > .error {
+    flex-basis: 100%;
+  }
+  .pronunciations {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .pronunciations ul {
+    display: grid;
+    gap: 0.9rem;
+  }
+  .pronunciations li {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+  }
+  .pronunciations li .with-preview {
+    width: 100%;
+  }
   .tool .name-form {
     padding-top: 1rem;
     border-top: 1px solid var(--line);

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,6 +163,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "max_cost_micros"
+    t.text "spoken_text"
     t.index ["asset_id"], name: "index_generations_on_asset_id", unique: true
     t.index ["requested_by_id"], name: "index_generations_on_requested_by_id"
     t.index ["segment_id", "created_at"], name: "index_generations_on_segment_id_and_created_at"
@@ -244,6 +245,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["workspace_id"], name: "index_projects_on_workspace_id"
+  end
+
+  create_table "pronunciations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.string "written", null: false
+    t.string "spoken", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["workspace_id", "written"], name: "index_pronunciations_on_workspace_id_and_written", unique: true
   end
 
   create_table "renders", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -475,7 +485,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
 
   create_table "usage_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "workspace_id", null: false
-    t.uuid "project_id", null: false
+    t.uuid "project_id"
     t.uuid "generation_id"
     t.integer "attempt"
     t.string "provider", null: false
@@ -485,12 +495,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.string "cost_currency"
     t.datetime "created_at", null: false
     t.uuid "agent_session_id"
+    t.uuid "voice_preview_id"
     t.index ["agent_session_id"], name: "index_usage_records_on_agent_session_id"
     t.index ["generation_id", "attempt"], name: "index_usage_records_on_generation_id_and_attempt", unique: true
     t.index ["project_id"], name: "index_usage_records_on_project_id"
+    t.index ["voice_preview_id", "attempt"], name: "index_usage_records_on_voice_preview_id_and_attempt", unique: true
     t.index ["workspace_id", "created_at"], name: "index_usage_records_on_workspace_id_and_created_at"
     t.check_constraint "(cost_micros IS NULL) = (cost_currency IS NULL)", name: "usage_records_cost_has_currency"
-    t.check_constraint "agent_session_id IS NULL AND generation_id IS NOT NULL AND attempt IS NOT NULL AND characters IS NOT NULL OR agent_session_id IS NOT NULL AND generation_id IS NULL AND attempt IS NULL AND characters IS NULL", name: "usage_records_one_source"
+    t.check_constraint "num_nonnulls(generation_id, agent_session_id, voice_preview_id) = 1 AND (agent_session_id IS NULL) = (attempt IS NOT NULL) AND (agent_session_id IS NULL) = (characters IS NOT NULL) AND (voice_preview_id IS NULL) = (project_id IS NOT NULL)", name: "usage_records_one_source"
   end
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -499,6 +511,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
+  end
+
+  create_table "voice_previews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "requested_by_id", null: false
+    t.uuid "asset_id"
+    t.string "status", default: "queued", null: false
+    t.string "provider", null: false
+    t.string "model", null: false
+    t.string "voice_id", null: false
+    t.text "text", null: false
+    t.bigint "max_cost_micros"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.string "error_code"
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id"], name: "index_voice_previews_on_asset_id", unique: true
+    t.index ["requested_by_id"], name: "index_voice_previews_on_requested_by_id"
+    t.index ["status", "started_at"], name: "index_voice_previews_on_status_and_started_at"
+    t.index ["workspace_id", "provider", "model", "voice_id", "text"], name: "index_voice_previews_on_request", unique: true
+    t.check_constraint "(status::text = 'succeeded'::text) = (asset_id IS NOT NULL)", name: "voice_previews_asset_when_succeeded"
   end
 
   create_table "webhook_deliveries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -629,6 +665,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
   add_foreign_key "project_revisions", "projects"
   add_foreign_key "project_revisions", "users", column: "author_id"
   add_foreign_key "projects", "workspaces"
+  add_foreign_key "pronunciations", "workspaces"
   add_foreign_key "renders", "assets"
   add_foreign_key "renders", "project_revisions"
   add_foreign_key "renders", "projects"
@@ -652,7 +689,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
   add_foreign_key "usage_records", "agent_sessions"
   add_foreign_key "usage_records", "generations"
   add_foreign_key "usage_records", "projects"
+  add_foreign_key "usage_records", "voice_previews"
   add_foreign_key "usage_records", "workspaces"
+  add_foreign_key "voice_previews", "assets"
+  add_foreign_key "voice_previews", "users", column: "requested_by_id"
+  add_foreign_key "voice_previews", "workspaces"
   add_foreign_key "webhook_deliveries", "webhook_endpoints", on_delete: :cascade
   add_foreign_key "webhook_endpoints", "users", column: "created_by_id"
   add_foreign_key "webhook_endpoints", "workspaces"

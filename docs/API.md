@@ -24,6 +24,8 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 | `POST /invitations/lookup`, `POST /invitations/accept` | See and use an invitation. The only endpoints that work without signing in |
 | `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
 | `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
+| `GET, POST /workspaces/:id/pronunciations`, `PATCH, DELETE /pronunciations/:id` | How voices say [names and words](#pronunciations) |
+| `POST /workspaces/:id/voice_previews`, `GET /voice_previews/:id` | [Hear a voice](#voice-previews) before choosing it. Returns 202, or 200 with the existing one |
 | `GET, POST /workspaces/:id/projects` | Projects |
 | `GET /workspaces/:id/usage?from=2026-12-01&to=2026-12-31` | Usage and cost of speech and the assistant, and the spending limit |
 | `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
@@ -69,6 +71,8 @@ Applications in TypeScript or JavaScript can use the [SDK](../sdk/README.md).
 { "webhook": { "url": "https://example.com/hooks", "events": ["render.succeeded"], "enabled": true } }
 { "speaker": { "name": "Ana", "description": null, "voices": [{ "provider": "mock", "voice_id": "mock-alto" }] } }
 { "voice": { "voice_id": "mock-bass" } }
+{ "pronunciation": { "written": "Uceda", "spoken": "oo-theda" } }
+{ "voice_preview": { "provider": "mock", "voice_id": "mock-bass", "text": "oo-theda" } }
 { "project": { "name": "Radio spot", "description": null } }
 { "track": { "name": "Voice" } }
 { "segment": { "text": "Welcome.", "speaker_id": "..." } }
@@ -183,6 +187,14 @@ Send an `Idempotency-Key` header (at most 255 characters) so a repeated request 
 A segment reports `asset_id` for the audio in use and `latest_generation` (`id`, `status`, `error`) for the most recent attempt. They differ while a new take is running or after one fails.
 
 Costs are in millionths of `cost_currency`, and null when they are unknown. For Google they are calculated from the list price, without deducting the free allowance.
+
+## Pronunciations
+
+A pronunciation belongs to a workspace, which can have 100. Wherever a segment's text has the word `written`, voices say `spoken`. Only whole words with the same capitals count, and if two entries fit, the longer one wins. It applies to speech generated from then on, and does not make existing audio `stale`. A generation keeps the segment's `text`, and has what the provider was asked to say in `spoken_text`, or null if that is the same. Subtitles use the written text. Characters are counted, and paid for, as they are said.
+
+## Voice previews
+
+Without a `text`, the voice says a sample in its language. A `text` can have up to 300 characters and is said as it is, without the workspace's pronunciations. Poll `GET /voice_previews/:id` until `status` is `succeeded`, then download `asset_id`, or `failed`, with `error`. A preview is paid speech: it counts towards the [spending limit](#spending-limit) and in the usage, with a null `project_id`. A workspace pays once for each voice and text, and asking again returns the same preview. Asking again after a failure tries again.
 
 ## Permissions
 

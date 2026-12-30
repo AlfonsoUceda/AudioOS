@@ -10,6 +10,12 @@ module Usage
     SQL
     UNRECORDED_PLAN = "NOT EXISTS (SELECT 1 FROM usage_records WHERE usage_records.agent_session_id = agent_sessions.id)"
 
+    # A queued preview has not been paid for, even if an earlier attempt was.
+    UNRECORDED_PREVIEW = <<~SQL.squish
+      status = 'queued' OR NOT EXISTS (SELECT 1 FROM usage_records WHERE usage_records.voice_preview_id = voice_previews.id
+                                       AND usage_records.attempt = voice_previews.attempts)
+    SQL
+
     # Raises unless the workspace can pay for all of `costs`, where nil is an unknown cost. Call it in
     # the transaction that writes the new work: other requests then wait until that work counts.
     def self.check!(workspace_id:, costs:) = new(workspace_id).check!(costs)
@@ -66,7 +72,9 @@ module Usage
         speech = @generations.where(workspace_id: @workspace_id).where(UNRECORDED_SPEECH).sum(:max_cost_micros)
         plans = AgentSession.joins(:project).where(projects: { workspace_id: @workspace_id }, status: "planning")
                             .where(UNRECORDED_PLAN).sum(:max_cost_micros)
-        (speech + plans).to_i
+        previews = VoicePreview.where(workspace_id: @workspace_id, status: %w[queued processing]).where(UNRECORDED_PREVIEW)
+                               .sum(:max_cost_micros)
+        (speech + plans + previews).to_i
       end
     end
 

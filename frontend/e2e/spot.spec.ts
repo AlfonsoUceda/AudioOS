@@ -73,7 +73,7 @@ test("music from a file is trimmed, timed under a voice and exported", async ({ 
     .getByLabel("Script")
     .fill("Every day of the week.\n\nTOMÁS: Bring a coat.\nAna: Tickets are free.\nNote: on Sundays only.");
   await script.getByLabel("Speaker for Note").selectOption("Not a name, keep it in the text");
-  await expect(script.getByLabel("Voice for TOMÁS")).toHaveValue(/^mock\/(?!mock-alto)/);
+  await expect(script.getByLabel("Voice for TOMÁS", { exact: true })).toHaveValue(/^mock\/(?!mock-alto)/);
   await expect(script.getByLabel("Speaker for Ana")).toHaveValue(/-/); // Already a speaker.
   await page.screenshot({ path: "test-results/spot-script.png" });
   await script.getByLabel("Place").selectOption("At the start");
