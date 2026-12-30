@@ -137,7 +137,7 @@ export function ExportPanel({ project }: { project: Project }) {
               {count(outdated)} audio that is out of date. Export anyway
             </label>
           )}
-          <button type="submit" className="wide" disabled={!ready || start.isPending}>
+          <button type="submit" className="primary wide" disabled={!ready || start.isPending}>
             Export revision {project.revision}
           </button>
         </form>

@@ -34,3 +34,13 @@ export const usePlayer = create<Player>((set) => ({
 }));
 
 export const useIsWaveformPlaying = (id: string) => usePlayer((player) => isWaveform(player.source, id));
+
+/** Whether the project is playing this stretch of it, in milliseconds. */
+export const useIsSounding = (clip: { startMs: number; durationMs: number } | undefined) =>
+  usePlayer(
+    ({ source, elapsed }) =>
+      clip !== undefined &&
+      source?.kind === "project" &&
+      elapsed * 1000 >= clip.startMs &&
+      elapsed * 1000 < clip.startMs + clip.durationMs,
+  );

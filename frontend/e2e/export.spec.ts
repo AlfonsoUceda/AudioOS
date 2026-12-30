@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { issueToken } from "./backend.ts";
+import { openTool } from "./tools.ts";
 
 test("shape a segment with effects and export the project", async ({ page, request }) => {
   const token = issueToken(`e2e-export-${Date.now()}@example.com`);
@@ -27,6 +28,7 @@ test("shape a segment with effects and export the project", async ({ page, reque
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("link", { name: /Harbour spot/ }).click();
 
+  await openTool(page, "Export");
   const panel = page.getByRole("region", { name: "Export" });
   const start = panel.getByRole("button", { name: /^Export revision/ });
   await expect(panel.getByText("2 segments have no audio yet.")).toBeVisible();

@@ -41,7 +41,7 @@ function show(overrides: Partial<Segment> = {}) {
       <SegmentRow
         projectId="p1"
         segment={{ ...segment, ...overrides }}
-        speakers={[{ id: "ana", name: "Ana", voices: [] }]}
+        speakers={[{ id: "ana", name: "Ana", created_at: "", voices: [] }]}
         up={null}
         down={null}
       />

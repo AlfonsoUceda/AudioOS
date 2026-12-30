@@ -85,8 +85,8 @@ function show(sessions: AgentSession[], models: AgentModel[] = []) {
       <AgentPanel
         project={project}
         speakers={[
-          { id: "ana", name: "Ana", voices: [] },
-          { id: "tom", name: "Tomás", voices: [] },
+          { id: "ana", name: "Ana", created_at: "", voices: [] },
+          { id: "tom", name: "Tomás", created_at: "", voices: [] },
         ]}
       />
     </QueryClientProvider>,

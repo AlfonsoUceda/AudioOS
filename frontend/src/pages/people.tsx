@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
   useCancelInvitation,
   useChangeRole,
@@ -26,46 +26,45 @@ export function PeoplePage() {
 
   return (
     <>
-      <header className="bar">
-        <Link to="/" className="muted">
-          Projects
-        </Link>
+      <title>{workspace ? `People in ${workspace.name}, AudioOS` : "AudioOS"}</title>
+      <header className="page-head">
         <h1>{workspace ? `People in ${workspace.name}` : "People"}</h1>
+        <p>
+          Editors change projects and generate audio. Viewers listen, compare versions and download exports.
+        </p>
       </header>
-      <main className="home">
-        <ErrorNote error={members.error ?? invitations.error ?? cancel.error} />
-        <ul className="people" aria-label="Members">
-          {members.data?.map((member) => (
-            <MemberRow key={member.id} workspaceId={id} member={member} />
-          ))}
-        </ul>
-        {members.data && <InviteForm workspaceId={id} />}
-        {invitations.data && invitations.data.length > 0 && (
-          <section aria-label="Waiting to join">
-            <h2>Waiting to join</h2>
-            <ul className="people">
-              {invitations.data.map((invitation) => (
-                <li key={invitation.id}>
-                  <span>{invitation.email}</span>
-                  <span className="muted">
-                    {ROLES[invitation.role].label},{" "}
-                    {new Date(invitation.expires_at) < new Date() ? "link expired" : "link works until"}{" "}
-                    {new Date(invitation.expires_at).toLocaleDateString()}
-                  </span>
-                  <button
-                    type="button"
-                    className="quiet"
-                    disabled={cancel.isPending}
-                    onClick={() => cancel.mutate(invitation.id)}
-                  >
-                    Cancel
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </main>
+      <ErrorNote error={members.error ?? invitations.error ?? cancel.error} />
+      <ul className="people rows" aria-label="Members">
+        {members.data?.map((member) => (
+          <MemberRow key={member.id} workspaceId={id} member={member} />
+        ))}
+      </ul>
+      {members.data && <InviteForm workspaceId={id} />}
+      {invitations.data && invitations.data.length > 0 && (
+        <section aria-label="Waiting to join">
+          <h2>Waiting to join</h2>
+          <ul className="people rows">
+            {invitations.data.map((invitation) => (
+              <li key={invitation.id}>
+                <span>{invitation.email}</span>
+                <span className="muted">
+                  {ROLES[invitation.role].label},{" "}
+                  {new Date(invitation.expires_at) < new Date() ? "link expired" : "link works until"}{" "}
+                  {new Date(invitation.expires_at).toLocaleDateString()}
+                </span>
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={cancel.isPending}
+                  onClick={() => cancel.mutate(invitation.id)}
+                >
+                  Cancel
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -76,8 +75,8 @@ function MemberRow({ workspaceId, member }: { workspaceId: string; member: Membe
 
   return (
     <li>
-      <span>
-        {member.name} <span className="muted">{member.email}</span>
+      <span className="person">
+        <strong>{member.name}</strong> <span className="muted">{member.email}</span>
       </span>
       {member.role === "owner" ? (
         <span className="muted">Owner</span>
@@ -115,7 +114,7 @@ function InviteForm({ workspaceId }: { workspaceId: string }) {
   };
 
   return (
-    <section className="invite" aria-label="Invite someone">
+    <section className="panel" aria-label="Invite someone">
       <h2>Invite someone</h2>
       <form onSubmit={submit}>
         <label>
@@ -129,7 +128,7 @@ function InviteForm({ workspaceId }: { workspaceId: string }) {
           />
         </label>
         <RoleSelect label="Role" value={role} onChange={setRole} />
-        <button type="submit" disabled={invite.isPending}>
+        <button type="submit" className="primary" disabled={invite.isPending}>
           Create link
         </button>
       </form>

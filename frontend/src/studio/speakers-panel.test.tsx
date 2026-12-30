@@ -9,7 +9,12 @@ test("groups voices by language, and lists those without one on their own", asyn
     { name: "google", voices: [{ id: "es-ES-Kore", name: "Kore", language: "es-ES" }] },
   ];
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ data })));
-  const speaker = { id: "ana", name: "Ana", voices: [{ provider: "google", voice_id: "es-ES-Kore" }] };
+  const speaker = {
+    id: "ana",
+    name: "Ana",
+    created_at: "",
+    voices: [{ provider: "google", voice_id: "es-ES-Kore" }],
+  };
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SpeakersPanel workspaceId="w1" speakers={[speaker]} />

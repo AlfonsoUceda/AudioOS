@@ -5,7 +5,13 @@ import { useCanEdit } from "./permissions.ts";
 import { Waveform } from "./waveform.tsx";
 
 /** Every finished take of a segment, before effects, newest first. */
-export function Takes({ projectId, segment }: { projectId: string; segment: Segment }) {
+interface TakesProps {
+  projectId: string;
+  segment: Segment;
+  voice: string;
+}
+
+export function Takes({ projectId, segment, voice }: TakesProps) {
   const takes = useTakes(segment);
   const select = useSelectTake(projectId);
   const canEdit = useCanEdit();
@@ -33,7 +39,7 @@ export function Takes({ projectId, segment }: { projectId: string; segment: Segm
                   </button>
                 )}
               </p>
-              {take.asset_id && <Waveform id={`take-${take.id}`} assetId={take.asset_id} />}
+              {take.asset_id && <Waveform id={`take-${take.id}`} assetId={take.asset_id} voice={voice} />}
             </li>
           );
         })}

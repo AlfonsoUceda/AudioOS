@@ -28,6 +28,7 @@ export function SpendingLimit({ workspaceId, spending, canManage }: SpendingLimi
 
   return (
     <div className="spending-limit">
+      {limit !== null && <Meter limit={limit} spent={spent} reserved={reserved} />}
       {limit !== null && (
         <p className="muted">
           {money(spent, "USD")} of {money(limit, "USD")} spent this month.
@@ -68,6 +69,19 @@ export function SpendingLimit({ workspaceId, spending, canManage }: SpendingLimi
           <ErrorNote error={setLimit.error} />
         </form>
       )}
+    </div>
+  );
+}
+
+/** Repeats the sentence below it as a picture, so it is hidden from screen readers. */
+function Meter({ limit, spent, reserved }: { limit: number; spent: number; reserved: number }) {
+  const share = (micros: number) => (limit === 0 ? 1 : Math.min(micros / limit, 1));
+  const used = share(spent + reserved);
+  const level = used >= 1 ? "full" : used >= 0.8 ? "near" : undefined;
+  return (
+    <div className="meter" data-level={level} aria-hidden="true">
+      <span className="reserved" style={{ width: `${used * 100}%` }} />
+      <span style={{ width: `${share(spent) * 100}%` }} />
     </div>
   );
 }

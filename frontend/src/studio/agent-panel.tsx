@@ -24,12 +24,20 @@ export function AgentPanel({ project, speakers }: { project: Project; speakers: 
   const sessions = useAgentSessions(project.id);
   const [latest, ...earlier] = sessions.data ?? [];
   const canEdit = useCanEdit();
-  if (!canEdit && !latest) return null;
 
   return (
     <section aria-label="Assistant" className="agent">
       <h2>Assistant</h2>
-      {canEdit && <AskForm project={project} busy={latest?.status === "planning"} />}
+      {canEdit && (
+        <AskForm
+          project={project}
+          busy={latest?.status === "planning"}
+          suggest={sessions.data !== undefined && !latest}
+        />
+      )}
+      {!canEdit && sessions.data && !latest && (
+        <p className="muted">Nobody has asked the assistant for a change yet.</p>
+      )}
       <ErrorNote error={sessions.error} />
       {latest && <LatestSession key={latest.id} project={project} session={latest} speakers={speakers} />}
       {earlier.length > 0 && (
@@ -52,7 +60,21 @@ export function AgentPanel({ project, speakers }: { project: Project; speakers: 
 const outcome = ({ status, result_revision_number }: AgentSession) =>
   result_revision_number ? `Revision ${result_revision_number}` : OUTCOMES[status];
 
-function AskForm({ project, busy }: { project: Project; busy: boolean }) {
+/** Requests that every planner understands. */
+const SUGGESTIONS = [
+  "Generate the changed segments",
+  "Add a subtle radio effect to segment 1",
+  "Export as MP3",
+];
+
+interface AskProps {
+  project: Project;
+  busy: boolean;
+  /** Whether to offer examples. */
+  suggest: boolean;
+}
+
+function AskForm({ project, busy, suggest }: AskProps) {
   const ask = useAskAgent(project.id);
   const [instruction, setInstruction] = useState("");
   const [focus, setFocus] = useState("");
@@ -110,10 +132,20 @@ function AskForm({ project, busy }: { project: Project; busy: boolean }) {
           </select>
         </label>
       )}
-      <button type="submit" disabled={busy || ask.isPending || instruction.trim() === ""}>
+      <button type="submit" className="primary" disabled={busy || ask.isPending || instruction.trim() === ""}>
         Plan the change
       </button>
       <ErrorNote error={ask.error ?? models.error} />
+      {suggest && segments.length > 0 && (
+        <div className="suggestions">
+          <span className="muted">You always see the plan before anything changes. For example:</span>
+          {SUGGESTIONS.map((suggestion) => (
+            <button key={suggestion} type="button" onClick={() => setInstruction(suggestion)}>
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
     </form>
   );
 }

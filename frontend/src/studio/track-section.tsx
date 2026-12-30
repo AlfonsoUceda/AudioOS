@@ -1,8 +1,10 @@
+import { Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useCreateSegment, useDiscardTrack, useMoveTrack, useUpdateTrack } from "../api/queries.ts";
 import type { Speaker, Track } from "../api/types.ts";
-import { ErrorNote, MoveButtons } from "../components.tsx";
+import { ErrorNote, IconButton, MoveButtons } from "../components.tsx";
 import { describeEffects, EffectsEditor } from "./effects-editor.tsx";
+import type { Clip } from "./layout.ts";
 import { useCanEdit } from "./permissions.ts";
 import { type Destination, SegmentRow } from "./segment-row.tsx";
 import { SpeakerSelect } from "./speaker-select.tsx";
@@ -12,9 +14,11 @@ interface Props {
   tracks: Track[];
   index: number;
   speakers: Speaker[];
+  /** Where the segments with audio are on the timeline. */
+  clips: Clip[];
 }
 
-export function TrackSection({ projectId, tracks, index, speakers }: Props) {
+export function TrackSection({ projectId, tracks, index, speakers, clips }: Props) {
   const track = tracks[index] as Track;
   const above = tracks[index - 1];
   const below = tracks[index + 1];
@@ -39,25 +43,30 @@ export function TrackSection({ projectId, tracks, index, speakers }: Props) {
         </>
       ) : (
         <>
-          <h2 className="track-head">{track.name}</h2>
+          <div className="track-head">
+            <h2>{track.name}</h2>
+          </div>
           {track.effects.length > 0 && (
             <p className="muted">{describeEffects(track.effects, "Track effects")}</p>
           )}
         </>
       )}
-      <ol>
-        {track.segments.map((segment, at) => (
-          <SegmentRow
-            key={segment.id}
-            projectId={projectId}
-            segment={segment}
-            speakers={speakers}
-            up={up(at)}
-            down={down(at)}
-          />
-        ))}
-      </ol>
-      {canEdit && <NewSegment projectId={projectId} track={track} speakers={speakers} />}
+      <div className="lines">
+        <ol>
+          {track.segments.map((segment, at) => (
+            <SegmentRow
+              key={segment.id}
+              projectId={projectId}
+              segment={segment}
+              speakers={speakers}
+              up={up(at)}
+              down={down(at)}
+              clip={clips.find((clip) => clip.segment.id === segment.id)}
+            />
+          ))}
+        </ol>
+        {canEdit && <NewSegment projectId={projectId} track={track} speakers={speakers} />}
+      </div>
     </section>
   );
 }
@@ -102,9 +111,9 @@ function TrackHeader({ projectId, track, index, count }: HeaderProps) {
         disabled={move.isPending}
         onMove={move.mutate}
       />
-      <button type="button" className="quiet" disabled={discard.isPending} onClick={() => discard.mutate()}>
-        Remove track
-      </button>
+      <IconButton label="Remove track" disabled={discard.isPending} onClick={() => discard.mutate()}>
+        <Trash2 size={16} />
+      </IconButton>
       <ErrorNote error={update.error ?? move.error ?? discard.error} />
     </div>
   );
@@ -130,7 +139,7 @@ function NewSegment({ projectId, track, speakers }: NewSegmentProps) {
   };
 
   return (
-    <form className="new-segment" onSubmit={submit}>
+    <form className="new-segment track-foot" onSubmit={submit}>
       <SpeakerSelect speakers={speakers} value={speakerId} onChange={setChosen} />
       <textarea
         aria-label="New segment text"
@@ -140,6 +149,10 @@ function NewSegment({ projectId, track, speakers }: NewSegmentProps) {
         maxLength={10_000}
         required
         onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey))
+            event.currentTarget.form?.requestSubmit();
+        }}
       />
       <button type="submit" disabled={create.isPending || text.trim() === ""}>
         Add segment

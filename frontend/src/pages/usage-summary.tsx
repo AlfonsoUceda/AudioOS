@@ -45,30 +45,32 @@ export function UsageSummary({ rows }: { rows: UsageRow[] }) {
       <summary>
         This month: {countCalls(rows)}, {totalCost(rows)}
       </summary>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Project</th>
-            <th scope="col">Provider</th>
-            <th scope="col">Model</th>
-            <th scope="col">Calls</th>
-            <th scope="col">Characters</th>
-            <th scope="col">Cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={[row.project_id, row.provider, row.model, row.cost_currency].join()}>
-              <td>{row.project_name}</td>
-              <td>{row.provider}</td>
-              <td>{row.model}</td>
-              <td>{row.calls}</td>
-              <td>{row.characters?.toLocaleString("en-US")}</td>
-              <td>{cost(row)}</td>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Project</th>
+              <th scope="col">Provider</th>
+              <th scope="col">Model</th>
+              <th scope="col">Calls</th>
+              <th scope="col">Characters</th>
+              <th scope="col">Cost</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={[row.project_id, row.provider, row.model, row.cost_currency].join()}>
+                <td>{row.project_name}</td>
+                <td>{row.provider}</td>
+                <td>{row.model}</td>
+                <td>{row.calls}</td>
+                <td>{row.characters?.toLocaleString("en-US")}</td>
+                <td>{cost(row)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </details>
   );
 }

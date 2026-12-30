@@ -40,7 +40,6 @@ export function WorkflowPanel({ project }: { project: Project }) {
   const [latest, ...earlier] = runs.data ?? [];
   const canEdit = useCanEdit();
   useProjectReload(project.id, latest);
-  if (!canEdit && !latest) return null;
 
   const active = latest?.status === "running" || latest?.status === "awaiting_approval";
   const list = workflows.data ?? [];
@@ -49,12 +48,12 @@ export function WorkflowPanel({ project }: { project: Project }) {
 
   return (
     <section aria-label="Workflows">
-      <div className="workspace-head">
+      <div className="tool-head">
         <h2>Workflows</h2>
         {canEdit && <Link to={manage}>Manage</Link>}
       </div>
       <ErrorNote error={workflows.error ?? runs.error} />
-      {workflows.data?.length === 0 && (
+      {workflows.data?.length === 0 && canEdit && (
         <p className="muted">Create a workflow to repeat the same production steps on any project.</p>
       )}
       {workflow && canEdit && (
@@ -78,6 +77,7 @@ export function WorkflowPanel({ project }: { project: Project }) {
           </button>
         </div>
       )}
+      {!canEdit && runs.data && !latest && <p className="muted">No workflow has run on this project.</p>}
       <ErrorNote error={act.error} />
       {latest && <LatestRun run={latest} act={act} />}
       {earlier.length > 0 && (
