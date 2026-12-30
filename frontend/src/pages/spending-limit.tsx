@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useSetSpendingLimit } from "../api/queries.ts";
 import type { Spending } from "../api/types.ts";
 import { ErrorNote } from "../components.tsx";
-import { money } from "./usage-summary.tsx";
+import { money } from "../money.ts";
 
 interface SpendingLimitProps {
   workspaceId: string;

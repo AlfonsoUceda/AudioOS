@@ -13,7 +13,7 @@ class AgentsTest < ActiveSupport::TestCase
     assert_equal "awaiting_approval", session.status
     assert_equal [ "Change the text of segment 1", "Generate audio for segment 1" ], session.steps.pluck("summary")
     assert_equal({ "from" => "Open on Sunday", "to" => "Open on Monday" }, text_change(session))
-    assert_equal({ "generations" => 1, "characters" => 14 }, session.estimate)
+    assert_equal({ "generations" => 1, "characters" => 14, "cost_micros" => 0 }, session.estimate)
     assert_equal "Open on Sunday", @segment.reload.text
     assert_equal head, @project.reload.head_revision_number
     assert_no_enqueued_jobs(only: Generations::ExecuteJob)

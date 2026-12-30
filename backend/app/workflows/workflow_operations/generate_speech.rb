@@ -23,9 +23,11 @@ module WorkflowOperations
       end
 
       requests = wanted.map { |segment| request(step, segment, approval) }
-      Usage::Limit.check!(workspace_id: step.workflow_run.workspace_id,
-                          costs: requests.map { Generations::Request.check(**_1) })
-      return ask(wanted) if wanted.any? && approval.nil?
+      costs = requests.map { Generations::Request.check(**_1) }
+      Usage::Limit.check!(workspace_id: step.workflow_run.workspace_id, costs:)
+      cost_micros = Usage::Price.total(costs)
+      # A price can rise between the question and the answer, for example with another provider.
+      return ask(wanted, cost_micros) if wanted.any? && (approval.nil? || Usage::Price.risen?(approval.estimate, cost_micros))
 
       ids = waiting_for.map(&:id) + requests.map { Generations::Request.call(**_1).generation.id }
       ids.empty? ? Outcome.done(generation_ids: ids) : Outcome.waiting(generation_ids: ids)
@@ -62,10 +64,10 @@ module WorkflowOperations
         correlation_id: run.correlation_id }
     end
 
-    def ask(segments)
+    def ask(segments, cost_micros)
       characters = segments.sum { _1.text.length }
       Outcome.needs_approval(
-        kind: "cost", scope: scope(segments), estimate: { generations: segments.size, characters: },
+        kind: "cost", scope: scope(segments), estimate: { generations: segments.size, characters:, cost_micros: },
         message: "Generate audio for #{segments.size} #{'segment'.pluralize(segments.size)} (#{characters} characters)."
       )
     end

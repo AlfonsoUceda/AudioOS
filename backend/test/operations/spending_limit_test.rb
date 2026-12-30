@@ -111,7 +111,53 @@ class SpendingLimitTest < ActiveSupport::TestCase
     assert_equal [ 200, 0 ], during.values_at(:spent_micros, :reserved_micros)
   end
 
+  test "a plan shows its price, and is not applied at a higher one" do
+    only_other_provider
+    ScriptedPlanner.install { [ [ "generate_speech", { segment_id: @segment.id } ] ] }
+    session = ask
+    assert_equal COST, session.estimate["cost_micros"]
+
+    raise_price
+    assert_refused("price_increased") { Agents::Approve.call(session:, approver: @user) }
+    assert_equal [ "awaiting_approval", 0 ], [ session.reload.status, Generation.count ]
+
+    only_other_provider
+    Agents::Approve.call(session:, approver: @user)
+    assert_equal COST, session.reload.estimate["cost_micros"]
+  end
+
+  test "a workflow shows its price, and asks again when it rises" do
+    only_other_provider
+    run = start_workflow([ { "operation" => "generate_speech" } ])
+    work_through
+    first = run.approvals.sole
+    assert_equal COST, first.estimate["cost_micros"]
+
+    raise_price
+    Workflows::Decide.approve(approval: first, user: @user)
+    second = run.approvals.where(status: "pending").sole
+    assert_equal [ "awaiting_approval", COST * 2, 0 ], [ run.reload.status, second.estimate["cost_micros"], Generation.count ]
+
+    Workflows::Decide.approve(approval: second, user: @user)
+    work_through
+    assert_equal "succeeded", run.reload.status
+  end
+
+  test "a plan with an unknown price says so" do
+    unpriced = OtherProvider.new
+    def unpriced.max_cost_micros(**) = nil
+    AudioProviders.registry = AudioProviders::Registry.new("other" => unpriced)
+    ScriptedPlanner.install { [ [ "generate_speech", { segment_id: @segment.id } ] ] }
+    assert_equal({ "generations" => 1, "characters" => 21, "cost_micros" => nil }, ask.estimate)
+  end
+
   private
+
+  def raise_price
+    dearer = OtherProvider.new
+    def dearer.max_cost_micros(text:, **) = text.length * 60
+    AudioProviders.registry = AudioProviders::Registry.new("other" => dearer)
+  end
 
   class PaidPlanner < AgentPlanners::Base
     attr_reader :calls
