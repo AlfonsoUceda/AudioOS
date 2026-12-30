@@ -24,7 +24,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 ## Known issues and limits
 
 - The mock provider produces tones, not speech. No real provider has been integrated or tested.
-- The agent understands a fixed set of English sentences, not free language. No language model has been connected. It cannot apply effects or export yet.
+- The agent understands a fixed set of English sentences, not free language. No language model has been connected. It cannot export yet.
 - There is no sign-up or invitation flow. Users and tokens are created from the command line, and members only from the console.
 - Segments can only be added at the end of a track. Reordering, and editing or removing tracks, are missing.
 - The studio has no timeline, effects controls or export button yet. History shows the latest 100 revisions, and lists show 100 items.

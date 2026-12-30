@@ -4,14 +4,18 @@ class RulesPlannerTest < ActiveSupport::TestCase
   CONTEXT = {
     project: { name: "Spot", revision: 7 },
     tracks: [ { id: "voice", name: "Voice", segments: [
-      { id: "s1", number: 1, text: "Open on Sunday.", speaker_id: "ana", audio_status: "current", generating: false },
-      { id: "s2", number: 2, text: "Bring a coat.", speaker_id: "tom", audio_status: "stale", generating: false },
-      { id: "s3", number: 3, text: "Free on Sunday.", speaker_id: nil, audio_status: "missing", generating: false },
-      { id: "s4", number: 4, text: "Bye.", speaker_id: "tom", audio_status: "stale", generating: true }
-    ] } ],
+      { id: "s1", number: 1, text: "Open on Sunday.", speaker_id: "ana", audio_status: "current", generating: false, effects: [] },
+      { id: "s2", number: 2, text: "Bring a coat.", speaker_id: "tom", audio_status: "stale", generating: false,
+        effects: [ { "type" => "gain", "params" => { "db" => 19.0 } } ] },
+      { id: "s3", number: 3, text: "Free on Sunday.", speaker_id: nil, audio_status: "missing", generating: false, effects: [] },
+      { id: "s4", number: 4, text: "Bye.", speaker_id: "tom", audio_status: "stale", generating: true, effects: [] }
+    ] }, { id: "music", name: "Music", segments: [] } ],
     speakers: [ { id: "ana", name: "Ana", voices: [] }, { id: "tom", name: "Tomás", voices: [] },
                 { id: "anam", name: "Ana María", voices: [] } ],
     voices: [ { provider: "mock", id: "mock-bass", name: "Bass" } ],
+    effects: AudioProcessing::Effects::ALL.values.map { |effect|
+      { type: effect.type, params: effect.parameters.transform_values { { min: _1.range.min, max: _1.range.max } } }
+    },
     focus_segment_id: nil
   }.freeze
 
@@ -34,7 +38,7 @@ class RulesPlannerTest < ActiveSupport::TestCase
       [ [ "change_speaker_voice", { speaker_id: "ana", provider: "mock", voice_id: "mock-bass" } ] ],
     "Change Ana's voice to mock-bass" =>
       [ [ "change_speaker_voice", { speaker_id: "ana", provider: "mock", voice_id: "mock-bass" } ] ],
-    'Add "See you there." as Ana' =>
+    'Add "See you there." as Ana to the track Voice' =>
       [ [ "add_segment", { track_id: "voice", text: "See you there.", speaker_id: "ana" } ] ],
     "Remove segment 4" => [ [ "remove_segment", { segment_id: "s4" } ] ],
     "Regenerate only the segments whose text changed." => [ [ "generate_speech", { segment_id: "s2" } ] ],
@@ -46,6 +50,23 @@ class RulesPlannerTest < ActiveSupport::TestCase
       [ [ "generate_speech", { segment_id: "s1" } ], [ "remove_segment", { segment_id: "s1" } ] ],
     "Compare versions 3 and 5" => [ [ "compare_revisions", { from: 3, to: 5 } ] ],
     "Compare with revision 3" => [ [ "compare_revisions", { from: 3, to: 7 } ] ],
+    "Move segment 3 before segment 1" => [ [ "move_segment", { segment_id: "s3", position: 1 } ] ],
+    "Move segment 1 after segment 3" => [ [ "move_segment", { segment_id: "s1", position: 3 } ] ],
+    "Move segment 1 to the end, then move segment 2 after segment 1" =>
+      [ [ "move_segment", { segment_id: "s1", position: 4 } ], [ "move_segment", { segment_id: "s2", position: 4 } ] ],
+    "Move segment 2 to the track Music" => [ [ "move_segment", { segment_id: "s2", position: 1, track_id: "music" } ] ],
+    'Rename the track Music to "Sound bed"' => [ [ "rename_track", { track_id: "music", name: "Sound bed" } ] ],
+    "Delete the track Music" => [ [ "remove_track", { track_id: "music" } ] ],
+    "Add a subtle radio effect to segment 1" =>
+      [ [ "apply_effect", { segment_id: "s1", effect: "radio", params: { "amount" => 25 } } ] ],
+    "Apply noise reduction to segment 1" =>
+      [ [ "apply_effect", { segment_id: "s1", effect: "noise_reduction", params: {} } ] ],
+    "Make segments 1 and 2 louder" =>
+      [ [ "apply_effect", { segment_id: "s1", effect: "gain", params: { "db" => 3 } } ],
+        [ "apply_effect", { segment_id: "s2", effect: "gain", params: { "db" => 20 } } ] ],
+    "Make segment 1 a bit slower" =>
+      [ [ "apply_effect", { segment_id: "s1", effect: "speed", params: { "factor" => 0.9 } } ] ],
+    "Remove all effects from segment 2" => [ [ "remove_effect", { segment_id: "s2", effect: "gain" } ] ],
     "Go back to revision 3" => [ [ "restore_revision", { number: 3 } ] ]
   }.each do |instruction, steps|
     test("understands: #{instruction}") { assert_equal steps, plan(instruction).steps.map(&:values) }
@@ -59,7 +80,11 @@ class RulesPlannerTest < ActiveSupport::TestCase
     "Remove this segment" => "Say which segment",
     'Replace "Tuesday" with "Monday"' => "does not appear",
     "Compare revisions 3 and 50" => "no revision 50",
-    'Add "Hi" and generate it' => "Apply the new segment first",
+    'Add "Hi"' => "which track",
+    "Remove the radio effect from segment 2" => "no such effect",
+    "Add a strong gain effect to segment 1" => "Only the radio effect",
+    "Move segment 1 to position 9" => "has 4 segments",
+    'Add "Hi" to the track Voice and generate it' => "Apply the new segment first",
     'Go back to revision 3 and change segment 1 to "Hi"' => "on their own",
     "..." => "For example"
   }.each do |instruction, message|

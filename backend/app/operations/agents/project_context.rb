@@ -10,7 +10,7 @@ module Agents
         project: { name: project.name, revision: project.head_revision_number },
         tracks: tracks.map { |track|
           { id: track.id, name: track.name, segments: track.segments.map { |segment|
-            { id: segment.id, number: number += 1, text: segment.text, speaker_id: segment.speaker_id,
+            { id: segment.id, number: number += 1, text: segment.text, speaker_id: segment.speaker_id, effects: segment.effects,
               audio_status: segment.audio_status, generating: latest[segment.id]&.running? || false }
           } }
         },
@@ -19,6 +19,11 @@ module Agents
         },
         voices: AudioProviders.registry.each.flat_map { |provider, adapter|
           adapter.voices.map { |voice| { provider:, id: voice.id, name: voice.name } }
+        },
+        effects: AudioProcessing::Effects::ALL.values.map { |effect|
+          { type: effect.type, params: effect.parameters.transform_values { |rule|
+            { default: rule.default, min: rule.range.min, max: rule.range.max, unit: rule.unit }
+          } }
         },
         focus_segment_id:
       }

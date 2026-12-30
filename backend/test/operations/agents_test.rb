@@ -90,6 +90,20 @@ class AgentsTest < ActiveSupport::TestCase
     assert_equal "Radio spot", @project.revisions.find_by!(number: session.result_revision_number).snapshot["project"]["name"]
   end
 
+  test "effects and order change without generating again" do
+    generate
+    second = Segments::Create.call(track: @track, author: @user, text: "Second", speaker_id: @speaker.id)
+    session = ask("Add a subtle radio effect to segment 1, make it louder and move segment 2 before segment 1")
+
+    assert_equal "Set the effect radio on segment 1 to amount 25", session.steps.first["summary"]
+    assert_empty @segment.reload.effects
+    assert_equal 0, ProcessedTake.count
+    assert_no_difference(-> { Generation.count }) { approve(session) }
+    assert_equal %w[radio gain], @segment.reload.effects.pluck("type")
+    assert_equal [ second, @segment ], @track.segments.reload.to_a
+    assert_equal 1, @project.revisions.where(operation: "agent.applied").count
+  end
+
   test "changing a voice warns about its reach" do
     session = ask("Use the bass voice for Narrator")
 
@@ -113,6 +127,8 @@ class AgentsTest < ActiveSupport::TestCase
       [ "add_segment", { track_id: @track.id, text: "x" } ], [ "remove_segment", { segment_id: "nonsense" } ],
       [ "remove_segment", {} ], [ "remove_segment", { segment_id: own.id, force: true } ],
       [ "update_segment_text", { segment_id: own.id, text: 5 } ], [ "update_segment_text", { segment_id: own.id, text: "" } ],
+      [ "move_segment", foreign.merge(position: 1) ], [ "apply_effect", foreign.merge(effect: "radio") ],
+      [ "remove_track", { track_id: @track.id } ], [ "move_segment", { segment_id: own.id, position: 1, track_id: @track.id } ],
       [ "drop_database", {} ] ].each do |step|
       ScriptedPlanner.install { [ step ] }
       session = ask("Anything")

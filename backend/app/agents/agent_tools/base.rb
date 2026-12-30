@@ -2,7 +2,7 @@ module AgentTools
   # Interface for tools. Arguments come from a planner, possibly a language model, so they are
   # untrusted: they are checked here, and records are only looked up through the Run's project.
   class Base
-    TYPES = { "string" => String, "integer" => Integer, "number" => Numeric }.freeze
+    TYPES = { "string" => String, "integer" => Integer, "number" => Numeric, "object" => Hash }.freeze
 
     def name = self.class.name.demodulize.underscore
     def description = raise(NotImplementedError)
