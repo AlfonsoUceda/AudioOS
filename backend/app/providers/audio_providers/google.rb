@@ -21,12 +21,14 @@ module AudioProviders
       pt-BR ro-RO ru-RU sk-SK sl-SI sr-RS sv-SE sw-KE ta-IN te-IN th-TH tr-TR uk-UA ur-IN vi-VN
     ].freeze
 
-    # Every voice speaks every language.
+    # Every voice speaks every language, except those in FEWER_VOICES. Checked against the service's
+    # own list of voices on 2026-12-30.
     VOICES = %w[
       Achernar Achird Algenib Algieba Alnilam Aoede Autonoe Callirrhoe Charon Despina Enceladus Erinome Fenrir Gacrux
       Iapetus Kore Laomedeia Leda Orus Puck Pulcherrima Rasalgethi Sadachbia Sadaltager Schedar Sulafat Umbriel
       Vindemiatrix Zephyr Zubenelgenubi
     ].freeze
+    FEWER_VOICES = { "ru-RU" => %w[Aoede Charon Fenrir Kore Leda Orus Puck Zephyr] }.freeze
 
     # languages limits the catalogue to what a studio needs: all of them make over 1,500 voices.
     def initialize(api_key: ENV.fetch("GOOGLE_TTS_API_KEY"),
@@ -48,7 +50,7 @@ module AudioProviders
 
     def voices
       @voices ||= @languages.flat_map do |language|
-        VOICES.map { |name| Voice.new(id: "#{language}-Chirp3-HD-#{name}", name:, language:) }
+        FEWER_VOICES.fetch(language, VOICES).map { |name| Voice.new(id: "#{language}-Chirp3-HD-#{name}", name:, language:) }
       end
     end
 

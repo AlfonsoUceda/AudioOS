@@ -4,12 +4,10 @@
 
 - [ ] Run workflows, with approval steps and retries (in progress)
 - [ ] Workflows in the studio
-- [ ] Generate real speech with the Google adapter, once there is a key
 - [ ] Remove unused processed audio and old exports
 
 ## Needs a decision from the product owner
 
-- [ ] API key and budget for Google Cloud Text-to-Speech
 - [ ] Language model for the agent, its budget and API key
 
 ## Later
@@ -26,7 +24,7 @@
 ## Done
 
 - [x] Workflow definitions with conditions and failure rules, in the API
-- [x] Google Chirp 3 HD adapter, tested offline
+- [x] Google Chirp 3 HD adapter, tried with real speech
 - [x] Usage records and cost reports, in the API and studio
 - [x] Automatic choice of a compatible provider
 - [x] Assistant panel in the studio
