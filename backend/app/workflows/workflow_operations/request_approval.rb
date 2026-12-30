@@ -12,5 +12,14 @@ module WorkflowOperations
 
       { "message" => message }
     end
+
+    def start(step, approval: nil)
+      return Outcome.done(approval_id: approval.id) if approval
+
+      Outcome.needs_approval(kind: "review", message: step.params["message"])
+    end
+
+    # The person reviewed one revision. Anything newer, new audio included, was not reviewed.
+    def covered?(step, approval) = step.workflow_run.project.head_revision_number == approval.revision_number
   end
 end

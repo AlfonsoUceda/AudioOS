@@ -5,6 +5,7 @@ import { ApiError } from "./api/client.ts";
 import { HomePage } from "./pages/home.tsx";
 import { ProjectPage } from "./pages/project.tsx";
 import { SignInPage } from "./pages/sign-in.tsx";
+import { WorkflowsPage } from "./pages/workflows.tsx";
 import { useSession } from "./session.ts";
 
 const createQueryClient = () =>
@@ -33,6 +34,7 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/projects/:id" element={<ProjectPage />} />
+            <Route path="/workspaces/:id/workflows" element={<WorkflowsPage />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </BrowserRouter>

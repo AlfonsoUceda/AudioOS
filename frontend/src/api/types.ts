@@ -148,3 +148,75 @@ export interface AgentSession {
   result_revision_number: number | null;
   error: { code: string; message: string } | null;
 }
+
+export type WorkflowFact = "segments" | "segments_to_generate" | "characters_to_generate";
+
+interface StepOptions {
+  condition: { fact: WorkflowFact; is: "more_than" | "at_most"; value: number } | null;
+  on_failure: "stop" | "continue";
+  retries: number;
+}
+
+export interface Selection {
+  track?: string;
+  speaker_id?: string;
+}
+
+export type WorkflowOperation =
+  | { operation: "apply_effects"; params: { effects: Effect[]; only: Selection } }
+  | {
+      operation: "generate_speech";
+      params: {
+        provider: string | null;
+        model: string | null;
+        options: Record<string, number>;
+        only: Selection;
+      };
+    }
+  | { operation: "request_approval"; params: { message: string } }
+  | { operation: "export"; params: Render["settings"] };
+
+export type WorkflowStep = WorkflowOperation & StepOptions;
+
+export interface Workflow {
+  id: string;
+  name: string;
+  description: string | null;
+  steps: WorkflowStep[];
+  version: number;
+}
+
+export interface Approval {
+  id: string;
+  project_id: string;
+  workflow_run_id: string;
+  kind: "review" | "cost";
+  message: string;
+  revision_number: number;
+  created_at: string;
+}
+
+export type WorkflowStepRun = WorkflowStep & {
+  position: number;
+  status:
+    | "pending"
+    | "running"
+    | "awaiting_approval"
+    | "succeeded"
+    | "skipped"
+    | "failed"
+    | "rejected"
+    | "cancelled";
+  output: { asset_id?: string };
+  error: { code: string; message: string } | null;
+};
+
+export interface WorkflowRun {
+  id: string;
+  workflow_name: string;
+  status: "running" | "awaiting_approval" | "succeeded" | "failed" | "rejected" | "cancelled";
+  failed_steps: number;
+  approval: Approval | null;
+  steps: WorkflowStepRun[];
+  created_at: string;
+}

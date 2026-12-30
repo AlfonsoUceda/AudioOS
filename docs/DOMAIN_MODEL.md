@@ -7,6 +7,7 @@ Workspace -+- Membership - User - ApiToken
            +- Workflow
            +- Project -+- ProjectRevision (immutable snapshots) - Render - Asset
                        +- AgentSession
+                       +- WorkflowRun - WorkflowStepRun - Approval
                        +- Track - Segment - Generation - Asset - ProcessedTake - Asset
                                                      +- UsageRecord
 ```
@@ -28,6 +29,8 @@ Workspace -+- Membership - User - ApiToken
 | Render | A revision exported as one file, with its settings. One per revision and settings |
 | AgentSession | One instruction to the agent: its plan, preview, decision and outcome |
 | Workflow | A reusable list of operations, checked and versioned. Independent of any project's content |
+| WorkflowRun | One execution of a workflow on a project, with a copy of its steps and their progress |
+| Approval | A question to a person that a run waits for, what exactly it covers, and the answer |
 | Asset | A stored file with measured metadata, checksum, provenance and licensing. Never changed |
 
 ## Rules
@@ -38,7 +41,4 @@ Workspace -+- Membership - User - ApiToken
 - Effects do not affect `audio_status`: they apply to whatever take is in use, and a new take gets them too.
 - Tracks and segments are discarded, never deleted, so any revision can be restored.
 - A generation has an asset exactly when it `succeeded`. The database enforces this.
-
-## Not built yet
-
-WorkflowRun and Approval. Workflows can be defined but not run.
+- A workflow describes operations, and a project describes content. Neither contains the other.

@@ -26,6 +26,23 @@ module DomainFactory
 
   def export_step(**params) = { "operation" => "export", "params" => params.deep_stringify_keys }
 
+  def approval_step(message = "Listen") = { "operation" => "request_approval", "params" => { "message" => message } }
+
+  def start_workflow(steps, project: @project)
+    Workflows::Start.call(workflow: create_workflow(steps), project:, requester: @user)
+  end
+
+  # Runs background jobs, and the jobs they schedule for later, until none are left.
+  def work_through
+    50.times do
+      return if enqueued_jobs.empty?
+
+      perform_enqueued_jobs(at: Time.current)
+      travel 1.minute
+    end
+    flunk "The jobs never ended."
+  end
+
   def request_generation(segment = @segment, **options)
     Generations::Request.call(segment: segment.reload, requester: @user, **options).generation
   end

@@ -22,11 +22,12 @@ _Updated 2026-12-30_
 - Effects in the studio: add, adjust, reorder and remove them, and compare with the original. Export panel with format, gap, loudness and download.
 - Agent editing, in the studio and the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it. The assistant can also compare two revisions.
 - One container image for the API, the worker and the studio, started and tried on every pull request.
+- Workflows: reusable steps to apply effects, generate speech, ask for a review and export, with conditions, failure rules, retries and approval of costs. In the studio, a workspace has a page to build workflows and see what waits for approval, and a project has a panel to run them.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
 ## In progress
 
-- Phase 5, workflow engine: workflows can be defined through the API, but not run yet.
+Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 
 ## Known issues and limits
 
@@ -50,6 +51,7 @@ _Updated 2026-12-30_
 - [ADR-005 Studio](decisions/ADR-005-studio.md)
 - [ADR-006 Effects and rendering](decisions/ADR-006-effects-and-rendering.md)
 - [ADR-007 Agent editing](decisions/ADR-007-agent-editing.md)
+- [ADR-008 Workflows](decisions/ADR-008-workflows.md)
 - [ADR-009 Hosting](decisions/ADR-009-hosting.md)
 
 ## Next priorities

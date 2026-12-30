@@ -2,8 +2,6 @@
 
 ## Next
 
-- [ ] Run workflows, with approval steps and retries (in progress)
-- [ ] Workflows in the studio
 - [ ] Remove unused processed audio and old exports
 
 ## Needs a decision from the product owner
@@ -13,6 +11,7 @@
 
 ## Later
 
+- [ ] Start workflows on a schedule or an event, if agencies ask for it
 - [ ] Include the agent's language model in usage records
 - [ ] Real sign-up, invitations and member management
 - [ ] Effects on a whole track
@@ -24,6 +23,8 @@
 ## Done
 
 - [x] Container image, production settings, deployment guide and cost estimate
+- [x] Workflows in the studio: editor, runs and approvals
+- [x] Workflow runs with approvals, conditions, retries and recovery, in the API
 - [x] Read-only studio for viewers
 - [x] Workflow definitions with conditions and failure rules, in the API
 - [x] Google Chirp 3 HD adapter, tried with real speech
