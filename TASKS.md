@@ -23,6 +23,7 @@
 
 ## Done
 
+- [x] Assistant panel in the studio
 - [x] Effects and export in the studio
 - [x] Agent tools for order, tracks and effects
 - [x] Agent editing API: planner interface, domain tools, preview, approval, history

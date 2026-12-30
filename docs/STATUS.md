@@ -16,7 +16,7 @@ _Updated 2026-12-30_
 - Studio: sign in with a token, manage projects and speakers, edit segments, generate one or all changed segments, see waveforms, choose an earlier take, preview and restore revisions, and change a speaker's voice.
 - Arranging: move segments within and between tracks, and move, rename and remove tracks. A timeline shows all tracks and plays the project from any point.
 - Effects in the studio: add, adjust, reorder and remove them, and compare with the original. Export panel with format, gap, loudness and download.
-- Agent editing through the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it.
+- Agent editing, in the studio and the API: an instruction becomes a plan with a preview, and nothing changes until a person approves it. The assistant can also compare two revisions.
 - `script/demo` runs the whole flow against a live server with the real job queue.
 
 ## In progress

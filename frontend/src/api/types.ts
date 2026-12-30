@@ -97,7 +97,7 @@ export interface Project extends ProjectSummary {
 export interface Revision {
   number: number;
   operation: string;
-  details: { restored_from?: number };
+  details: { restored_from?: number; agent_session_id?: string };
   created_at: string;
 }
 
@@ -110,7 +110,21 @@ interface Changes<T> {
 }
 
 export interface Comparison {
+  from: number;
+  to: number;
   project: Fields;
   tracks: Changes<{ name: string }>;
   segments: Changes<{ text: string }>;
+}
+
+export interface AgentSession {
+  id: string;
+  instruction: string;
+  status: "planning" | "answered" | "awaiting_approval" | "applied" | "rejected" | "outdated" | "failed";
+  reply: string | null;
+  steps: { tool: string; summary: string; warning: string | null }[];
+  estimate: { generations?: number; characters?: number };
+  changes: Comparison | null;
+  result_revision_number: number | null;
+  error: { code: string; message: string } | null;
 }
