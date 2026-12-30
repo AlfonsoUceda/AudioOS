@@ -655,6 +655,17 @@ button.ruler {
   font-variant-numeric: tabular-nums;
 }
 
+.spending-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0;
+}
+.spending-limit p {
+  margin: 0;
+}
+
 .workspace-head,
 .workflow-list li {
   display: flex;

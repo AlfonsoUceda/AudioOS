@@ -4,6 +4,7 @@ module AgentPlanners
   # part of an instruction is unclear it plans nothing and says so.
   class Rules < Base
     def version = "1"
+    def max_cost_micros(**) = 0
     def plan(instruction:, context:, tools:) = Interpreter.new(context).plan(instruction)
   end
 end

@@ -10,13 +10,14 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 | --- | --- |
 | `GET /providers` | Available providers, models, options and voices |
 | `GET, POST /workspaces`, `GET /workspaces/:id` | Workspaces. The creator becomes owner |
+| `PATCH /workspaces/:id` | Set or remove the monthly [spending limit](#spending-limit). Owner only |
 | `GET /workspaces/:id/memberships`, `PATCH, DELETE /memberships/:id` | Who is in a workspace. Owner only |
 | `GET, POST /workspaces/:id/invitations`, `DELETE /invitations/:id` | Open invitations. Owner only. `POST` returns the `token`, once |
 | `POST /invitations/lookup`, `POST /invitations/accept` | See and use an invitation. The only endpoints that work without signing in |
 | `GET, POST /workspaces/:id/speakers`, `GET /speakers/:id` | Speakers |
 | `PUT /speakers/:id/voices/:provider` | Set a speaker's voice for a provider |
 | `GET, POST /workspaces/:id/projects` | Projects |
-| `GET /workspaces/:id/usage?from=2026-12-01&to=2026-12-31` | Speech usage and cost |
+| `GET /workspaces/:id/usage?from=2026-12-01&to=2026-12-31` | Usage and cost of speech and the assistant, and the spending limit |
 | `GET, PATCH /projects/:id` | A project. `GET` includes its tracks and segments |
 | `POST /projects/:id/tracks` | Add a track |
 | `PATCH, DELETE /tracks/:id` | Rename a track, or remove it with its segments. Reversible by restoring a revision |
@@ -49,6 +50,7 @@ Lists accept `page` and `per_page` (default 25, at most 100).
 
 ```json
 { "workspace": { "name": "North Studio" } }
+{ "workspace": { "monthly_limit_micros": 25000000 } }
 { "membership": { "role": "viewer" } }
 { "invitation": { "email": "vera@example.com", "role": "editor" } }
 { "speaker": { "name": "Ana", "description": null, "voices": [{ "provider": "mock", "voice_id": "mock-alto" }] } }
@@ -121,6 +123,14 @@ Each model in `GET /providers` lists its `operations`, `options` and limits: `ma
 `GET /workspaces/:id/usage` totals `calls`, `characters` and `cost_micros` in `rows`, one per project, provider, model and currency. Calls whose cost is unknown have their own row, with a null cost. `from` and `to` are inclusive dates in UTC, and default to the current month so far.
 
 A call counts when the provider returned audio, even if that audio could not be used. Failed calls are not counted, although a provider might charge for some of them.
+
+Requests to the assistant's language model are counted too, also when the answer could not be used. Their `characters` is null. The built-in `rules` planner is free and not counted.
+
+## Spending limit
+
+`monthly_limit_micros` is the most a workspace may spend per calendar month in UTC, in millionths of a US dollar. Null, the default, means no limit. Zero allows only free work. In `GET /workspaces/:id/usage`, `this_month` has `limit_micros`, `spent_micros` and `reserved_micros`, the most that work in progress can still cost.
+
+Paid work that could pass the limit is refused with `spending_limit_reached` before it starts. Plans and workflow steps are checked as a whole. Work whose cost is not known in advance is refused with `cost_unknown` while there is a limit. Lowering the limit also stops speech that is still queued: it fails with `spending_limit_reached`. For an assistant request, the refusal is the session's `error`.
 
 ## Agent sessions
 
@@ -203,5 +213,5 @@ An approval has a `kind`. `cost` comes before any speech is generated, with an `
 | 403 | `forbidden`, `invitation_for_someone_else` |
 | 404 | `not_found`, also for records in workspaces you cannot access; `invitation_invalid` |
 | 409 | `already_member`, `sign_in_required`, `idempotency_key_reused`, `plan_outdated`, `not_awaiting_approval`, `approval_outdated`, `workflow_active`, `workflow_finished`, `workflow_not_failed` |
-| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required` |
+| 422 | `validation_failed` (with `details`), `speaker_not_found`, `segment_not_found`, `speaker_missing`, `voice_mapping_missing`, `track_not_found`, `generation_not_succeeded`, `unknown_provider`, `unknown_model`, `unknown_voice`, `unsupported_operation`, `invalid_options`, `text_too_long`, `invalid_effects`, `invalid_settings`, `nothing_to_render`, `audio_missing`, `audio_outdated`, `project_too_long`, `invalid_workflow`, `workflow_not_found`, `invalid_role`, `owner_required`, `spending_limit_reached`, `cost_unknown` |
 | 429 | `rate_limited` (per user and minute: 60 generation requests, 120 effect changes, 20 exports, 20 agent requests, 20 workflow runs, 20 new invitations; per address and minute: 20 invitation lookups and uses) |

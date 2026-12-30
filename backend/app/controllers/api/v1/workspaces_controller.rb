@@ -15,6 +15,15 @@ module Api
         workspace = Workspaces::Create.call(owner: current_user, name: params.expect(workspace: [ :name ])[:name])
         render_data(Presenter.workspace(workspace, membership: membership_in(workspace.id)), status: :created)
       end
+
+      # Null removes the limit, so leaving it out is refused instead of being read as null.
+      def update
+        workspace = find_workspace(params[:id])
+        authorize_manage!(workspace.id)
+        micros = params.expect(workspace: [ :monthly_limit_micros ]).fetch(:monthly_limit_micros)
+        Workspaces::SetSpendingLimit.call(workspace:, micros:)
+        render_data(Presenter.workspace(workspace, membership: membership_in(workspace.id)))
+      end
     end
   end
 end

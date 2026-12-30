@@ -8,6 +8,10 @@ module AudioProviders
     # Returns a Speech.
     def generate_speech(text:, voice_id:, model:, options:) = raise(NotImplementedError)
 
+    # What generate_speech will charge for this text, in millionths of a US dollar, or nil when that is
+    # not known in advance. Never less than the real cost: spending limits depend on it.
+    def max_cost_micros(text:, model:) = nil
+
     def default_model = models.first.id
     def model?(id) = models.any? { _1.id == id }
     def voice?(id) = voices.any? { _1.id == id }

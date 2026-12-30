@@ -126,8 +126,12 @@ test("write a project, generate it, change one line and go back", async ({ page 
 
   // Every take made above is accounted for.
   await page.getByRole("link", { name: "Projects" }).click();
-  await page.getByText("Speech this month: 4 takes, $0.00").click();
+  await page.getByText("This month: 4 takes, $0.00").click();
   await expect(page.getByRole("row", { name: /Harbour radio spot mock mock-tts-1 4/ })).toBeVisible();
+  await page.getByRole("button", { name: "Set a monthly limit" }).click();
+  await page.getByLabel("Monthly limit in US dollars").fill("25.50");
+  await page.getByRole("button", { name: "Save limit" }).click();
+  await expect(page.getByText("$0.00 of $25.50 spent this month.")).toBeVisible();
   await page.screenshot({ path: "test-results/usage.png" });
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Harbour radio spot" })).toBeVisible();

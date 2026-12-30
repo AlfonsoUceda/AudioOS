@@ -78,7 +78,7 @@ module Api
       def authorize_manage!(workspace_id)
         return if membership_in(workspace_id).can_manage?
 
-        raise DomainError.new("forbidden", "Only the owner of this workspace can manage its people.", status: :forbidden)
+        raise DomainError.new("forbidden", "Only the owner of this workspace can do this.", status: :forbidden)
       end
 
       def can_edit?(workspace_id) = membership_in(workspace_id).can_edit?

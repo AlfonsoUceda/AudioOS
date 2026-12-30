@@ -4,6 +4,7 @@ class ScriptedPlanner < AgentPlanners::Base
 
   def initialize(&script) = @script = script
   def version = "test"
+  def max_cost_micros(**) = 0
 
   def plan(context:, **)
     @context = context

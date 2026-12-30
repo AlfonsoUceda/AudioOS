@@ -14,7 +14,7 @@ module Agents
       return unless session.planning?
 
       context = read_context
-      plan = AgentPlanners.current.plan(instruction: session.instruction, context:, tools: AgentTools.all)
+      plan = ask_planner(context)
       finish(base_revision_number: context[:project][:revision], reply: plan.reply, **outcome(plan, context))
     rescue AgentPlanners::Error, DomainError => error
       fail_with(error.code, error.message)
@@ -35,6 +35,21 @@ module Agents
     def read_context
       project = session.project
       project.with_lock { ProjectContext.of(project, focus_segment_id: session.focus_segment_id) }
+    end
+
+    def ask_planner(context)
+      planner = AgentPlanners.current
+      request = { instruction: session.instruction, context:, tools: AgentTools.all }
+      reserve(planner.max_cost_micros(**request))
+      planner.plan(**request) { |cost_micros| Usage::Record.plan(session:, planner:, cost_micros:) }
+    end
+
+    # Refuses to start what the workspace's spending limit does not leave room for.
+    def reserve(max_cost_micros)
+      AgentSession.transaction do
+        Usage::Limit.check!(workspace_id: session.project.workspace_id, costs: [ max_cost_micros ])
+        session.update!(max_cost_micros:)
+      end
     end
 
     def outcome(plan, context)

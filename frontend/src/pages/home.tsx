@@ -9,6 +9,7 @@ import {
 import type { Workspace } from "../api/types.ts";
 import { ErrorNote, NameForm } from "../components.tsx";
 import { useSession } from "../session.ts";
+import { SpendingLimit } from "./spending-limit.tsx";
 import { UsageSummary } from "./usage-summary.tsx";
 
 export function HomePage() {
@@ -74,6 +75,13 @@ function WorkspaceSection({ workspace }: { workspace: Workspace }) {
       </ul>
       <ErrorNote error={usage.error} />
       {usage.data && <UsageSummary rows={usage.data.rows} />}
+      {usage.data && (
+        <SpendingLimit
+          workspaceId={workspace.id}
+          spending={usage.data.this_month}
+          canManage={workspace.can_manage}
+        />
+      )}
       {workspace.can_edit && (
         <NameForm
           label="New project"

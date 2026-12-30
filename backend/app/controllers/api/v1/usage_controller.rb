@@ -6,7 +6,8 @@ module Api
         workspace = find_workspace(params[:workspace_id])
         to = date_param(:to) || Time.now.utc.to_date
         from = date_param(:from) || to.beginning_of_month
-        render_data({ from:, to:, rows: Usage::Report.call(workspace:, from:, to:).map(&:to_h) })
+        render_data({ from:, to:, rows: Usage::Report.call(workspace:, from:, to:).map(&:to_h),
+                      this_month: Usage::Limit.new(workspace.id).to_h })
       end
 
       private

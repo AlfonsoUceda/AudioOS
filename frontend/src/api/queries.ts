@@ -69,6 +69,15 @@ export const useUsage = (workspaceId: string) =>
     queryFn: () => api<Usage>("GET", `/workspaces/${workspaceId}/usage`),
   });
 
+export function useSetSpendingLimit(workspaceId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (monthly_limit_micros: number | null) =>
+      api<Workspace>("PATCH", `/workspaces/${workspaceId}`, { workspace: { monthly_limit_micros } }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["usage", workspaceId] }),
+  });
+}
+
 export const useProviders = () =>
   useQuery({
     queryKey: ["providers"],

@@ -29,6 +29,7 @@ module Agents
       @project = Project.find(session.project_id) # Not shared, because a preview leaves it changed.
       @generation_ids = []
       @estimate = { generations: 0, characters: 0 }
+      @costs = []
     end
 
     def call
@@ -37,6 +38,7 @@ module Agents
       described = results = nil
       Revisions::Commit.call(project:, author:, operation: "agent.applied", details: { agent_session_id: @session.id }) do
         described, results = @steps.map { perform(_1) }.transpose
+        Usage::Limit.check!(workspace_id: project.workspace_id, costs: @costs) # Only a preview has any.
       end
       Outcome.new(steps: described, changes: comparison(results) || compare(before), estimate: @estimate,
                   revision_number: (project.head_revision_number unless project.head_revision_number == before),
@@ -58,7 +60,7 @@ module Agents
 
       @estimate[:characters] += segment.text.length
       request = { segment:, requester: author, options:, correlation_id: @session.correlation_id }
-      return Generations::Request.check(**request) if @preview
+      return @costs << Generations::Request.check(**request) if @preview
 
       @generation_ids << Generations::Request.call(**request).generation.id
     end

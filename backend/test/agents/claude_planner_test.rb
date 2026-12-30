@@ -46,6 +46,34 @@ class ClaudePlannerTest < ActiveSupport::TestCase
     assert_raises(AgentPlanners::Error) { AgentPlanners::Claude.new(api_key: nil).plan(instruction: "x", context: {}, tools: []) }
   end
 
+  test "the price of every attempt is reported, also when the answer cannot be used" do
+    usage = { input_tokens: 1_000, cache_creation_input_tokens: 400, cache_read_input_tokens: 2_000, output_tokens: 100 }
+    FakeClaudeApi.open(model: "claude-opus-5-6", usage:, stop_reason: "max_tokens") do |api|
+      costs = []
+      assert_raises(AgentPlanners::Error) { plan_with(api) { costs << _1 } }
+      assert_equal [ 4_000 + 2_000 + 400 + 2_000 ], costs
+    end
+
+    declined = { type: "message", model: "claude-opus-5-6", input_tokens: 1_000, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
+    answered = declined.merge(type: "fallback_message", model: "claude-opus-4-8", output_tokens: 100)
+    { answered => 4_200 + 7_500, answered.merge(model: "claude-next") => nil }.each do |fallback, cost|
+      FakeClaudeApi.open(model: fallback[:model], usage: usage.merge(iterations: [ declined, fallback ])) do |api|
+        costs = []
+        plan_with(api) { costs << _1 }
+        assert_equal [ cost ], costs
+      end
+    end
+  end
+
+  test "the most a request can cost is known in advance, unless the model has no known price" do
+    request = { instruction: "Remove segment 1", context: CONTEXT, tools: AgentTools.all }
+    most = AgentPlanners::Claude.new(api_key: "test-key", model: "claude-opus-5-6").max_cost_micros(**request)
+
+    assert_operator most, :>, 16_000 * 20
+    assert_operator most, :<, 1_000_000
+    assert_nil AgentPlanners::Claude.new(api_key: "test-key", model: "claude-next").max_cost_micros(**request)
+  end
+
   test "a plan from the model waits for approval" do
     build_project
     FakeClaudeApi.open(content: [ call("remove_segment", segment_id: @segment.id) ], stop_reason: "tool_use") do |api|
@@ -56,6 +84,8 @@ class ClaudePlannerTest < ActiveSupport::TestCase
       assert_equal "awaiting_approval", session.reload.status, session.error_message
       assert_equal [ "claude", AgentPlanners::Claude::DEFAULT_MODEL ], [ session.planner, session.planner_version ]
       assert_nil @segment.reload.discarded_at
+      assert_equal [ @workspace.id, @project.id, session.id, "claude", AgentPlanners::Claude::DEFAULT_MODEL, nil, nil ],
+                   UsageRecord.sole.values_at(:workspace_id, :project_id, :agent_session_id, :provider, :model, :characters, :cost_micros)
     end
   end
 
@@ -63,5 +93,5 @@ class ClaudePlannerTest < ActiveSupport::TestCase
 
   def call(name, **input) = { type: "tool_use", id: "toolu_#{name}", name:, input: }
   def planner(api) = AgentPlanners::Claude.new(api_key: "test-key", model: AgentPlanners::Claude::DEFAULT_MODEL, base_url: api.url)
-  def plan_with(api) = planner(api).plan(instruction: "Remove segment 1", context: CONTEXT, tools: AgentTools.all)
+  def plan_with(api, &) = planner(api).plan(instruction: "Remove segment 1", context: CONTEXT, tools: AgentTools.all, &)
 end

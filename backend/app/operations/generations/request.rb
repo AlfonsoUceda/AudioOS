@@ -6,7 +6,8 @@ module Generations
 
     def self.call(...) = new(...).call
 
-    # Raises what `call` would raise for a request that cannot be accepted, and queues nothing.
+    # Raises what `call` would raise for a request that cannot be accepted, and queues nothing. Returns
+    # the most it can cost, or nil if unknown. The caller checks the total against the spending limit.
     def self.check(...) = new(...).check
 
     def initialize(segment:, requester:, provider: nil, model: nil, options: {}, idempotency_key: nil, correlation_id: nil)
@@ -29,7 +30,7 @@ module Generations
       replay(find_previous || raise)
     end
 
-    def check = route && nil
+    def check = route[:max_cost_micros]
 
     private
 
@@ -65,7 +66,7 @@ module Generations
       provider = AudioProviders.fetch(name)
       model = requested_model || provider.default_model
       options = provider.validate_speech_request!(text: segment.text, model:, voice_id:, options: self.options)
-      { provider: name, model:, speaker:, voice_id:, options: }
+      { provider: name, model:, speaker:, voice_id:, options:, max_cost_micros: provider.max_cost_micros(text: segment.text, model:) }
     end
 
     # If every provider refuses, the preferred one's reason is reported.
@@ -82,6 +83,7 @@ module Generations
     def create
       inputs = route
       generation = Generation.transaction do
+        Usage::Limit.check!(workspace_id: workspace.id, costs: [ inputs[:max_cost_micros] ])
         workspace.generations.create!(
           segment:, requested_by: requester, text: segment.text, idempotency_key:,
           request_fingerprint: fingerprint, correlation_id:, **inputs

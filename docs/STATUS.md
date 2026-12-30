@@ -11,7 +11,8 @@ _Updated 2026-12-30_
 - Asynchronous speech generation with idempotency, retries, failure states and stalled-job recovery.
 - Provider choice: one project can mix providers, and a request without a named provider goes to the first compatible one. Tested with two offline providers.
 - Real speech with Google Chirp 3 HD voices. On 2026-12-30 a project with a Spanish and a British voice was generated, partly regenerated and exported through the running application.
-- Usage and cost of every provider call, reported per project and model in the API and the studio.
+- Usage and cost of every speech call and every request to the assistant's language model, reported per project and model in the API and the studio.
+- An optional monthly spending limit per workspace, set by its owner. Speech, workflows and the assistant are refused before they could pass it.
 - Non-destructive effects per segment and, except fades, per track: gain, fade, speed, pitch, equalizer, compressor, noise reduction and radio. The original take is kept, and earlier results are reused.
 - Export of any revision to WAV, FLAC or MP3: tracks mixed, a gap between segments, optional loudness target.
 - Private audio assets with measured metadata, checksum and provenance, downloaded through expiring links.
@@ -28,7 +29,7 @@ _Updated 2026-12-30_
 
 ## In progress
 
-Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
+Nothing.
 
 ## Known issues and limits
 
@@ -36,6 +37,7 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - The agent understands a fixed set of English sentences, not free language, by default. A planner that uses Claude exists but is off, and has never been run against the real API.
 - People can join only through an invitation or the command line. AudioOS sends no email, so the owner passes the link on, and email addresses are not verified. A lost sign-in token can be replaced only from the command line.
 - The studio's project preview loads every clip before it starts, so long projects take a while to begin. History shows the latest 100 revisions, and lists show 100 items.
+- The spending limit uses list prices. It cannot see charges for calls that failed or timed out, or for a second answer when the language model's safety fallback steps in half-way. Set a limit in the provider's own account as well.
 - The rate limit counts per server process until a shared cache is configured.
 - Every revision stores a full snapshot of the project's text. ADR-004 says when to revisit that.
 - If the process dies between uploading a file and recording it, the unused file stays in storage.
@@ -55,10 +57,11 @@ Nothing. The next task is at the top of [TASKS.md](../TASKS.md).
 - [ADR-008 Workflows](decisions/ADR-008-workflows.md)
 - [ADR-009 Hosting](decisions/ADR-009-hosting.md)
 - [ADR-010 Invitations](decisions/ADR-010-invitations.md)
+- [ADR-011 Spending limits](decisions/ADR-011-spending-limits.md)
 
 ## Next priorities
 
-1. Usage limits per workspace.
+Everything left needs a decision from Alfonso, or is in the "Later" list of [TASKS.md](../TASKS.md).
 
 ## Commands
 

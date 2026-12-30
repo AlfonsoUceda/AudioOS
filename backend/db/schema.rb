@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -64,6 +64,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.text "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "max_cost_micros"
     t.index ["decided_by_id"], name: "index_agent_sessions_on_decided_by_id"
     t.index ["focus_segment_id"], name: "index_agent_sessions_on_focus_segment_id"
     t.index ["project_id", "created_at"], name: "index_agent_sessions_on_project_id_and_created_at"
@@ -155,6 +156,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.text "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "max_cost_micros"
     t.index ["asset_id"], name: "index_generations_on_asset_id", unique: true
     t.index ["requested_by_id"], name: "index_generations_on_requested_by_id"
     t.index ["segment_id", "created_at"], name: "index_generations_on_segment_id_and_created_at"
@@ -462,18 +464,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
   create_table "usage_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "workspace_id", null: false
     t.uuid "project_id", null: false
-    t.uuid "generation_id", null: false
-    t.integer "attempt", null: false
+    t.uuid "generation_id"
+    t.integer "attempt"
     t.string "provider", null: false
     t.string "model", null: false
-    t.integer "characters", null: false
+    t.integer "characters"
     t.bigint "cost_micros"
     t.string "cost_currency"
     t.datetime "created_at", null: false
+    t.uuid "agent_session_id"
+    t.index ["agent_session_id"], name: "index_usage_records_on_agent_session_id"
     t.index ["generation_id", "attempt"], name: "index_usage_records_on_generation_id_and_attempt", unique: true
     t.index ["project_id"], name: "index_usage_records_on_project_id"
     t.index ["workspace_id", "created_at"], name: "index_usage_records_on_workspace_id_and_created_at"
     t.check_constraint "(cost_micros IS NULL) = (cost_currency IS NULL)", name: "usage_records_cost_has_currency"
+    t.check_constraint "agent_session_id IS NULL AND generation_id IS NOT NULL AND attempt IS NOT NULL AND characters IS NOT NULL OR agent_session_id IS NOT NULL AND generation_id IS NULL AND attempt IS NULL AND characters IS NULL", name: "usage_records_one_source"
   end
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -547,6 +552,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "monthly_limit_micros"
+    t.check_constraint "monthly_limit_micros >= 0", name: "workspaces_limit_not_negative"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -596,6 +603,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
   add_foreign_key "speaker_voices", "speakers"
   add_foreign_key "speakers", "workspaces"
   add_foreign_key "tracks", "projects"
+  add_foreign_key "usage_records", "agent_sessions"
   add_foreign_key "usage_records", "generations"
   add_foreign_key "usage_records", "projects"
   add_foreign_key "usage_records", "workspaces"
