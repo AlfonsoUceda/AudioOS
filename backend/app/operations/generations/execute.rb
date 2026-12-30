@@ -17,6 +17,7 @@ module Generations
         text: generation.text, voice_id: generation.voice_id, model: generation.model, options: generation.options
       )
       latency_ms = ((Time.current - generation.started_at) * 1000).round
+      Usage::Record.call(generation:, speech:)
       store(speech, AudioProcessing::Probe.call(speech.audio), latency_ms)
     rescue AudioProviders::TransientError => error
       generation.attempts < MAX_ATTEMPTS ? retry_later(error) : fail_with(error.code, error.message)
@@ -24,6 +25,8 @@ module Generations
       fail_with(error.code, error.message)
     rescue AudioProcessing::InvalidAudio => error
       fail_with("invalid_audio", error.message)
+    rescue DomainError => error
+      fail_with(error.code, error.message) # For example, the provider was disabled while this waited.
     rescue StandardError => error
       fail_with("internal_error", "The generation failed unexpectedly.") if generation
       raise error

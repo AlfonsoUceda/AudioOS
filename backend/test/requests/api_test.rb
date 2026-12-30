@@ -180,7 +180,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     agent = "/agent_sessions/#{Agents::Request.call(project: @project, requester: @user, instruction: 'Hi').id}"
     paths = {
       get: [ "/workspaces/#{@workspace.id}", "/workspaces/#{@workspace.id}/projects", "/workspaces/#{@workspace.id}/speakers",
-             "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
+             "/workspaces/#{@workspace.id}/usage", "/speakers/#{@speaker.id}", "/projects/#{@project.id}", "/projects/#{@project.id}/revisions",
              "/projects/#{@project.id}/revisions/1", "/segments/#{@segment.id}", "/segments/#{@segment.id}/generations",
              "/generations/#{Generation.last.id}",
              "/projects/#{@project.id}/renders", "/renders/#{render.id}", "/assets/#{asset.id}", "/assets/#{asset.id}/download",
@@ -270,6 +270,24 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal "mock", provider["name"]
     assert_equal [ "text_to_speech" ], provider["models"][0]["operations"]
     assert_equal({ "default" => 1.0, "min" => 0.5, "max" => 2.0 }, provider["models"][0]["options"]["speed"])
+  end
+
+  test "usage covers the current month unless dates are given" do
+    build_project
+    @headers = auth(@user)
+    generate
+    path = "/workspaces/#{@workspace.id}/usage"
+    today = Time.now.utc.to_date
+
+    usage = call(:get, path)
+    assert_equal [ today.beginning_of_month.iso8601, today.iso8601 ], usage.values_at("from", "to")
+    assert_equal({ "project_id" => @project.id, "project_name" => "Radio spot", "provider" => "mock", "model" => "mock-tts-1",
+                   "calls" => 1, "characters" => 21, "cost_micros" => 0, "cost_currency" => "USD" }, usage["rows"].sole)
+    assert_empty call(:get, "#{path}?from=2020-01-01&to=2020-01-31")["rows"]
+    [ "from=yesterday", "from=2020-02-01&to=2020-01-01" ].each do |query|
+      call(:get, "#{path}?#{query}", nil, 400)
+      assert_equal "invalid_request", error_code
+    end
   end
 
   private

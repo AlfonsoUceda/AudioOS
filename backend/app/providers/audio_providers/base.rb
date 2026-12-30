@@ -9,6 +9,7 @@ module AudioProviders
     def generate_speech(text:, voice_id:, model:, options:) = raise(NotImplementedError)
 
     def default_model = models.first.id
+    def model?(id) = models.any? { _1.id == id }
     def voice?(id) = voices.any? { _1.id == id }
 
     # Checks a request against the model's declared capabilities before anything is queued or

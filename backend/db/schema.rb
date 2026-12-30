@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -416,6 +416,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.index ["project_id", "position"], name: "index_tracks_on_project_id_and_position"
   end
 
+  create_table "usage_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "workspace_id", null: false
+    t.uuid "project_id", null: false
+    t.uuid "generation_id", null: false
+    t.integer "attempt", null: false
+    t.string "provider", null: false
+    t.string "model", null: false
+    t.integer "characters", null: false
+    t.bigint "cost_micros"
+    t.string "cost_currency"
+    t.datetime "created_at", null: false
+    t.index ["generation_id", "attempt"], name: "index_usage_records_on_generation_id_and_attempt", unique: true
+    t.index ["project_id"], name: "index_usage_records_on_project_id"
+    t.index ["workspace_id", "created_at"], name: "index_usage_records_on_workspace_id_and_created_at"
+    t.check_constraint "(cost_micros IS NULL) = (cost_currency IS NULL)", name: "usage_records_cost_has_currency"
+  end
+
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "email", null: false
     t.string "name", null: false
@@ -471,4 +488,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   add_foreign_key "speaker_voices", "speakers"
   add_foreign_key "speakers", "workspaces"
   add_foreign_key "tracks", "projects"
+  add_foreign_key "usage_records", "generations"
+  add_foreign_key "usage_records", "projects"
+  add_foreign_key "usage_records", "workspaces"
 end
