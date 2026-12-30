@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   "segment.discarded": "Segment removed",
   "generation.completed": "Audio generated",
   "agent.applied": "Edited by the assistant",
+  "workflow.effects_applied": "Effects by a workflow",
 };
 
 const describe = (revision: Revision) =>

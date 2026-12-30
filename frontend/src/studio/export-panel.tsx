@@ -5,7 +5,7 @@ import { ErrorNote } from "../components.tsx";
 import { GAP_MS } from "./layout.ts";
 import { useCanEdit } from "./permissions.ts";
 
-const LOUDNESS = [
+export const LOUDNESS = [
   { value: "", label: "As it is" },
   { value: "-14", label: "Streaming, −14 LUFS" },
   { value: "-16", label: "Podcast, −16 LUFS" },
